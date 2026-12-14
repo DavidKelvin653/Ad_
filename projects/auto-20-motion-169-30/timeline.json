@@ -1,0 +1,79 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.6667,
+      "end": 3.6666666666666665,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 3.6666666666666665,
+      "dur": 8.4,
+      "end": 12.066666666666666,
+      "label": "Problem"
+    },
+    "solution": {
+      "start": 12.066666666666666,
+      "dur": 5.9667,
+      "end": 18.033333333333335,
+      "label": "Solution / brand reveal"
+    },
+    "benefits": {
+      "start": 18.033333333333335,
+      "dur": 7.5333,
+      "end": 25.566666666666666,
+      "label": "Benefits"
+    },
+    "cta": {
+      "start": 25.566666666666666,
+      "dur": 4.4333,
+      "end": 30,
+      "label": "Logo and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.261,
+      "text": "Busy isn’t the same as productive.",
+      "caption": "Busy isn’t the same as productive.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.967,
+      "dur": 5.973,
+      "text": "Data entry, chasing follow-ups, sending emails one by one. That’s where the hours go.",
+      "caption": "Data entry, chasing follow-ups, sending emails one by one. That’s where the hours go.",
+      "scene": "problem",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 12.367,
+      "dur": 3.477,
+      "text": "System dot I O puts the busywork on autopilot.",
+      "caption": "Systeme.io puts the busywork on autopilot.",
+      "scene": "solution",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 18.333,
+      "dur": 5.291,
+      "text": "Workflows start when someone subscribes, follow up on your schedule, and track who bought.",
+      "caption": "Workflows start when someone subscribes, follow up on your schedule, and track who bought.",
+      "scene": "benefits",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 25.867,
+      "dur": 2.859,
+      "text": "Less busy. More business. Start free today.",
+      "caption": "Less busy. More business. Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

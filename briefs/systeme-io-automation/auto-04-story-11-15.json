@@ -1,0 +1,177 @@
+{
+  "projectId": "auto-04-story-11-15",
+  "category": "story",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#1A1033",
+      "#FFF7ED",
+      "#EA580C",
+      "#FDBA74"
+    ]
+  },
+  "objective": "Drive sign-ups to Systeme.io through an affiliate link by showing automation for everyday digital-business work",
+  "audience": "Online entrepreneurs, coaches, course creators, freelancers and small marketing teams buried in manual admin",
+  "hook": "Pitching people who already bought? Awkward.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Workflows that start when someone subscribes",
+    "New subscribers added to an email campaign automatically",
+    "Timed follow-ups with wait steps",
+    "Yes/no paths based on tags",
+    "Goals that track a purchase",
+    "Add and manage course students",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png, email-full.png — email editor with content blocks, desktop/mobile preview toggle, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-start.png, workflow-decision.png (from workflow.gif) — workflow canvas with trigger, action, delay, goal and decision steps",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies' course page",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Workflows that start when someone subscribes": "assets/user/systeme/workflow-start.png — 'When this happens: Funnel form subscribed (Summer leads)'",
+    "New subscribers added to an email campaign automatically": "assets/user/systeme/workflow-start.png — 'Action: Subscribe to campaign (Campaign 1)' directly after the subscribe trigger",
+    "Timed follow-ups with wait steps": "assets/user/systeme/workflow-start.png, workflow-decision.png — 'Delay: Wait 7 days'",
+    "Yes/no paths based on tags": "assets/user/systeme/workflow-decision.png — 'Decision: Tag → tagged with → Customer 1' with YES and NO branches",
+    "Goals that track a purchase": "assets/user/systeme/workflow-decision.png — 'Goal: Purchased Offer #1, Tag added → Customer 1'",
+    "Add and manage course students": "assets/user/systeme/courses.png — course page buttons 'Add student' and 'Students'",
+    "Free plan available": "advertiser statement (user-confirmed); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "Pitching people",
+      "who already bought?"
+    ],
+    "hookAccent": [
+      "already"
+    ],
+    "pings": [
+      {
+        "from": "Reply",
+        "text": "I already bought this…"
+      },
+      {
+        "from": "Reply",
+        "text": "Why am I getting this?"
+      },
+      {
+        "from": "List",
+        "text": "A customer unsubscribed"
+      }
+    ],
+    "chores": [
+      "Cross-check buyers",
+      "Pull them from the promo",
+      "Fix the list. Again.",
+      "Apologise to customers"
+    ],
+    "fixes": [
+      {
+        "screen": "workflowDecision",
+        "title": "Yes/no paths based on tags",
+        "crop": [
+          0.12,
+          0.3,
+          0.8,
+          0.7
+        ],
+        "steps": [
+          {
+            "x": 0.435,
+            "y": 0.39,
+            "label": "Goal: purchase"
+          },
+          {
+            "x": 0.49,
+            "y": 0.73,
+            "label": "Tagged as customer?"
+          },
+          {
+            "x": 0.23,
+            "y": 0.9,
+            "label": "Yes: customer path"
+          },
+          {
+            "x": 0.75,
+            "y": 0.9,
+            "label": "No: a different path"
+          }
+        ]
+      }
+    ],
+    "payoffTitle": "Right message. Right person.",
+    "benefitLine": "Right message. Right person.",
+    "benefitAccent": [
+      "right"
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 15,
+  "aspectRatio": "1:1",
+  "captionStyle": {
+    "highlight": "#FDBA74"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "am_adam",
+    "speed": 1,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Pitching people who already bought? Awkward.",
+        "text": "Pitching people who already bought? Awkward."
+      },
+      {
+        "scene": "chaos",
+        "caption": "List cleanup, again.",
+        "text": "List cleanup, again."
+      },
+      {
+        "scene": "fix0",
+        "caption": "Systeme.io workflows split buyers and prospects by tag, automatically.",
+        "text": "System dot I O workflows split buyers and prospects by tag, automatically."
+      },
+      {
+        "scene": "cta",
+        "caption": "Start free today.",
+        "text": "Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "workflowDecision",
+      "path": "assets/user/systeme/workflow-decision.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "mood": "bright",
+    "seed": 204
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

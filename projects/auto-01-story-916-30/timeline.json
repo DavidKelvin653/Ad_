@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 5.2,
+      "end": 5.2,
+      "label": "Hook"
+    },
+    "chaos": {
+      "start": 5.2,
+      "dur": 3.4,
+      "end": 8.6,
+      "label": "The mess"
+    },
+    "flip": {
+      "start": 8.6,
+      "dur": 2.5667,
+      "end": 11.166666666666666,
+      "label": "The switch"
+    },
+    "fix0": {
+      "start": 11.166666666666666,
+      "dur": 5.8667,
+      "end": 17.033333333333335,
+      "label": "Automation 1"
+    },
+    "fix1": {
+      "start": 17.033333333333335,
+      "dur": 5.1667,
+      "end": 22.2,
+      "label": "Automation 2"
+    },
+    "pay": {
+      "start": 22.2,
+      "dur": 2.9,
+      "end": 25.1,
+      "label": "Payoff"
+    },
+    "cta": {
+      "start": 25.1,
+      "dur": 4.9,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 3.904,
+      "text": "Eleven P M. Still copying new leads into a spreadsheet?",
+      "caption": "11 PM. Still copying new leads into a spreadsheet?",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 5.5,
+      "dur": 2.261,
+      "text": "Export. Paste. Tag. Repeat.",
+      "caption": "Export. Paste. Tag. Repeat.",
+      "scene": "chaos",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 8.9,
+      "dur": 1.621,
+      "text": "What if this ran itself?",
+      "caption": "What if this ran itself?",
+      "scene": "flip",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.467,
+      "dur": 4.501,
+      "text": "In System dot I O, a rule tags every new lead automatically.",
+      "caption": "In Systeme.io, a rule tags every new lead automatically.",
+      "scene": "fix0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 17.333,
+      "dur": 3.883,
+      "text": "And a workflow adds them to your email campaign automatically.",
+      "caption": "And a workflow adds them to your email campaign automatically.",
+      "scene": "fix1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 22.5,
+      "dur": 1.899,
+      "text": "Meanwhile, you’re off the clock.",
+      "caption": "Meanwhile, you’re off the clock.",
+      "scene": "pay",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 25.4,
+      "dur": 3.648,
+      "text": "Let automation take the night shift. Start free today.",
+      "caption": "Let automation take the night shift. Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

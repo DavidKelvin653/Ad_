@@ -1,0 +1,79 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.1333,
+      "end": 3.1333333333333333,
+      "label": "Hook"
+    },
+    "stack": {
+      "start": 3.1333333333333333,
+      "dur": 2.5667,
+      "end": 5.7,
+      "label": "The tool pile"
+    },
+    "merge": {
+      "start": 5.7,
+      "dur": 2.6,
+      "end": 8.3,
+      "label": "Collapse into one"
+    },
+    "f0": {
+      "start": 8.3,
+      "dur": 2.7,
+      "end": 11,
+      "label": "Feature 1"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 3.328,
+      "text": "Five tools. Five passwords. One very tired you.",
+      "caption": "Five tools. Five passwords. One very tired you.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.748,
+      "dur": 2.603,
+      "text": "Keeping them connected is a job in itself.",
+      "caption": "Keeping them connected is a job in itself.",
+      "scene": "stack",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 6.471,
+      "dur": 2.645,
+      "text": "System dot I O puts it all in one place,",
+      "caption": "Systeme.io puts it all in one place,",
+      "scene": "merge",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 9.236,
+      "dur": 2.795,
+      "text": "with rules that tag new leads automatically.",
+      "caption": "with rules that tag new leads automatically.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 12.151,
+      "dur": 1.173,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

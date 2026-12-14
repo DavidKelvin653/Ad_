@@ -1,0 +1,77 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.9,
+      "end": 2.9,
+      "label": "Hook"
+    },
+    "chaos": {
+      "start": 2.9,
+      "dur": 1.7667,
+      "end": 4.666666666666667,
+      "label": "The mess"
+    },
+    "flip": {
+      "start": 4.666666666666667,
+      "dur": 1.0333,
+      "end": 5.7,
+      "label": "The switch"
+    },
+    "fix0": {
+      "start": 5.7,
+      "dur": 3.5,
+      "end": 9.2,
+      "label": "Automation 1"
+    },
+    "pay": {
+      "start": 9.2,
+      "dur": 1.8,
+      "end": 11,
+      "label": "Payoff"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 3.072,
+      "text": "Still emailing course links, one student at a time?",
+      "caption": "Still emailing course links, one student at a time?",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.492,
+      "dur": 1.621,
+      "text": "Where’s the link? Again.",
+      "caption": "Where’s the link? Again.",
+      "scene": "chaos",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 6,
+      "dur": 3.84,
+      "text": "In System dot I O, your course and your students live in one place.",
+      "caption": "In Systeme.io, your course and your students live in one place.",
+      "scene": "fix0",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.557,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-03.wav"
+    }
+  ],
+  "expectAudio": true
+}

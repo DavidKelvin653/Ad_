@@ -1,0 +1,79 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.1333,
+      "end": 2.1333333333333333,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 2.1333333333333333,
+      "dur": 2.6,
+      "end": 4.733333333333333,
+      "label": "Problem"
+    },
+    "solution": {
+      "start": 4.733333333333333,
+      "dur": 3.7333,
+      "end": 8.466666666666667,
+      "label": "Solution / brand reveal"
+    },
+    "benefits": {
+      "start": 8.466666666666667,
+      "dur": 2.5333,
+      "end": 11,
+      "label": "Benefits"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "Logo and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 1.451,
+      "text": "Copy. Paste. Repeat.",
+      "caption": "Copy. Paste. Repeat.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.433,
+      "dur": 1.899,
+      "text": "If that’s your whole day, something’s off.",
+      "caption": "If that’s your whole day, something’s off.",
+      "scene": "problem",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 5.033,
+      "dur": 2.965,
+      "text": "System dot I O automates the repetitive part:",
+      "caption": "Systeme.io automates the repetitive part:",
+      "scene": "solution",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 8.767,
+      "dur": 1.835,
+      "text": "tagging, emails and follow-ups.",
+      "caption": "tagging, emails and follow-ups.",
+      "scene": "benefits",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.195,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

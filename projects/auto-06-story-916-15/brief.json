@@ -1,0 +1,173 @@
+{
+  "projectId": "auto-06-story-916-15",
+  "category": "story",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#0F1A12",
+      "#F3FAEE",
+      "#16A34A",
+      "#A3E635"
+    ]
+  },
+  "objective": "Drive sign-ups to Systeme.io through an affiliate link by showing automation for everyday digital-business work",
+  "audience": "Online entrepreneurs, coaches, course creators, freelancers and small marketing teams buried in manual admin",
+  "hook": "Still taking orders in your DMs?",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Workflows that start when someone subscribes",
+    "New subscribers added to an email campaign automatically",
+    "Timed follow-ups with wait steps",
+    "Yes/no paths based on tags",
+    "Goals that track a purchase",
+    "Add and manage course students",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png, email-full.png — email editor with content blocks, desktop/mobile preview toggle, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-start.png, workflow-decision.png (from workflow.gif) — workflow canvas with trigger, action, delay, goal and decision steps",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies' course page",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Workflows that start when someone subscribes": "assets/user/systeme/workflow-start.png — 'When this happens: Funnel form subscribed (Summer leads)'",
+    "New subscribers added to an email campaign automatically": "assets/user/systeme/workflow-start.png — 'Action: Subscribe to campaign (Campaign 1)' directly after the subscribe trigger",
+    "Timed follow-ups with wait steps": "assets/user/systeme/workflow-start.png, workflow-decision.png — 'Delay: Wait 7 days'",
+    "Yes/no paths based on tags": "assets/user/systeme/workflow-decision.png — 'Decision: Tag → tagged with → Customer 1' with YES and NO branches",
+    "Goals that track a purchase": "assets/user/systeme/workflow-decision.png — 'Goal: Purchased Offer #1, Tag added → Customer 1'",
+    "Add and manage course students": "assets/user/systeme/courses.png — course page buttons 'Add student' and 'Students'",
+    "Free plan available": "advertiser statement (user-confirmed); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "Taking orders",
+      "in your DMs?"
+    ],
+    "hookAccent": [
+      "dms?"
+    ],
+    "pings": [
+      {
+        "from": "DM",
+        "text": "How do I pay?"
+      },
+      {
+        "from": "DM",
+        "text": "Is this still available?"
+      },
+      {
+        "from": "DM",
+        "text": "Sent! Did you get it?"
+      }
+    ],
+    "chores": [
+      "Reply with the details",
+      "Confirm every order",
+      "Send the thank-you",
+      "Track it… somewhere"
+    ],
+    "fixes": [
+      {
+        "screen": "funnel",
+        "title": "Build sales funnels with order forms",
+        "crop": [
+          0,
+          0.1,
+          0.72,
+          0.72
+        ],
+        "steps": [
+          {
+            "x": 0.16,
+            "y": 0.36,
+            "label": "Order form"
+          },
+          {
+            "x": 0.16,
+            "y": 0.45,
+            "label": "Thank-you page"
+          },
+          {
+            "x": 0.475,
+            "y": 0.24,
+            "label": "Funnel automation rules"
+          }
+        ]
+      }
+    ],
+    "payoffTitle": "Orders, handled.",
+    "benefitLine": "Let your funnel take the order.",
+    "benefitAccent": [
+      "funnel"
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 15,
+  "aspectRatio": "9:16",
+  "captionStyle": {
+    "highlight": "#BEF264"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "af_nova",
+    "speed": 1,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Still taking orders in your DMs?",
+        "text": "Still taking orders in your DMs?"
+      },
+      {
+        "scene": "chaos",
+        "caption": "Reply, confirm, thank, track. One by one.",
+        "text": "Reply, confirm, thank, track. One by one."
+      },
+      {
+        "scene": "fix0",
+        "caption": "Systeme.io sales funnels handle it with an order form and a thank-you page.",
+        "text": "System dot I O sales funnels handle it with an order form and a thank-you page."
+      },
+      {
+        "scene": "cta",
+        "caption": "Start free today.",
+        "text": "Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "funnel",
+      "path": "assets/user/systeme/funnel.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "bright",
+    "seed": 206
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

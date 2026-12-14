@@ -1,0 +1,121 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.3,
+      "end": 3.3,
+      "label": "Hook"
+    },
+    "b0": {
+      "start": 3.3,
+      "dur": 3.4667,
+      "end": 6.766666666666667,
+      "label": "Beat 1"
+    },
+    "b1": {
+      "start": 6.766666666666667,
+      "dur": 3.4,
+      "end": 10.166666666666666,
+      "label": "Beat 2"
+    },
+    "b2": {
+      "start": 10.166666666666666,
+      "dur": 5.1,
+      "end": 15.266666666666667,
+      "label": "Beat 3"
+    },
+    "b3": {
+      "start": 15.266666666666667,
+      "dur": 3.5667,
+      "end": 18.833333333333332,
+      "label": "Beat 4"
+    },
+    "b4": {
+      "start": 18.833333333333332,
+      "dur": 4.1667,
+      "end": 23,
+      "label": "Beat 5"
+    },
+    "all": {
+      "start": 23,
+      "dur": 2.9,
+      "end": 25.9,
+      "label": "All together"
+    },
+    "cta": {
+      "start": 25.9,
+      "dur": 4.1,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 1.771,
+      "text": "Launch day. Total chaos.",
+      "caption": "Launch day. Total chaos.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.6,
+      "dur": 1.877,
+      "text": "Orders come in through your sales funnel.",
+      "caption": "Orders come in through your sales funnel.",
+      "scene": "b0",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 7.067,
+      "dur": 1.835,
+      "text": "New leads get tagged on their own.",
+      "caption": "New leads get tagged on their own.",
+      "scene": "b1",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 10.467,
+      "dur": 3.072,
+      "text": "Subscribers join your email campaign automatically.",
+      "caption": "Subscribers join your email campaign automatically.",
+      "scene": "b2",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 15.567,
+      "dur": 1.941,
+      "text": "Follow-ups wait for the right moment.",
+      "caption": "Follow-ups wait for the right moment.",
+      "scene": "b3",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 19.133,
+      "dur": 2.411,
+      "text": "And sales and leads land on one dashboard.",
+      "caption": "And sales and leads land on one dashboard.",
+      "scene": "b4",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 23.3,
+      "dur": 1.387,
+      "text": "All in one platform.",
+      "caption": "All in one platform.",
+      "scene": "all",
+      "file": "assets/audio/vo-06.wav"
+    },
+    {
+      "start": 26.2,
+      "dur": 1.941,
+      "text": "Launch calm. Start free today.",
+      "caption": "Launch calm. Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-07.wav"
+    }
+  ],
+  "expectAudio": true
+}

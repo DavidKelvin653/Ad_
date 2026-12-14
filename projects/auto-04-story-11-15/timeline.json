@@ -1,0 +1,77 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.3,
+      "end": 2.3,
+      "label": "Hook"
+    },
+    "chaos": {
+      "start": 2.3,
+      "dur": 1.5,
+      "end": 3.8,
+      "label": "The mess"
+    },
+    "flip": {
+      "start": 3.8,
+      "dur": 1.0667,
+      "end": 4.866666666666666,
+      "label": "The switch"
+    },
+    "fix0": {
+      "start": 4.866666666666666,
+      "dur": 4.3,
+      "end": 9.166666666666666,
+      "label": "Automation 1"
+    },
+    "pay": {
+      "start": 9.166666666666666,
+      "dur": 1.8333,
+      "end": 11,
+      "label": "Payoff"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.261,
+      "text": "Pitching people who already bought? Awkward.",
+      "caption": "Pitching people who already bought? Awkward.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.681,
+      "dur": 1.259,
+      "text": "List cleanup, again.",
+      "caption": "List cleanup, again.",
+      "scene": "chaos",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 5.167,
+      "dur": 4.715,
+      "text": "System dot I O workflows split buyers and prospects by tag, automatically.",
+      "caption": "Systeme.io workflows split buyers and prospects by tag, automatically.",
+      "scene": "fix0",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.195,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-03.wav"
+    }
+  ],
+  "expectAudio": true
+}

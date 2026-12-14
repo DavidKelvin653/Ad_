@@ -1,0 +1,77 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.2,
+      "end": 2.2,
+      "label": "Hook"
+    },
+    "chaos": {
+      "start": 2.2,
+      "dur": 2.5333,
+      "end": 4.733333333333333,
+      "label": "The mess"
+    },
+    "flip": {
+      "start": 4.733333333333333,
+      "dur": 0.9,
+      "end": 5.633333333333334,
+      "label": "The switch"
+    },
+    "fix0": {
+      "start": 5.633333333333334,
+      "dur": 3.8333,
+      "end": 9.466666666666667,
+      "label": "Automation 1"
+    },
+    "pay": {
+      "start": 9.466666666666667,
+      "dur": 1.5333,
+      "end": 11,
+      "label": "Payoff"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.645,
+      "text": "Still taking orders in your DMs?",
+      "caption": "Still taking orders in your DMs?",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.065,
+      "dur": 3.157,
+      "text": "Reply, confirm, thank, track. One by one.",
+      "caption": "Reply, confirm, thank, track. One by one.",
+      "scene": "chaos",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 6.342,
+      "dur": 5.056,
+      "text": "System dot I O sales funnels handle it with an order form and a thank-you page.",
+      "caption": "Systeme.io sales funnels handle it with an order form and a thank-you page.",
+      "scene": "fix0",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.518,
+      "dur": 1.749,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-03.wav"
+    }
+  ],
+  "expectAudio": true
+}

@@ -1,0 +1,222 @@
+{
+  "projectId": "auto-08-story-11-30",
+  "category": "story",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#1A1033",
+      "#FFF7ED",
+      "#EA580C",
+      "#FDBA74"
+    ]
+  },
+  "objective": "Drive sign-ups to Systeme.io through an affiliate link by showing automation for everyday digital-business work",
+  "audience": "Online entrepreneurs, coaches, course creators, freelancers and small marketing teams buried in manual admin",
+  "hook": "Three hours. One newsletter. Zero joy.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Workflows that start when someone subscribes",
+    "New subscribers added to an email campaign automatically",
+    "Timed follow-ups with wait steps",
+    "Yes/no paths based on tags",
+    "Goals that track a purchase",
+    "Add and manage course students",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png, email-full.png — email editor with content blocks, desktop/mobile preview toggle, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-start.png, workflow-decision.png (from workflow.gif) — workflow canvas with trigger, action, delay, goal and decision steps",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies' course page",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Workflows that start when someone subscribes": "assets/user/systeme/workflow-start.png — 'When this happens: Funnel form subscribed (Summer leads)'",
+    "New subscribers added to an email campaign automatically": "assets/user/systeme/workflow-start.png — 'Action: Subscribe to campaign (Campaign 1)' directly after the subscribe trigger",
+    "Timed follow-ups with wait steps": "assets/user/systeme/workflow-start.png, workflow-decision.png — 'Delay: Wait 7 days'",
+    "Yes/no paths based on tags": "assets/user/systeme/workflow-decision.png — 'Decision: Tag → tagged with → Customer 1' with YES and NO branches",
+    "Goals that track a purchase": "assets/user/systeme/workflow-decision.png — 'Goal: Purchased Offer #1, Tag added → Customer 1'",
+    "Add and manage course students": "assets/user/systeme/courses.png — course page buttons 'Add student' and 'Students'",
+    "Free plan available": "advertiser statement (user-confirmed); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "Three hours.",
+      "One newsletter.",
+      "Zero joy."
+    ],
+    "hookAccent": [
+      "zero"
+    ],
+    "pings": [
+      {
+        "from": "Reminder",
+        "text": "Newsletter due today"
+      },
+      {
+        "from": "Email tool",
+        "text": "Layout broke on mobile"
+      },
+      {
+        "from": "Reminder",
+        "text": "Newsletter overdue"
+      }
+    ],
+    "chores": [
+      "Fight the template",
+      "Fix the mobile layout",
+      "Copy the list over",
+      "Send. Hope.",
+      "Forget to follow up"
+    ],
+    "chaosTitle": "Newsletter <em>day</em>",
+    "flipLine": "There’s an easier way.",
+    "flipAccent": [
+      "easier"
+    ],
+    "fixes": [
+      {
+        "screen": "email",
+        "title": "Design emails in a visual editor",
+        "crop": [
+          0.12,
+          0,
+          0.88,
+          1
+        ],
+        "steps": [
+          {
+            "x": 0.49,
+            "y": 0.45,
+            "label": "Content blocks"
+          },
+          {
+            "x": 0.731,
+            "y": 0.048,
+            "label": "Mobile preview"
+          },
+          {
+            "x": 0.803,
+            "y": 0.048,
+            "label": "Save"
+          }
+        ]
+      },
+      {
+        "screen": "workflowStart",
+        "title": "New subscribers added to an email campaign automatically",
+        "crop": [
+          0.08,
+          0.04,
+          0.68,
+          0.9
+        ],
+        "steps": [
+          {
+            "x": 0.33,
+            "y": 0.18,
+            "label": "Funnel form subscribed"
+          },
+          {
+            "x": 0.37,
+            "y": 0.64,
+            "label": "Added to your email campaign"
+          }
+        ]
+      }
+    ],
+    "payoffTitle": "Email, minus the headache.",
+    "benefitLine": "Make email the easy part.",
+    "benefitAccent": [
+      "easy"
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "1:1",
+  "captionStyle": {
+    "highlight": "#FDBA74"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "af_sky",
+    "speed": 1,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Three hours. One newsletter. Zero joy.",
+        "text": "Three hours. One newsletter. Zero joy."
+      },
+      {
+        "scene": "chaos",
+        "caption": "The template fights you, the layout breaks, and the list lives somewhere else.",
+        "text": "The template fights you, the layout breaks, and the list lives somewhere else."
+      },
+      {
+        "scene": "flip",
+        "caption": "There’s an easier way.",
+        "text": "There’s an easier way."
+      },
+      {
+        "scene": "fix0",
+        "caption": "Systeme.io’s visual editor builds emails from content blocks, with a mobile preview.",
+        "text": "System dot I O’s visual editor builds emails from content blocks, with a mobile preview."
+      },
+      {
+        "scene": "fix1",
+        "caption": "Then a workflow adds every new subscriber to your campaign.",
+        "text": "Then a workflow adds every new subscriber to your campaign."
+      },
+      {
+        "scene": "pay",
+        "caption": "Email, minus the headache.",
+        "text": "Email, minus the headache."
+      },
+      {
+        "scene": "cta",
+        "caption": "Make email the easy part. Start free today.",
+        "text": "Make email the easy part. Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "email",
+      "path": "assets/user/systeme/email.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "workflowStart",
+      "path": "assets/user/systeme/workflow-start.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "mood": "bright",
+    "seed": 208
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

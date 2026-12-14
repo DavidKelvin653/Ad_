@@ -1,0 +1,181 @@
+{
+  "projectId": "auto-16-software-169-15",
+  "category": "software-business",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#081A1F",
+      "#EEF6F5",
+      "#0F766E",
+      "#5ED3C0"
+    ]
+  },
+  "objective": "Drive sign-ups to Systeme.io through an affiliate link by showing automation for everyday digital-business work",
+  "audience": "Online entrepreneurs, coaches, course creators, freelancers and small marketing teams buried in manual admin",
+  "hook": "New subscriber. No welcome. Awkward.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Workflows that start when someone subscribes",
+    "New subscribers added to an email campaign automatically",
+    "Timed follow-ups with wait steps",
+    "Yes/no paths based on tags",
+    "Goals that track a purchase",
+    "Add and manage course students",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png, email-full.png — email editor with content blocks, desktop/mobile preview toggle, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-start.png, workflow-decision.png (from workflow.gif) — workflow canvas with trigger, action, delay, goal and decision steps",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies' course page",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Workflows that start when someone subscribes": "assets/user/systeme/workflow-start.png — 'When this happens: Funnel form subscribed (Summer leads)'",
+    "New subscribers added to an email campaign automatically": "assets/user/systeme/workflow-start.png — 'Action: Subscribe to campaign (Campaign 1)' directly after the subscribe trigger",
+    "Timed follow-ups with wait steps": "assets/user/systeme/workflow-start.png, workflow-decision.png — 'Delay: Wait 7 days'",
+    "Yes/no paths based on tags": "assets/user/systeme/workflow-decision.png — 'Decision: Tag → tagged with → Customer 1' with YES and NO branches",
+    "Goals that track a purchase": "assets/user/systeme/workflow-decision.png — 'Goal: Purchased Offer #1, Tag added → Customer 1'",
+    "Add and manage course students": "assets/user/systeme/courses.png — course page buttons 'Add student' and 'Students'",
+    "Free plan available": "advertiser statement (user-confirmed); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "New subscriber.",
+      "No welcome."
+    ],
+    "hookAccent": [
+      "no"
+    ],
+    "pain": {
+      "title": "What happens next:",
+      "accent": [
+        "next:"
+      ],
+      "stamp": "MANUAL",
+      "points": [
+        "Welcome sent days later",
+        "Interest already gone"
+      ]
+    },
+    "revealLine": "Automation built into your platform.",
+    "revealClick": [
+      0.39,
+      0.049
+    ],
+    "features": [
+      {
+        "screen": "rules",
+        "title": "Automation rules that tag new leads",
+        "text": "Every new subscriber is tagged the moment they opt in.",
+        "focus": [
+          0.03,
+          0.12,
+          0.7,
+          0.4
+        ],
+        "click": [
+          0.13,
+          0.39
+        ],
+        "steps": [
+          [
+            0.056,
+            0.36,
+            0.16,
+            0.08
+          ],
+          [
+            0.345,
+            0.36,
+            0.14,
+            0.08
+          ],
+          [
+            0.636,
+            0.36,
+            0.062,
+            0.08
+          ]
+        ]
+      }
+    ],
+    "benefitLine": "Tagged on arrival. Every time.",
+    "benefitAccent": [
+      "arrival."
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 15,
+  "aspectRatio": "16:9",
+  "captionStyle": {
+    "highlight": "#7FE7D4"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "bf_emma",
+    "speed": 1,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "New subscriber. No welcome. Awkward.",
+        "text": "New subscriber. No welcome. Awkward."
+      },
+      {
+        "scene": "pain",
+        "caption": "By the time you remember, they’ve moved on.",
+        "text": "By the time you remember, they’ve moved on."
+      },
+      {
+        "scene": "f0",
+        "caption": "Systeme.io tags every new subscriber the moment they opt in.",
+        "text": "System dot I O tags every new subscriber the moment they opt in."
+      },
+      {
+        "scene": "cta",
+        "caption": "Start free today.",
+        "text": "Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "hero",
+      "path": "assets/user/systeme/funnel.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "rules",
+      "path": "assets/user/systeme/rules-full.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "mood": "bright",
+    "seed": 216
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

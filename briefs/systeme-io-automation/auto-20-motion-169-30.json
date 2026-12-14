@@ -1,0 +1,157 @@
+{
+  "projectId": "auto-20-motion-169-30",
+  "category": "motion-graphics",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#0B1324",
+      "#F4F6FA",
+      "#2563EB",
+      "#7AA7FF"
+    ]
+  },
+  "objective": "Drive sign-ups to Systeme.io through an affiliate link by showing automation for everyday digital-business work",
+  "audience": "Online entrepreneurs, coaches, course creators, freelancers and small marketing teams buried in manual admin",
+  "hook": "Busy isn’t the same as productive.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Workflows that start when someone subscribes",
+    "New subscribers added to an email campaign automatically",
+    "Timed follow-ups with wait steps",
+    "Yes/no paths based on tags",
+    "Goals that track a purchase",
+    "Add and manage course students",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png, email-full.png — email editor with content blocks, desktop/mobile preview toggle, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-start.png, workflow-decision.png (from workflow.gif) — workflow canvas with trigger, action, delay, goal and decision steps",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies' course page",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Workflows that start when someone subscribes": "assets/user/systeme/workflow-start.png — 'When this happens: Funnel form subscribed (Summer leads)'",
+    "New subscribers added to an email campaign automatically": "assets/user/systeme/workflow-start.png — 'Action: Subscribe to campaign (Campaign 1)' directly after the subscribe trigger",
+    "Timed follow-ups with wait steps": "assets/user/systeme/workflow-start.png, workflow-decision.png — 'Delay: Wait 7 days'",
+    "Yes/no paths based on tags": "assets/user/systeme/workflow-decision.png — 'Decision: Tag → tagged with → Customer 1' with YES and NO branches",
+    "Goals that track a purchase": "assets/user/systeme/workflow-decision.png — 'Goal: Purchased Offer #1, Tag added → Customer 1'",
+    "Add and manage course students": "assets/user/systeme/courses.png — course page buttons 'Add student' and 'Students'",
+    "Free plan available": "advertiser statement (user-confirmed); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hook": {
+      "lines": [
+        "Busy isn’t the same",
+        "as productive."
+      ],
+      "accent": [
+        "productive."
+      ]
+    },
+    "problem": {
+      "title": "Where the hours go:",
+      "points": [
+        "Manual data entry",
+        "Chasing follow-ups",
+        "One email at a time"
+      ]
+    },
+    "solution": {
+      "kicker": "Systeme.io",
+      "line": "Put the busywork on autopilot.",
+      "accent": [
+        "autopilot."
+      ],
+      "sub": "Funnels, email, automation, courses and sales in one platform"
+    },
+    "benefitsTitle": "Automation that",
+    "benefitsAccent": "works for you.",
+    "benefits": [
+      {
+        "icon": "bolt",
+        "title": "Workflows that start when someone subscribes",
+        "text": "Starts the moment someone subscribes."
+      },
+      {
+        "icon": "clock",
+        "title": "Timed follow-ups with wait steps",
+        "text": "Follow up on your schedule."
+      },
+      {
+        "icon": "target",
+        "title": "Goals that track a purchase",
+        "text": "Know who bought."
+      }
+    ],
+    "closing": "Less busy. More business.",
+    "closingAccent": [
+      "business."
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "16:9",
+  "captionStyle": {
+    "highlight": "#8EC5FF"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "am_michael",
+    "speed": 1,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Busy isn’t the same as productive.",
+        "text": "Busy isn’t the same as productive."
+      },
+      {
+        "scene": "problem",
+        "caption": "Data entry, chasing follow-ups, sending emails one by one. That’s where the hours go.",
+        "text": "Data entry, chasing follow-ups, sending emails one by one. That’s where the hours go."
+      },
+      {
+        "scene": "solution",
+        "caption": "Systeme.io puts the busywork on autopilot.",
+        "text": "System dot I O puts the busywork on autopilot."
+      },
+      {
+        "scene": "benefits",
+        "caption": "Workflows start when someone subscribes, follow up on your schedule, and track who bought.",
+        "text": "Workflows start when someone subscribes, follow up on your schedule, and track who bought."
+      },
+      {
+        "scene": "cta",
+        "caption": "Less busy. More business. Start free today.",
+        "text": "Less busy. More business. Start free today."
+      }
+    ]
+  },
+  "assets": [],
+  "audio": {
+    "music": "generate",
+    "mood": "bright",
+    "seed": 220
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

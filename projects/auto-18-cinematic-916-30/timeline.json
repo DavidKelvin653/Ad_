@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 5,
+      "end": 5,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 5,
+      "dur": 3.5333,
+      "end": 8.533333333333333,
+      "label": "Problem"
+    },
+    "reveal": {
+      "start": 8.533333333333333,
+      "dur": 3.7,
+      "end": 12.233333333333333,
+      "label": "Brand reveal"
+    },
+    "f0": {
+      "start": 12.233333333333333,
+      "dur": 4.9333,
+      "end": 17.166666666666668,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 17.166666666666668,
+      "dur": 4.6333,
+      "end": 21.8,
+      "label": "Feature 2"
+    },
+    "f2": {
+      "start": 21.8,
+      "dur": 4.2,
+      "end": 26,
+      "label": "Feature 3"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 4.139,
+      "text": "It’s two A M. Your business is still awake. And so are you.",
+      "caption": "It’s 2 a.m. Your business is still awake. And so are you.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 5.3,
+      "dur": 2.752,
+      "text": "Unanswered sign-ups. Untagged leads.",
+      "caption": "Unanswered sign-ups. Untagged leads.",
+      "scene": "problem",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 8.833,
+      "dur": 2.923,
+      "text": "System dot I O takes the night shift.",
+      "caption": "Systeme.io takes the night shift.",
+      "scene": "reveal",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 12.533,
+      "dur": 4.075,
+      "text": "Workflows add new subscribers to your email campaign.",
+      "caption": "Workflows add new subscribers to your email campaign.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 17.467,
+      "dur": 3.797,
+      "text": "Decisions send buyers and prospects down different paths.",
+      "caption": "Decisions send buyers and prospects down different paths.",
+      "scene": "f1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 22.1,
+      "dur": 3.392,
+      "text": "And rules tag every new lead automatically.",
+      "caption": "And rules tag every new lead automatically.",
+      "scene": "f2",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 2.581,
+      "text": "Get some sleep. Start free today.",
+      "caption": "Get some sleep. Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

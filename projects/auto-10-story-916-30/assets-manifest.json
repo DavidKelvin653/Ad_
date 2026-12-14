@@ -1,0 +1,28 @@
+{
+  "projectId": "auto-10-story-916-30",
+  "demo": false,
+  "assets": [
+    {
+      "role": "rules",
+      "source": "assets/user/systeme/rules-full.png",
+      "projectPath": "assets/media/rules.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "role": "workflowStart",
+      "source": "assets/user/systeme/workflow-start.png",
+      "projectPath": "assets/media/workflowStart.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "role": "narration",
+      "projectPath": "assets/audio/",
+      "rights": "generated locally with Kokoro-82M (Apache-2.0 weights)"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

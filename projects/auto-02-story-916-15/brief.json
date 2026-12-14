@@ -1,0 +1,172 @@
+{
+  "projectId": "auto-02-story-916-15",
+  "category": "story",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#160F2E",
+      "#F6F3FF",
+      "#7C3AED",
+      "#C4B5FD"
+    ]
+  },
+  "objective": "Drive sign-ups to Systeme.io through an affiliate link by showing automation for everyday digital-business work",
+  "audience": "Online entrepreneurs, coaches, course creators, freelancers and small marketing teams buried in manual admin",
+  "hook": "Someone joined your list. Three days ago.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Workflows that start when someone subscribes",
+    "New subscribers added to an email campaign automatically",
+    "Timed follow-ups with wait steps",
+    "Yes/no paths based on tags",
+    "Goals that track a purchase",
+    "Add and manage course students",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png, email-full.png — email editor with content blocks, desktop/mobile preview toggle, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-start.png, workflow-decision.png (from workflow.gif) — workflow canvas with trigger, action, delay, goal and decision steps",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies' course page",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Workflows that start when someone subscribes": "assets/user/systeme/workflow-start.png — 'When this happens: Funnel form subscribed (Summer leads)'",
+    "New subscribers added to an email campaign automatically": "assets/user/systeme/workflow-start.png — 'Action: Subscribe to campaign (Campaign 1)' directly after the subscribe trigger",
+    "Timed follow-ups with wait steps": "assets/user/systeme/workflow-start.png, workflow-decision.png — 'Delay: Wait 7 days'",
+    "Yes/no paths based on tags": "assets/user/systeme/workflow-decision.png — 'Decision: Tag → tagged with → Customer 1' with YES and NO branches",
+    "Goals that track a purchase": "assets/user/systeme/workflow-decision.png — 'Goal: Purchased Offer #1, Tag added → Customer 1'",
+    "Add and manage course students": "assets/user/systeme/courses.png — course page buttons 'Add student' and 'Students'",
+    "Free plan available": "advertiser statement (user-confirmed); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "Someone joined your list.",
+      "Three days ago."
+    ],
+    "hookAccent": [
+      "three"
+    ],
+    "pings": [
+      {
+        "from": "New subscriber",
+        "text": "Waiting for a welcome…"
+      },
+      {
+        "from": "New subscriber",
+        "text": "Still waiting…"
+      },
+      {
+        "from": "New subscriber",
+        "text": "Unsubscribed"
+      }
+    ],
+    "chores": [
+      "Check for new sign-ups",
+      "Write the welcome email",
+      "Send it by hand",
+      "Repeat tomorrow"
+    ],
+    "flipLine": "Fix it once.",
+    "flipAccent": [
+      "once."
+    ],
+    "fixes": [
+      {
+        "screen": "workflowStart",
+        "title": "New subscribers added to an email campaign automatically",
+        "crop": [
+          0.08,
+          0.04,
+          0.68,
+          0.9
+        ],
+        "steps": [
+          {
+            "x": 0.2,
+            "y": 0.2,
+            "label": "Funnel form subscribed"
+          },
+          {
+            "x": 0.2,
+            "y": 0.65,
+            "label": "Added to your email campaign"
+          }
+        ]
+      }
+    ],
+    "payoffTitle": "Nobody waits for a welcome.",
+    "benefitLine": "Welcome every subscriber. Automatically.",
+    "benefitAccent": [
+      "automatically."
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 15,
+  "aspectRatio": "9:16",
+  "captionStyle": {
+    "highlight": "#C4B5FD"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "af_heart",
+    "speed": 1,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Someone joined your list. Three days ago.",
+        "text": "Someone joined your list. Three days ago."
+      },
+      {
+        "scene": "chaos",
+        "caption": "They’re still waiting for your welcome email.",
+        "text": "They’re still waiting for your welcome email."
+      },
+      {
+        "scene": "fix0",
+        "caption": "Systeme.io adds every new subscriber to your email campaign automatically.",
+        "text": "System dot I O adds every new subscriber to your email campaign automatically."
+      },
+      {
+        "scene": "cta",
+        "caption": "Start free today.",
+        "text": "Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "workflowStart",
+      "path": "assets/user/systeme/workflow-start.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "bright",
+    "seed": 202
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

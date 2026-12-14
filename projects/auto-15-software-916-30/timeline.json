@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 4.5667,
+      "end": 4.566666666666666,
+      "label": "Hook"
+    },
+    "pain": {
+      "start": 4.566666666666666,
+      "dur": 5.2333,
+      "end": 9.8,
+      "label": "Pain point"
+    },
+    "reveal": {
+      "start": 9.8,
+      "dur": 4.5667,
+      "end": 14.366666666666667,
+      "label": "Software reveal"
+    },
+    "f0": {
+      "start": 14.366666666666667,
+      "dur": 4,
+      "end": 18.366666666666667,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 18.366666666666667,
+      "dur": 4.4667,
+      "end": 22.833333333333332,
+      "label": "Feature 2"
+    },
+    "f2": {
+      "start": 22.833333333333332,
+      "dur": 3.1667,
+      "end": 26,
+      "label": "Feature 3"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "Benefit and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 3.776,
+      "text": "Your leads go cold while you’re busy doing the actual work.",
+      "caption": "Your leads go cold while you’re busy doing the actual work.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 4.867,
+      "dur": 4.416,
+      "text": "Untagged leads. Forgotten follow-ups. Emails sent too late.",
+      "caption": "Untagged leads. Forgotten follow-ups. Emails sent too late.",
+      "scene": "pain",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 10.1,
+      "dur": 3.776,
+      "text": "System dot I O puts automation inside your platform.",
+      "caption": "Systeme.io puts automation inside your platform.",
+      "scene": "reveal",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 14.667,
+      "dur": 3.243,
+      "text": "Rules tag every new subscriber automatically.",
+      "caption": "Rules tag every new subscriber automatically.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 18.667,
+      "dur": 3.669,
+      "text": "The visual editor turns your follow-up into a polished email.",
+      "caption": "The visual editor turns your follow-up into a polished email.",
+      "scene": "f1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 23.133,
+      "dur": 2.432,
+      "text": "And funnels turn interest into orders.",
+      "caption": "And funnels turn interest into orders.",
+      "scene": "f2",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 1.387,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

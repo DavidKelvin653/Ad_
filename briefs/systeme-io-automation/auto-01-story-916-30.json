@@ -1,0 +1,222 @@
+{
+  "projectId": "auto-01-story-916-30",
+  "category": "story",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#0B1020",
+      "#EEF6FF",
+      "#2563EB",
+      "#22D3EE"
+    ]
+  },
+  "objective": "Drive sign-ups to Systeme.io through an affiliate link by showing automation for everyday digital-business work",
+  "audience": "Online entrepreneurs, coaches, course creators, freelancers and small marketing teams buried in manual admin",
+  "hook": "11 PM. Still copying new leads into a spreadsheet?",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Workflows that start when someone subscribes",
+    "New subscribers added to an email campaign automatically",
+    "Timed follow-ups with wait steps",
+    "Yes/no paths based on tags",
+    "Goals that track a purchase",
+    "Add and manage course students",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png, email-full.png — email editor with content blocks, desktop/mobile preview toggle, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-start.png, workflow-decision.png (from workflow.gif) — workflow canvas with trigger, action, delay, goal and decision steps",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies' course page",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Workflows that start when someone subscribes": "assets/user/systeme/workflow-start.png — 'When this happens: Funnel form subscribed (Summer leads)'",
+    "New subscribers added to an email campaign automatically": "assets/user/systeme/workflow-start.png — 'Action: Subscribe to campaign (Campaign 1)' directly after the subscribe trigger",
+    "Timed follow-ups with wait steps": "assets/user/systeme/workflow-start.png, workflow-decision.png — 'Delay: Wait 7 days'",
+    "Yes/no paths based on tags": "assets/user/systeme/workflow-decision.png — 'Decision: Tag → tagged with → Customer 1' with YES and NO branches",
+    "Goals that track a purchase": "assets/user/systeme/workflow-decision.png — 'Goal: Purchased Offer #1, Tag added → Customer 1'",
+    "Add and manage course students": "assets/user/systeme/courses.png — course page buttons 'Add student' and 'Students'",
+    "Free plan available": "advertiser statement (user-confirmed); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookTime": "11:48 PM",
+    "hookLines": [
+      "Still copying new leads",
+      "into a spreadsheet?"
+    ],
+    "hookAccent": [
+      "spreadsheet?"
+    ],
+    "pings": [
+      {
+        "from": "Opt-in form",
+        "text": "New subscriber"
+      },
+      {
+        "from": "Opt-in form",
+        "text": "New subscriber"
+      },
+      {
+        "from": "Opt-in form",
+        "text": "New subscriber"
+      }
+    ],
+    "chores": [
+      "Export new sign-ups",
+      "Paste into the sheet",
+      "Tag each lead by hand",
+      "Hope you didn’t miss one",
+      "Do it all again tomorrow",
+      "Wonder where the evening went"
+    ],
+    "flipLine": "What if this ran itself?",
+    "flipAccent": [
+      "itself?"
+    ],
+    "fixes": [
+      {
+        "screen": "rules",
+        "title": "Automation rules that tag new leads",
+        "crop": [
+          0,
+          0,
+          1,
+          0.52
+        ],
+        "steps": [
+          {
+            "x": 0.031,
+            "y": 0.4,
+            "label": "Someone subscribes"
+          },
+          {
+            "x": 0.321,
+            "y": 0.4,
+            "label": "Tag “New Lead” added"
+          },
+          {
+            "x": 0.615,
+            "y": 0.4,
+            "label": "Rule stays active"
+          }
+        ]
+      },
+      {
+        "screen": "workflowStart",
+        "title": "New subscribers added to an email campaign automatically",
+        "crop": [
+          0.08,
+          0.04,
+          0.68,
+          0.9
+        ],
+        "steps": [
+          {
+            "x": 0.2,
+            "y": 0.2,
+            "label": "Funnel form subscribed"
+          },
+          {
+            "x": 0.2,
+            "y": 0.65,
+            "label": "Added to your email campaign"
+          }
+        ]
+      }
+    ],
+    "payoffTitle": "Meanwhile, you’re off the clock.",
+    "benefitLine": "Let automation take the night shift.",
+    "benefitAccent": [
+      "night"
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "9:16",
+  "captionStyle": {
+    "highlight": "#67E8F9"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "am_michael",
+    "speed": 1,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "11 PM. Still copying new leads into a spreadsheet?",
+        "text": "Eleven P M. Still copying new leads into a spreadsheet?"
+      },
+      {
+        "scene": "chaos",
+        "caption": "Export. Paste. Tag. Repeat.",
+        "text": "Export. Paste. Tag. Repeat."
+      },
+      {
+        "scene": "flip",
+        "caption": "What if this ran itself?",
+        "text": "What if this ran itself?"
+      },
+      {
+        "scene": "fix0",
+        "caption": "In Systeme.io, a rule tags every new lead automatically.",
+        "text": "In System dot I O, a rule tags every new lead automatically."
+      },
+      {
+        "scene": "fix1",
+        "caption": "And a workflow adds them to your email campaign automatically.",
+        "text": "And a workflow adds them to your email campaign automatically."
+      },
+      {
+        "scene": "pay",
+        "caption": "Meanwhile, you’re off the clock.",
+        "text": "Meanwhile, you’re off the clock."
+      },
+      {
+        "scene": "cta",
+        "caption": "Let automation take the night shift. Start free today.",
+        "text": "Let automation take the night shift. Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "rules",
+      "path": "assets/user/systeme/rules-full.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "workflowStart",
+      "path": "assets/user/systeme/workflow-start.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "mood": "bright",
+    "seed": 201
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

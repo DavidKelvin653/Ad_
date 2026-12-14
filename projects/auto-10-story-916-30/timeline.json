@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.7667,
+      "end": 3.7666666666666666,
+      "label": "Hook"
+    },
+    "chaos": {
+      "start": 3.7666666666666666,
+      "dur": 5.0333,
+      "end": 8.8,
+      "label": "The mess"
+    },
+    "flip": {
+      "start": 8.8,
+      "dur": 2.0333,
+      "end": 10.833333333333334,
+      "label": "The switch"
+    },
+    "fix0": {
+      "start": 10.833333333333334,
+      "dur": 5.8333,
+      "end": 16.666666666666668,
+      "label": "Automation 1"
+    },
+    "fix1": {
+      "start": 16.666666666666668,
+      "dur": 6.0667,
+      "end": 22.733333333333334,
+      "label": "Automation 2"
+    },
+    "pay": {
+      "start": 22.733333333333334,
+      "dur": 3.2,
+      "end": 25.933333333333334,
+      "label": "Payoff"
+    },
+    "cta": {
+      "start": 25.933333333333334,
+      "dur": 4.0667,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.539,
+      "text": "Your free guide took off. So did your inbox.",
+      "caption": "Your free guide took off. So did your inbox.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 4.067,
+      "dur": 3.605,
+      "text": "Read the request. Attach the guide. Hit send. Two hundred times.",
+      "caption": "Read the request. Attach the guide. Hit send. Two hundred times.",
+      "scene": "chaos",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 9.1,
+      "dur": 1.109,
+      "text": "Time to automate.",
+      "caption": "Time to automate.",
+      "scene": "flip",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.133,
+      "dur": 4.267,
+      "text": "In System dot I O, an automation rule tags everyone who opts in.",
+      "caption": "In Systeme.io, an automation rule tags everyone who opts in.",
+      "scene": "fix0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 16.967,
+      "dur": 4.48,
+      "text": "A workflow adds them to your email campaign, so the follow-up starts on its own.",
+      "caption": "A workflow adds them to your email campaign, so the follow-up starts on its own.",
+      "scene": "fix1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 23.033,
+      "dur": 2.069,
+      "text": "Meanwhile, your inbox breathes again.",
+      "caption": "Meanwhile, your inbox breathes again.",
+      "scene": "pay",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.233,
+      "dur": 2.795,
+      "text": "Grow your list, not your to-do list. Start free today.",
+      "caption": "Grow your list, not your to-do list. Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

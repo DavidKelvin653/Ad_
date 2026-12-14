@@ -1,0 +1,71 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.5333,
+      "end": 2.533333333333333,
+      "label": "Hook"
+    },
+    "pain": {
+      "start": 2.533333333333333,
+      "dur": 2.2,
+      "end": 4.733333333333333,
+      "label": "Pain point"
+    },
+    "reveal": {
+      "start": 4.733333333333333,
+      "dur": 2.5667,
+      "end": 7.3,
+      "label": "Software reveal"
+    },
+    "f0": {
+      "start": 7.3,
+      "dur": 3.7,
+      "end": 11,
+      "label": "Feature 1"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "Benefit and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.453,
+      "text": "New subscriber. No welcome. Awkward.",
+      "caption": "New subscriber. No welcome. Awkward.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.873,
+      "dur": 2.027,
+      "text": "By the time you remember, they’ve moved on.",
+      "caption": "By the time you remember, they’ve moved on.",
+      "scene": "pain",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 7.6,
+      "dur": 3.84,
+      "text": "System dot I O tags every new subscriber the moment they opt in.",
+      "caption": "Systeme.io tags every new subscriber the moment they opt in.",
+      "scene": "f0",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.56,
+      "dur": 1.323,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-03.wav"
+    }
+  ],
+  "expectAudio": true
+}

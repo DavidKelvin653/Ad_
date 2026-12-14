@@ -1,0 +1,93 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.4,
+      "end": 2.4,
+      "label": "Hook"
+    },
+    "b0": {
+      "start": 2.4,
+      "dur": 2.6667,
+      "end": 5.066666666666666,
+      "label": "Beat 1"
+    },
+    "b1": {
+      "start": 5.066666666666666,
+      "dur": 1.8667,
+      "end": 6.933333333333334,
+      "label": "Beat 2"
+    },
+    "b2": {
+      "start": 6.933333333333334,
+      "dur": 2,
+      "end": 8.933333333333334,
+      "label": "Beat 3"
+    },
+    "all": {
+      "start": 8.933333333333334,
+      "dur": 2.0667,
+      "end": 11,
+      "label": "All together"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.411,
+      "text": "Forgot to follow up? Again?",
+      "caption": "Forgot to follow up? Again?",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.831,
+      "dur": 2.773,
+      "text": "Start a workflow when someone subscribes.",
+      "caption": "Start a workflow when someone subscribes.",
+      "scene": "b0",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 5.724,
+      "dur": 1.728,
+      "text": "Wait seven days.",
+      "caption": "Wait seven days.",
+      "scene": "b1",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 7.572,
+      "dur": 1.941,
+      "text": "Then branch by tag.",
+      "caption": "Then branch by tag.",
+      "scene": "b2",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 9.633,
+      "dur": 1.984,
+      "text": "Follow-up, automated.",
+      "caption": "Follow-up, automated.",
+      "scene": "all",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 11.737,
+      "dur": 1.749,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-05.wav"
+    }
+  ],
+  "expectAudio": true
+}

@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.1333,
+      "end": 3.1333333333333333,
+      "label": "Hook"
+    },
+    "chaos": {
+      "start": 3.1333333333333333,
+      "dur": 5.6333,
+      "end": 8.766666666666667,
+      "label": "The mess"
+    },
+    "flip": {
+      "start": 8.766666666666667,
+      "dur": 2.3333,
+      "end": 11.1,
+      "label": "The switch"
+    },
+    "fix0": {
+      "start": 11.1,
+      "dur": 6.6,
+      "end": 17.7,
+      "label": "Automation 1"
+    },
+    "fix1": {
+      "start": 17.7,
+      "dur": 4.9667,
+      "end": 22.666666666666668,
+      "label": "Automation 2"
+    },
+    "pay": {
+      "start": 22.666666666666668,
+      "dur": 3.3333,
+      "end": 26,
+      "label": "Payoff"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.325,
+      "text": "Who bought? Who didn’t? Who knows?",
+      "caption": "Who bought? Who didn’t? Who knows?",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.433,
+      "dur": 4.651,
+      "text": "Matching orders, tagging customers, sending next steps. Every Monday.",
+      "caption": "Matching orders, tagging customers, sending next steps. Every Monday.",
+      "scene": "chaos",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 9.067,
+      "dur": 1.557,
+      "text": "There’s a better system.",
+      "caption": "There’s a better system.",
+      "scene": "flip",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.4,
+      "dur": 5.547,
+      "text": "In System dot I O, a sales funnel takes the order and shows a thank-you page.",
+      "caption": "In Systeme.io, a sales funnel takes the order and shows a thank-you page.",
+      "scene": "fix0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 18,
+      "dur": 4.032,
+      "text": "A workflow tracks the purchase and routes customers by tag.",
+      "caption": "A workflow tracks the purchase and routes customers by tag.",
+      "scene": "fix1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 22.967,
+      "dur": 2.517,
+      "text": "Customers, sorted automatically.",
+      "caption": "Customers, sorted automatically.",
+      "scene": "pay",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 1.451,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

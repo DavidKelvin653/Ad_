@@ -1,0 +1,172 @@
+{
+  "projectId": "auto-09-story-169-15",
+  "category": "story",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#0B1020",
+      "#EEF6FF",
+      "#2563EB",
+      "#22D3EE"
+    ]
+  },
+  "objective": "Drive sign-ups to Systeme.io through an affiliate link by showing automation for everyday digital-business work",
+  "audience": "Online entrepreneurs, coaches, course creators, freelancers and small marketing teams buried in manual admin",
+  "hook": "Monday report: five tabs, two coffees.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Workflows that start when someone subscribes",
+    "New subscribers added to an email campaign automatically",
+    "Timed follow-ups with wait steps",
+    "Yes/no paths based on tags",
+    "Goals that track a purchase",
+    "Add and manage course students",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png, email-full.png — email editor with content blocks, desktop/mobile preview toggle, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-start.png, workflow-decision.png (from workflow.gif) — workflow canvas with trigger, action, delay, goal and decision steps",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies' course page",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Workflows that start when someone subscribes": "assets/user/systeme/workflow-start.png — 'When this happens: Funnel form subscribed (Summer leads)'",
+    "New subscribers added to an email campaign automatically": "assets/user/systeme/workflow-start.png — 'Action: Subscribe to campaign (Campaign 1)' directly after the subscribe trigger",
+    "Timed follow-ups with wait steps": "assets/user/systeme/workflow-start.png, workflow-decision.png — 'Delay: Wait 7 days'",
+    "Yes/no paths based on tags": "assets/user/systeme/workflow-decision.png — 'Decision: Tag → tagged with → Customer 1' with YES and NO branches",
+    "Goals that track a purchase": "assets/user/systeme/workflow-decision.png — 'Goal: Purchased Offer #1, Tag added → Customer 1'",
+    "Add and manage course students": "assets/user/systeme/courses.png — course page buttons 'Add student' and 'Students'",
+    "Free plan available": "advertiser statement (user-confirmed); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "Monday report:",
+      "five tabs, two coffees."
+    ],
+    "hookAccent": [
+      "five"
+    ],
+    "pings": [
+      {
+        "from": "Team",
+        "text": "Where are this week’s numbers?"
+      },
+      {
+        "from": "Spreadsheet",
+        "text": "#REF! error"
+      },
+      {
+        "from": "Team",
+        "text": "Any update?"
+      }
+    ],
+    "chores": [
+      "Export the sales",
+      "Export the new leads",
+      "Merge the sheets",
+      "Fix the formulas"
+    ],
+    "fixes": [
+      {
+        "screen": "dashboard",
+        "title": "Sales and new leads on one dashboard",
+        "crop": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "steps": [
+          {
+            "x": 0.675,
+            "y": 0.17,
+            "label": "Sales"
+          },
+          {
+            "x": 0.675,
+            "y": 0.79,
+            "label": "New leads"
+          },
+          {
+            "x": 0.78,
+            "y": 0.17,
+            "label": "Live updates"
+          }
+        ]
+      }
+    ],
+    "payoffTitle": "Numbers, in one view.",
+    "benefitLine": "Your numbers, in one view.",
+    "benefitAccent": [
+      "one"
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 15,
+  "aspectRatio": "16:9",
+  "captionStyle": {
+    "highlight": "#67E8F9"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "am_michael",
+    "speed": 1,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Monday report: five tabs, two coffees.",
+        "text": "Monday report: five tabs, two coffees."
+      },
+      {
+        "scene": "chaos",
+        "caption": "Export, merge, fix the formulas, repeat.",
+        "text": "Export, merge, fix the formulas, repeat."
+      },
+      {
+        "scene": "fix0",
+        "caption": "Systeme.io shows sales and new leads on one dashboard.",
+        "text": "System dot I O shows sales and new leads on one dashboard."
+      },
+      {
+        "scene": "cta",
+        "caption": "Start free today.",
+        "text": "Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "dashboard",
+      "path": "assets/user/systeme/dashboard.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "mood": "bright",
+    "seed": 209
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

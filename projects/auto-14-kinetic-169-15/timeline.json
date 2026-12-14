@@ -1,0 +1,93 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.3333,
+      "end": 2.3333333333333335,
+      "label": "Hook"
+    },
+    "b0": {
+      "start": 2.3333333333333335,
+      "dur": 2.1333,
+      "end": 4.466666666666667,
+      "label": "Beat 1"
+    },
+    "b1": {
+      "start": 4.466666666666667,
+      "dur": 2.3,
+      "end": 6.766666666666667,
+      "label": "Beat 2"
+    },
+    "b2": {
+      "start": 6.766666666666667,
+      "dur": 2.5,
+      "end": 9.266666666666667,
+      "label": "Beat 3"
+    },
+    "all": {
+      "start": 9.266666666666667,
+      "dur": 1.7333,
+      "end": 11,
+      "label": "All together"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 1.899,
+      "text": "Monday morning admin?",
+      "caption": "Monday morning admin?",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.633,
+      "dur": 1.685,
+      "text": "New leads: tagged.",
+      "caption": "New leads: tagged.",
+      "scene": "b0",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 4.767,
+      "dur": 1.877,
+      "text": "Subscribers: emailed.",
+      "caption": "Subscribers: emailed.",
+      "scene": "b1",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 7.067,
+      "dur": 2.069,
+      "text": "Numbers: on one dashboard.",
+      "caption": "Numbers: on one dashboard.",
+      "scene": "b2",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 9.567,
+      "dur": 1.259,
+      "text": "Automatically.",
+      "caption": "Automatically.",
+      "scene": "all",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.451,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-05.wav"
+    }
+  ],
+  "expectAudio": true
+}

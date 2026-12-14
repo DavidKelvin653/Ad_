@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 4.4667,
+      "end": 4.466666666666667,
+      "label": "Hook"
+    },
+    "pain": {
+      "start": 4.466666666666667,
+      "dur": 5.6333,
+      "end": 10.1,
+      "label": "Pain point"
+    },
+    "reveal": {
+      "start": 10.1,
+      "dur": 4.3,
+      "end": 14.4,
+      "label": "Software reveal"
+    },
+    "f0": {
+      "start": 14.4,
+      "dur": 3.5333,
+      "end": 17.933333333333334,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 17.933333333333334,
+      "dur": 3.8333,
+      "end": 21.766666666666666,
+      "label": "Feature 2"
+    },
+    "f2": {
+      "start": 21.766666666666666,
+      "dur": 4.2333,
+      "end": 26,
+      "label": "Feature 3"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "Benefit and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.88,
+      "text": "Selling a course shouldn’t feel like running a call centre.",
+      "caption": "Selling a course shouldn’t feel like running a call centre.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 4.767,
+      "dur": 3.755,
+      "text": "Confirm the order. Send the details. Tag the student. Repeat.",
+      "caption": "Confirm the order. Send the details. Tag the student. Repeat.",
+      "scene": "pain",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 10.4,
+      "dur": 2.752,
+      "text": "System dot I O connects the whole journey.",
+      "caption": "Systeme.io connects the whole journey.",
+      "scene": "reveal",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 14.7,
+      "dur": 2.027,
+      "text": "A sales funnel takes the order,",
+      "caption": "A sales funnel takes the order,",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 18.233,
+      "dur": 2.368,
+      "text": "an automation rule tags the new lead,",
+      "caption": "an automation rule tags the new lead,",
+      "scene": "f1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 22.067,
+      "dur": 2.688,
+      "text": "and your emails come together in a visual editor.",
+      "caption": "and your emails come together in a visual editor.",
+      "scene": "f2",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 1.365,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

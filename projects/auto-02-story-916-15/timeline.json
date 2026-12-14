@@ -1,0 +1,77 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.1667,
+      "end": 2.1666666666666665,
+      "label": "Hook"
+    },
+    "chaos": {
+      "start": 2.1666666666666665,
+      "dur": 2.0333,
+      "end": 4.2,
+      "label": "The mess"
+    },
+    "flip": {
+      "start": 4.2,
+      "dur": 0.9333,
+      "end": 5.133333333333334,
+      "label": "The switch"
+    },
+    "fix0": {
+      "start": 5.133333333333334,
+      "dur": 4.2333,
+      "end": 9.366666666666667,
+      "label": "Automation 1"
+    },
+    "pay": {
+      "start": 9.366666666666667,
+      "dur": 1.6333,
+      "end": 11,
+      "label": "Payoff"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.411,
+      "text": "Someone joined your list. Three days ago.",
+      "caption": "Someone joined your list. Three days ago.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.831,
+      "dur": 2.24,
+      "text": "They’re still waiting for your welcome email.",
+      "caption": "They’re still waiting for your welcome email.",
+      "scene": "chaos",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 5.433,
+      "dur": 5.291,
+      "text": "System dot I O adds every new subscriber to your email campaign automatically.",
+      "caption": "Systeme.io adds every new subscriber to your email campaign automatically.",
+      "scene": "fix0",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.173,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-03.wav"
+    }
+  ],
+  "expectAudio": true
+}

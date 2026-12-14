@@ -1,0 +1,226 @@
+{
+  "projectId": "auto-03-story-45-30",
+  "category": "story",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#06202A",
+      "#EEF8FA",
+      "#0891B2",
+      "#67E8F9"
+    ]
+  },
+  "objective": "Drive sign-ups to Systeme.io through an affiliate link by showing automation for everyday digital-business work",
+  "audience": "Online entrepreneurs, coaches, course creators, freelancers and small marketing teams buried in manual admin",
+  "hook": "“I’ll follow up next week.” Famous last words.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Workflows that start when someone subscribes",
+    "New subscribers added to an email campaign automatically",
+    "Timed follow-ups with wait steps",
+    "Yes/no paths based on tags",
+    "Goals that track a purchase",
+    "Add and manage course students",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png, email-full.png — email editor with content blocks, desktop/mobile preview toggle, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-start.png, workflow-decision.png (from workflow.gif) — workflow canvas with trigger, action, delay, goal and decision steps",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies' course page",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Workflows that start when someone subscribes": "assets/user/systeme/workflow-start.png — 'When this happens: Funnel form subscribed (Summer leads)'",
+    "New subscribers added to an email campaign automatically": "assets/user/systeme/workflow-start.png — 'Action: Subscribe to campaign (Campaign 1)' directly after the subscribe trigger",
+    "Timed follow-ups with wait steps": "assets/user/systeme/workflow-start.png, workflow-decision.png — 'Delay: Wait 7 days'",
+    "Yes/no paths based on tags": "assets/user/systeme/workflow-decision.png — 'Decision: Tag → tagged with → Customer 1' with YES and NO branches",
+    "Goals that track a purchase": "assets/user/systeme/workflow-decision.png — 'Goal: Purchased Offer #1, Tag added → Customer 1'",
+    "Add and manage course students": "assets/user/systeme/courses.png — course page buttons 'Add student' and 'Students'",
+    "Free plan available": "advertiser statement (user-confirmed); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "“I’ll follow up",
+      "next week.”"
+    ],
+    "hookAccent": [
+      "next"
+    ],
+    "pings": [
+      {
+        "from": "Calendar",
+        "text": "Follow up with new leads?"
+      },
+      {
+        "from": "Calendar",
+        "text": "Follow up… seriously"
+      },
+      {
+        "from": "Calendar",
+        "text": "Overdue: follow-ups"
+      }
+    ],
+    "chores": [
+      "Remember who signed up",
+      "Count seven days",
+      "Write the follow-up",
+      "Check who already bought",
+      "Send before they forget you"
+    ],
+    "chaosTitle": "The follow-up <em>juggle</em>",
+    "flipLine": "Stop remembering. Start automating.",
+    "flipAccent": [
+      "automating."
+    ],
+    "fixes": [
+      {
+        "screen": "workflowStart",
+        "title": "New subscribers added to an email campaign automatically",
+        "crop": [
+          0.08,
+          0.04,
+          0.68,
+          0.9
+        ],
+        "steps": [
+          {
+            "x": 0.33,
+            "y": 0.18,
+            "label": "Funnel form subscribed"
+          },
+          {
+            "x": 0.37,
+            "y": 0.64,
+            "label": "Added to your email campaign"
+          }
+        ]
+      },
+      {
+        "screen": "workflowDecision",
+        "title": "Timed follow-ups with wait steps",
+        "crop": [
+          0.12,
+          0.04,
+          0.8,
+          0.94
+        ],
+        "steps": [
+          {
+            "x": 0.38,
+            "y": 0.107,
+            "label": "Wait 7 days"
+          },
+          {
+            "x": 0.435,
+            "y": 0.39,
+            "label": "Check: purchased?"
+          },
+          {
+            "x": 0.49,
+            "y": 0.73,
+            "label": "Tagged as customer?"
+          },
+          {
+            "x": 0.49,
+            "y": 0.9,
+            "label": "Yes / no: different paths"
+          }
+        ]
+      }
+    ],
+    "payoffTitle": "Follow-ups that never forget.",
+    "benefitLine": "Your follow-up, on schedule.",
+    "benefitAccent": [
+      "schedule."
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "4:5",
+  "captionStyle": {
+    "highlight": "#67E8F9"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "bf_emma",
+    "speed": 1,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "“I’ll follow up next week.” Famous last words.",
+        "text": "“I’ll follow up next week.” Famous last words."
+      },
+      {
+        "scene": "chaos",
+        "caption": "Between clients, launches and coffee, the follow-up quietly slips.",
+        "text": "Between clients, launches and coffee, the follow-up quietly slips."
+      },
+      {
+        "scene": "flip",
+        "caption": "So stop remembering. Start automating.",
+        "text": "So stop remembering. Start automating."
+      },
+      {
+        "scene": "fix0",
+        "caption": "In Systeme.io, a workflow starts when someone subscribes and adds them to your campaign.",
+        "text": "In System dot I O, a workflow starts when someone subscribes and adds them to your campaign."
+      },
+      {
+        "scene": "fix1",
+        "caption": "It waits seven days, checks for a purchase, and sends each contact down the right path.",
+        "text": "It waits seven days, checks for a purchase, and sends each contact down the right path."
+      },
+      {
+        "scene": "pay",
+        "caption": "Follow-ups that never forget.",
+        "text": "Follow-ups that never forget."
+      },
+      {
+        "scene": "cta",
+        "caption": "Start free today.",
+        "text": "Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "workflowStart",
+      "path": "assets/user/systeme/workflow-start.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "workflowDecision",
+      "path": "assets/user/systeme/workflow-decision.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "mood": "bright",
+    "seed": 203
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

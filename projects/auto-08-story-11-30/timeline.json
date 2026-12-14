@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.6667,
+      "end": 3.6666666666666665,
+      "label": "Hook"
+    },
+    "chaos": {
+      "start": 3.6666666666666665,
+      "dur": 5.2667,
+      "end": 8.933333333333334,
+      "label": "The mess"
+    },
+    "flip": {
+      "start": 8.933333333333334,
+      "dur": 2.4333,
+      "end": 11.366666666666667,
+      "label": "The switch"
+    },
+    "fix0": {
+      "start": 11.366666666666667,
+      "dur": 7.2667,
+      "end": 18.633333333333333,
+      "label": "Automation 1"
+    },
+    "fix1": {
+      "start": 18.633333333333333,
+      "dur": 4.6667,
+      "end": 23.3,
+      "label": "Automation 2"
+    },
+    "pay": {
+      "start": 23.3,
+      "dur": 2.7,
+      "end": 26,
+      "label": "Payoff"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.603,
+      "text": "Three hours. One newsletter. Zero joy.",
+      "caption": "Three hours. One newsletter. Zero joy.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.967,
+      "dur": 4.032,
+      "text": "The template fights you, the layout breaks, and the list lives somewhere else.",
+      "caption": "The template fights you, the layout breaks, and the list lives somewhere else.",
+      "scene": "chaos",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 9.233,
+      "dur": 1.536,
+      "text": "There’s an easier way.",
+      "caption": "There’s an easier way.",
+      "scene": "flip",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.667,
+      "dur": 5.781,
+      "text": "System dot I O’s visual editor builds emails from content blocks, with a mobile preview.",
+      "caption": "Systeme.io’s visual editor builds emails from content blocks, with a mobile preview.",
+      "scene": "fix0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 18.933,
+      "dur": 3.477,
+      "text": "Then a workflow adds every new subscriber to your campaign.",
+      "caption": "Then a workflow adds every new subscriber to your campaign.",
+      "scene": "fix1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 23.6,
+      "dur": 1.771,
+      "text": "Email, minus the headache.",
+      "caption": "Email, minus the headache.",
+      "scene": "pay",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 2.688,
+      "text": "Make email the easy part. Start free today.",
+      "caption": "Make email the easy part. Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

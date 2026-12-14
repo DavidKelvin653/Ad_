@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.7,
+      "end": 3.7,
+      "label": "Hook"
+    },
+    "chaos": {
+      "start": 3.7,
+      "dur": 4.5333,
+      "end": 8.233333333333333,
+      "label": "The mess"
+    },
+    "flip": {
+      "start": 8.233333333333333,
+      "dur": 3.4,
+      "end": 11.633333333333333,
+      "label": "The switch"
+    },
+    "fix0": {
+      "start": 11.633333333333333,
+      "dur": 6.2,
+      "end": 17.833333333333332,
+      "label": "Automation 1"
+    },
+    "fix1": {
+      "start": 17.833333333333332,
+      "dur": 5.6667,
+      "end": 23.5,
+      "label": "Automation 2"
+    },
+    "pay": {
+      "start": 23.5,
+      "dur": 2.5,
+      "end": 26,
+      "label": "Payoff"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.859,
+      "text": "“I’ll follow up next week.” Famous last words.",
+      "caption": "“I’ll follow up next week.” Famous last words.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 4,
+      "dur": 3.648,
+      "text": "Between clients, launches and coffee, the follow-up quietly slips.",
+      "caption": "Between clients, launches and coffee, the follow-up quietly slips.",
+      "scene": "chaos",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 8.533,
+      "dur": 2.603,
+      "text": "So stop remembering. Start automating.",
+      "caption": "So stop remembering. Start automating.",
+      "scene": "flip",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.933,
+      "dur": 5.184,
+      "text": "In System dot I O, a workflow starts when someone subscribes and adds them to your campaign.",
+      "caption": "In Systeme.io, a workflow starts when someone subscribes and adds them to your campaign.",
+      "scene": "fix0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 18.133,
+      "dur": 4.736,
+      "text": "It waits seven days, checks for a purchase, and sends each contact down the right path.",
+      "caption": "It waits seven days, checks for a purchase, and sends each contact down the right path.",
+      "scene": "fix1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 23.8,
+      "dur": 1.728,
+      "text": "Follow-ups that never forget.",
+      "caption": "Follow-ups that never forget.",
+      "scene": "pay",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 1.323,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

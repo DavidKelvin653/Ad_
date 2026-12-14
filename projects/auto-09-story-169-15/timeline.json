@@ -1,0 +1,77 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.5,
+      "end": 2.5,
+      "label": "Hook"
+    },
+    "chaos": {
+      "start": 2.5,
+      "dur": 2.6,
+      "end": 5.1,
+      "label": "The mess"
+    },
+    "flip": {
+      "start": 5.1,
+      "dur": 0.9,
+      "end": 6,
+      "label": "The switch"
+    },
+    "fix0": {
+      "start": 6,
+      "dur": 3.4,
+      "end": 9.4,
+      "label": "Automation 1"
+    },
+    "pay": {
+      "start": 9.4,
+      "dur": 1.6,
+      "end": 11,
+      "label": "Payoff"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.987,
+      "text": "Monday report: five tabs, two coffees.",
+      "caption": "Monday report: five tabs, two coffees.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.407,
+      "dur": 3.115,
+      "text": "Export, merge, fix the formulas, repeat.",
+      "caption": "Export, merge, fix the formulas, repeat.",
+      "scene": "chaos",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 6.642,
+      "dur": 4.288,
+      "text": "System dot I O shows sales and new leads on one dashboard.",
+      "caption": "Systeme.io shows sales and new leads on one dashboard.",
+      "scene": "fix0",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.387,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-03.wav"
+    }
+  ],
+  "expectAudio": true
+}
