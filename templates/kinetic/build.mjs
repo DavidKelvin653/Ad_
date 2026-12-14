@@ -33,6 +33,8 @@ export function build(brief, ctx) {
   // usable width (cqmin) for the giant beat word; Inter Black runs ~0.6 em per character
   const room = { "ar-wide": 80, "ar-tall": 72, "ar-square": 86 }[cls], cap = { "ar-wide": 19, "ar-tall": 17, "ar-square": 15 }[cls];
   const fit = (w) => Math.min(cap, room / (0.6 * Math.max(...String(w).split(/\s+/).map((x) => x.length)))).toFixed(2);
+  const hookCap = { "ar-wide": 15, "ar-tall": 17, "ar-square": 15 }[cls];
+  const fitHook = (w) => Math.min(hookCap, room / (0.6 * (String(w).length + 0.5))).toFixed(2); // +0.5: the highlight pill's side padding
   const hl = (c.hookAccent || []).map((a) => a.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""));
 
   const css = `
@@ -98,7 +100,7 @@ ${CAPTION_CSS}
   const sc = (id) => `data-start="${T[id].start}" data-duration="${T[id].dur}"`;
   const hookWords = (c.hookLines || [brief.hook]).join(" ").split(/\s+/).filter(Boolean);
   // each hook word gets an equal slice of the hook; they replace one another
-  const hookEls = hookWords.map((w, i) => `<div class="hw${hl.includes(w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")) ? " hot" : ""}" id="hw-${i}"><span>${esc(w)}</span></div>`).join("");
+  const hookEls = hookWords.map((w, i) => `<div class="hw${hl.includes(w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")) ? " hot" : ""}" id="hw-${i}" style="font-size:${fitHook(w)}cqmin"><span>${esc(w)}</span></div>`).join("");
   const beatEls = beats.map((b, i) => {
     const [bg, fg] = pal[i % pal.length];
     const scr = b.screen && ctx.media[b.screen];
