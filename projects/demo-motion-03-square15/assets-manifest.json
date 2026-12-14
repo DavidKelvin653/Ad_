@@ -1,0 +1,17 @@
+{
+  "projectId": "demo-motion-03-square15",
+  "demo": true,
+  "assets": [
+    {
+      "role": "logo",
+      "source": "assets/demo/halcyon-logo.png",
+      "projectPath": "assets/media/logo.png",
+      "rights": "fictional demo logo created for this repository"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

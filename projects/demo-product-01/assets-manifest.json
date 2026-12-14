@@ -1,0 +1,23 @@
+{
+  "projectId": "demo-product-01",
+  "demo": true,
+  "assets": [
+    {
+      "role": "product",
+      "source": "assets/demo/aurora-can.png",
+      "projectPath": "assets/media/product.png",
+      "rights": "DEMO: product render generated from assets/demo/src/brand-kit.html for this repository; not a real product photo"
+    },
+    {
+      "role": "logo",
+      "source": "assets/demo/aurora-logo.png",
+      "projectPath": "assets/media/logo.png",
+      "rights": "fictional demo logo created for this repository"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

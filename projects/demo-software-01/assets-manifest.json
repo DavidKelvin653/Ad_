@@ -1,0 +1,35 @@
+{
+  "projectId": "demo-software-01",
+  "demo": true,
+  "assets": [
+    {
+      "role": "hero",
+      "source": "assets/demo/ledgerly-dashboard.png",
+      "projectPath": "assets/media/hero.png",
+      "rights": "DEMO: screenshot of a fictional app (assets/demo/src/ledgerly-app.html) with made-up data"
+    },
+    {
+      "role": "invoice",
+      "source": "assets/demo/ledgerly-invoice.png",
+      "projectPath": "assets/media/invoice.png",
+      "rights": "DEMO: screenshot of a fictional app with made-up data"
+    },
+    {
+      "role": "reminders",
+      "source": "assets/demo/ledgerly-reminders.png",
+      "projectPath": "assets/media/reminders.png",
+      "rights": "DEMO: screenshot of a fictional app with made-up data"
+    },
+    {
+      "role": "logo",
+      "source": "assets/demo/ledgerly-logo.png",
+      "projectPath": "assets/media/logo.png",
+      "rights": "fictional demo logo created for this repository"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

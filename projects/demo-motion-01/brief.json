@@ -1,0 +1,95 @@
+{
+  "projectId": "demo-motion-01",
+  "category": "motion-graphics",
+  "demo": true,
+  "brand": {
+    "name": "Halcyon Design Co.",
+    "colors": [
+      "#0E0F13",
+      "#F3EFE6",
+      "#FF5A36"
+    ],
+    "logo": "assets/demo/halcyon-logo.png",
+    "logoRights": "fictional demo logo created for this repository"
+  },
+  "objective": "Make small businesses book a discovery call for a brand identity project",
+  "audience": "Founders and owners of small businesses",
+  "hook": "Most brands look the same.",
+  "verifiedClaims": [
+    "Strategy first",
+    "One clear identity",
+    "Ready to launch"
+  ],
+  "content": {
+    "hook": {
+      "lines": [
+        "Most brands",
+        "look the same."
+      ],
+      "accent": [
+        "same."
+      ]
+    },
+    "problem": {
+      "title": "Sound familiar?",
+      "points": [
+        "A logo that says nothing",
+        "A message that changes every week",
+        "A website nobody remembers"
+      ]
+    },
+    "solution": {
+      "kicker": "Meet Halcyon.",
+      "line": "Brand identity, built with intent.",
+      "accent": [
+        "intent."
+      ],
+      "sub": "Strategy, identity and launch in one focused process."
+    },
+    "benefitsTitle": "Three steps,",
+    "benefitsAccent": "one brand.",
+    "benefits": [
+      {
+        "icon": "target",
+        "title": "Strategy first",
+        "text": "Positioning and voice before pixels."
+      },
+      {
+        "icon": "pen",
+        "title": "One clear identity",
+        "text": "Logo, type and colour that work together."
+      },
+      {
+        "icon": "rocket",
+        "title": "Ready to launch",
+        "text": "Guidelines and files your team can use."
+      }
+    ],
+    "closing": "Be the brand they remember.",
+    "closingAccent": [
+      "remember."
+    ]
+  },
+  "cta": {
+    "text": "Book a discovery call",
+    "url": "halcyon.example"
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "16:9",
+  "voice": {
+    "mode": "none",
+    "language": "en"
+  },
+  "assets": [],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "confident",
+    "seed": 7
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

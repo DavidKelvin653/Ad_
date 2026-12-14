@@ -1,0 +1,159 @@
+{
+  "projectId": "demo-software-01",
+  "category": "software-business",
+  "demo": true,
+  "brand": {
+    "name": "Ledgerly",
+    "colors": [
+      "#0F172A",
+      "#F5F7FA",
+      "#4F46E5"
+    ],
+    "logo": "assets/demo/ledgerly-logo.png",
+    "logoRights": "fictional demo logo created for this repository"
+  },
+  "objective": "Show how the product simplifies invoicing and follow-ups",
+  "audience": "Small business owners",
+  "hook": "Less admin. More time for your business.",
+  "verifiedClaims": [
+    "Build an invoice on one screen",
+    "Reminders on your schedule"
+  ],
+  "content": {
+    "hookLines": [
+      "Still chasing",
+      "unpaid invoices?"
+    ],
+    "hookAccent": [
+      "unpaid"
+    ],
+    "pain": {
+      "title": "Your evenings deserve better than this.",
+      "accent": [
+        "better"
+      ],
+      "stamp": "OVERDUE",
+      "points": [
+        "Invoice #1045 — still unpaid",
+        "\"Did you get my invoice?\"",
+        "Spreadsheet of who owes what"
+      ]
+    },
+    "revealLine": "Invoicing that follows up for you.",
+    "features": [
+      {
+        "screen": "invoice",
+        "title": "Build an invoice on one screen",
+        "text": "Client, line items and total in one place, then send.",
+        "focus": [
+          0.19,
+          0.1,
+          0.45,
+          0.48
+        ],
+        "click": [
+          0.42,
+          0.3
+        ],
+        "steps": [
+          [
+            0.203,
+            0.266,
+            0.419,
+            0.138
+          ],
+          [
+            0.385,
+            0.504,
+            0.237,
+            0.054
+          ]
+        ]
+      },
+      {
+        "screen": "reminders",
+        "title": "Reminders on your schedule",
+        "text": "Choose when clients get a polite nudge. Turn any step on or off.",
+        "focus": [
+          0.19,
+          0.1,
+          0.45,
+          0.37
+        ],
+        "click": [
+          0.6,
+          0.16
+        ],
+        "steps": [
+          [
+            0.203,
+            0.12,
+            0.419,
+            0.082
+          ],
+          [
+            0.203,
+            0.202,
+            0.419,
+            0.082
+          ],
+          [
+            0.203,
+            0.284,
+            0.419,
+            0.082
+          ]
+        ]
+      }
+    ],
+    "benefitLine": "Less admin. More time for your business.",
+    "benefitAccent": [
+      "time"
+    ],
+    "revealClick": [
+      0.07,
+      0.17
+    ]
+  },
+  "cta": {
+    "text": "Learn more",
+    "url": "ledgerly.example"
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "16:9",
+  "voice": {
+    "mode": "none",
+    "language": "en"
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "hero",
+      "path": "assets/demo/ledgerly-dashboard.png",
+      "rights": "DEMO: screenshot of a fictional app (assets/demo/src/ledgerly-app.html) with made-up data"
+    },
+    {
+      "type": "image",
+      "role": "invoice",
+      "path": "assets/demo/ledgerly-invoice.png",
+      "rights": "DEMO: screenshot of a fictional app with made-up data"
+    },
+    {
+      "type": "image",
+      "role": "reminders",
+      "path": "assets/demo/ledgerly-reminders.png",
+      "rights": "DEMO: screenshot of a fictional app with made-up data"
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "bright",
+    "seed": 3
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

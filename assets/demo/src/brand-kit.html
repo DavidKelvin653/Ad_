@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- DEMO SOURCE: fictional brands created for this repository. Rendered to PNG by scripts/make-demo-assets.mjs.
+     Not real companies or real products. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+@font-face{font-family:G;src:url("../../../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2");font-weight:700;}
+@font-face{font-family:I;src:url("../../../node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2");font-weight:800;}
+@font-face{font-family:I;src:url("../../../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2");font-weight:500;}
+@font-face{font-family:P;src:url("../../../node_modules/@fontsource/playfair-display/files/playfair-display-latin-500-italic.woff2");font-weight:500;font-style:italic;}
+html,body{margin:0;background:transparent;}
+section{display:none;}
+body[data-s="halcyon"] #halcyon,body[data-s="aurora-logo"] #aurora-logo,body[data-s="aurora-can"] #aurora-can,body[data-s="ledgerly-logo"] #ledgerly-logo{display:inline-block;}
+/* Halcyon Design Co. logo (light, for dark grounds) */
+#halcyon{padding:20px;}
+#halcyon .row{display:flex;align-items:center;gap:30px;}
+#halcyon .word{font:700 150px/1 G;color:#F3EFE6;letter-spacing:-.04em;}
+#halcyon .co{font:500 italic 54px P;color:#FF5A36;margin-left:8px;}
+/* Aurora wordmark */
+#aurora-logo{padding:20px;}
+#aurora-logo .row{display:flex;align-items:center;gap:26px;}
+#aurora-logo .word{font:800 132px/1 I;letter-spacing:.18em;color:#F4F1EA;}
+/* Aurora can */
+#aurora-can{padding:70px 60px 40px;}
+.can{position:relative;width:560px;height:1500px;}
+.lid{position:absolute;left:14px;right:14px;top:0;height:70px;border-radius:50%;background:radial-gradient(ellipse at 45% 40%,#f3f4f6 0%,#c9ccd2 38%,#8d929b 70%,#5d626b 100%);box-shadow:inset 0 -6px 10px rgba(0,0,0,.35);z-index:3;}
+.lid::after{content:"";position:absolute;left:34%;top:26%;width:32%;height:40%;border-radius:50%;border:5px solid rgba(90,95,104,.6);}
+.neck{position:absolute;left:14px;right:14px;top:34px;height:70px;background:linear-gradient(90deg,#6d727b,#e8e9ec 28%,#b4b8bf 55%,#7c818a 80%,#4f535a);border-radius:0 0 30% 30%/0 0 100% 100%;z-index:2;}
+.body{position:absolute;left:0;right:0;top:86px;bottom:40px;border-radius:24px/14px;overflow:hidden;background:#0f1a2e;z-index:1;}
+.base{position:absolute;left:10px;right:10px;bottom:0;height:80px;border-radius:0 0 50% 50%/0 0 100% 100%;background:linear-gradient(90deg,#5a5f67,#dfe1e5 28%,#a7abb2 55%,#6b7078 80%,#44484e);}
+.label{position:absolute;inset:0;}
+.sky{position:absolute;inset:0;background:linear-gradient(180deg,#0b1426 0%,#12203d 45%,#172a4d 100%);}
+.aur{position:absolute;left:-20%;right:-20%;height:420px;filter:blur(18px);opacity:.95;}
+.a1{top:330px;background:radial-gradient(ellipse at 40% 60%,rgba(45,226,192,.95),rgba(45,226,192,0) 60%);transform:rotate(-8deg);}
+.a2{top:430px;background:radial-gradient(ellipse at 60% 50%,rgba(138,92,255,.9),rgba(138,92,255,0) 62%);transform:rotate(6deg);}
+.stars i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.7;}
+.mtn{position:absolute;left:0;right:0;bottom:280px;height:260px;}
+.brand{position:absolute;left:0;right:0;top:150px;text-align:center;font:800 92px/1 I;letter-spacing:.16em;color:#F4F1EA;text-indent:.16em;}
+.kind{position:absolute;left:0;right:0;top:262px;text-align:center;font:500 italic 54px P;color:#2de2c0;}
+.desc{position:absolute;left:0;right:0;bottom:170px;text-align:center;font:500 30px I;letter-spacing:.28em;color:#cfd6e6;text-indent:.28em;}
+.vol{position:absolute;left:0;right:0;bottom:110px;text-align:center;font:500 24px I;letter-spacing:.2em;color:#93a0bb;}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.18) 12%,rgba(255,255,255,.0) 22%,rgba(255,255,255,.26) 31%,rgba(255,255,255,.04) 38%,rgba(0,0,0,0) 55%,rgba(255,255,255,.08) 74%,rgba(0,0,0,.25) 86%,rgba(0,0,0,.7) 100%);}
+.rimlight{position:absolute;top:0;bottom:0;left:30%;width:22px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);filter:blur(4px);}
+/* Ledgerly logo */
+#ledgerly-logo{padding:20px;}
+#ledgerly-logo .row{display:flex;align-items:center;gap:24px;}
+#ledgerly-logo .word{font:700 120px/1 G;letter-spacing:-.03em;color:#0F172A;}
+</style>
+</head>
+<body>
+<section id="halcyon"><div class="row">
+  <svg width="170" height="170" viewBox="0 0 100 100"><path d="M14 58a36 36 0 0 1 72 0z" fill="#FF5A36"/><rect x="8" y="66" width="84" height="7" rx="3.5" fill="#F3EFE6"/><rect x="22" y="80" width="56" height="7" rx="3.5" fill="#F3EFE6" opacity=".55"/></svg>
+  <div><span class="word">Halcyon</span><span class="co">design co.</span></div>
+</div></section>
+
+<section id="aurora-logo"><div class="row">
+  <svg width="130" height="130" viewBox="0 0 100 100"><defs><linearGradient id="ag" x1="0" x2="1"><stop offset="0" stop-color="#2de2c0"/><stop offset="1" stop-color="#8a5cff"/></linearGradient></defs><path d="M10 70 Q30 20 50 46 T90 30" stroke="url(#ag)" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M10 86 L90 86" stroke="#F4F1EA" stroke-width="7" stroke-linecap="round"/></svg>
+  <span class="word">AURORA</span>
+</div></section>
+
+<section id="aurora-can"><div class="can">
+  <div class="base"></div>
+  <div class="body"><div class="label">
+    <div class="sky"></div>
+    <div class="stars" id="stars"></div>
+    <div class="aur a1"></div><div class="aur a2"></div>
+    <svg class="mtn" viewBox="0 0 560 260" preserveAspectRatio="none"><path d="M0 260 L0 170 L90 80 L150 140 L240 30 L330 150 L400 95 L560 220 L560 260Z" fill="#0a1222"/><path d="M240 30 L270 70 L255 66 L240 84 L222 62 L210 70Z" fill="#dfe6f3" opacity=".85"/></svg>
+    <div class="brand">AURORA</div>
+    <div class="kind">cold brew</div>
+    <div class="desc">SLOW-STEEPED COFFEE</div>
+    <div class="vol">DEMO PRODUCT · 355 ML</div>
+    <div class="shade"></div><div class="rimlight"></div>
+  </div></div>
+  <div class="neck"></div><div class="lid"></div>
+</div></section>
+
+<section id="ledgerly-logo"><div class="row">
+  <svg width="120" height="120" viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="24" fill="#4F46E5"/><path d="M34 28v44h34" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="68" cy="34" r="7" fill="#22D3EE"/></svg>
+  <span class="word">Ledgerly</span>
+</div></section>
+<script>
+document.body.dataset.s = location.hash.slice(1);
+// deterministic star field
+let a = 11; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+const st = document.getElementById("stars");
+for (let i = 0; i < 46; i++) { const s = document.createElement("i"); s.style.left = (r()*100)+"%"; s.style.top = (r()*40)+"%"; s.style.opacity = (0.25 + r()*0.6).toFixed(2); st.appendChild(s); }
+</script>
+</body>
+</html>

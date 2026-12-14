@@ -1,0 +1,38 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.5,
+      "end": 3.5,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 3.5,
+      "dur": 6,
+      "end": 9.5,
+      "label": "Problem"
+    },
+    "solution": {
+      "start": 9.5,
+      "dur": 8.5,
+      "end": 18,
+      "label": "Solution / brand reveal"
+    },
+    "benefits": {
+      "start": 18,
+      "dur": 7,
+      "end": 25,
+      "label": "Benefits"
+    },
+    "cta": {
+      "start": 25,
+      "dur": 5,
+      "end": 30,
+      "label": "Logo and CTA"
+    }
+  },
+  "narration": [],
+  "expectAudio": true
+}

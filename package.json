@@ -1,0 +1,33 @@
+{
+  "name": "ai-commercial-studio",
+  "version": "0.1.0",
+  "description": "Local-first advertising video studio built on HyperFrames (HTML to MP4) — no subscription, no GPU required.",
+  "scripts": {
+    "doctor": "node scripts/doctor.mjs",
+    "assets:demo": "node scripts/make-demo-assets.mjs",
+    "ad:create": "node scripts/create-ad.mjs",
+    "ad:render": "node scripts/render-ad.mjs",
+    "ad:verify": "node scripts/verify-ad.mjs",
+    "ad:all": "node scripts/ad-all.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:smoke": "node scripts/smoke.mjs"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/manrope": "5.3.2",
+    "@fontsource/playfair-display": "5.3.1",
+    "@fontsource/space-grotesk": "5.3.1",
+    "gsap": "3.15.1",
+    "hyperframes": "0.10.44"
+  },
+  "devDependencies": {
+    "playwright-core": "1.63.0"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

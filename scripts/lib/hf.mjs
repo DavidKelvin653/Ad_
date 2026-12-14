@@ -1,0 +1,50 @@
+// Run the project-pinned HyperFrames CLI without a shell (works the same on Windows).
+import path from "node:path";
+import fs from "node:fs";
+import { spawnSync, spawn } from "node:child_process";
+import { ROOT } from "./brief.mjs";
+
+export const HF_BIN = path.join(ROOT, "node_modules", "hyperframes", "bin", "hyperframes.mjs");
+
+// Optional isolated Python for Kokoro narration (created by: python -m venv .venv-voice).
+export const VOICE_PYTHON = [path.join(ROOT, ".venv-voice", "bin", "python"), path.join(ROOT, ".venv-voice", "Scripts", "python.exe")].find((p) => fs.existsSync(p));
+
+export const HF_ENV = {
+  ...process.env,
+  HYPERFRAMES_NO_TELEMETRY: "1",
+  DO_NOT_TRACK: "1",
+  HYPERFRAMES_SKIP_SKILLS: "1",
+  ...(VOICE_PYTHON && !process.env.HYPERFRAMES_PYTHON ? { HYPERFRAMES_PYTHON: VOICE_PYTHON } : {}),
+};
+
+export function hyperframesCli(args, opts = {}) {
+  if (!fs.existsSync(HF_BIN)) throw new Error("HyperFrames is not installed. Run: npm ci");
+  const r = spawnSync(process.execPath, [HF_BIN, ...args], { encoding: "utf8", env: HF_ENV, maxBuffer: 256 * 1024 * 1024, ...opts });
+  if (r.status !== 0 && !opts.allowFail) {
+    throw new Error(`hyperframes ${args[0]} failed (exit ${r.status}):\n${(r.stderr || "").slice(-3000)}\n${(r.stdout || "").slice(-3000)}`);
+  }
+  return r;
+}
+
+/** Streaming variant for long renders: shows progress lines, returns {code, output}. */
+export function hyperframesStream(args, { cwd, logFile } = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [HF_BIN, ...args], { cwd, env: HF_ENV });
+    let output = "";
+    const log = logFile ? fs.createWriteStream(logFile) : null;
+    const onData = (d) => {
+      const s = d.toString();
+      output += s;
+      log?.write(s);
+      for (const line of s.split(/\r?\n/)) {
+        if (/Render complete|rendered in|error|Error|warn/i.test(line) && !line.startsWith("@hf-")) process.stdout.write("  " + line.trim() + "\n");
+      }
+    };
+    child.stdout.on("data", onData);
+    child.stderr.on("data", onData);
+    child.on("close", (code) => {
+      log?.end();
+      resolve({ code, output });
+    });
+  });
+}

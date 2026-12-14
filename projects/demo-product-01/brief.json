@@ -1,0 +1,81 @@
+{
+  "projectId": "demo-product-01",
+  "category": "product-commercial",
+  "demo": true,
+  "brand": {
+    "name": "Aurora Cold Brew",
+    "colors": [
+      "#0B1426",
+      "#F4F1EA",
+      "#2DE2C0",
+      "#8A5CFF"
+    ],
+    "logo": "assets/demo/aurora-logo.png",
+    "logoRights": "fictional demo logo created for this repository"
+  },
+  "objective": "Introduce a canned cold brew and drive people to try it",
+  "audience": "Coffee drinkers who want something ready to drink",
+  "hook": "Good coffee takes time.",
+  "verifiedClaims": [
+    "Steeped for 18 hours",
+    "No added sugar"
+  ],
+  "content": {
+    "hookLines": [
+      "Good coffee",
+      "takes time."
+    ],
+    "hookAccent": [
+      "time."
+    ],
+    "kicker": "Introducing",
+    "productName": "Aurora Cold Brew",
+    "descriptor": "Slow-steeped coffee, chilled and ready when you are.",
+    "backType": "AURORA",
+    "benefits": [
+      {
+        "kicker": "Process",
+        "title": "Steeped for 18 hours",
+        "text": "Cold water, coarse grounds, patience."
+      },
+      {
+        "kicker": "Ingredients",
+        "title": "No added sugar",
+        "text": "Just coffee and water."
+      }
+    ],
+    "closing": "Pour it cold.",
+    "closingAccent": [
+      "cold."
+    ]
+  },
+  "cta": {
+    "text": "Find your nearest stockist",
+    "url": "aurora.example"
+  },
+  "durationSeconds": 15,
+  "aspectRatio": "9:16",
+  "voice": {
+    "mode": "none",
+    "language": "en"
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "product",
+      "path": "assets/demo/aurora-can.png",
+      "rights": "DEMO: product render generated from assets/demo/src/brand-kit.html for this repository; not a real product photo"
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "calm",
+    "seed": 21
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

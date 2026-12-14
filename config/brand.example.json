@@ -1,0 +1,7 @@
+{
+  "_comment": "Copy into a brief's \"brand\" field. colors = [dark, light, accent, optional second accent]. Logo must live under assets/ (assets/user/ is git-ignored).",
+  "name": "Your Business",
+  "colors": ["#101827", "#F5F7FA", "#6D5DFB"],
+  "logo": "assets/user/logo.png",
+  "logoRights": "owned by Your Business"
+}

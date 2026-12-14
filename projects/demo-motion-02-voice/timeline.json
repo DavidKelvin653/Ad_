@@ -1,0 +1,74 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.5,
+      "end": 3.5,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 3.5,
+      "dur": 6,
+      "end": 9.5,
+      "label": "Problem"
+    },
+    "solution": {
+      "start": 9.5,
+      "dur": 8.5,
+      "end": 18,
+      "label": "Solution / brand reveal"
+    },
+    "benefits": {
+      "start": 18,
+      "dur": 7,
+      "end": 25,
+      "label": "Benefits"
+    },
+    "cta": {
+      "start": 25,
+      "dur": 5,
+      "end": 30,
+      "label": "Logo and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.35,
+      "dur": 1.493,
+      "text": "Most brands look the same.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.85,
+      "dur": 3.392,
+      "text": "A logo that says nothing. A message that keeps changing.",
+      "scene": "problem",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 9.85,
+      "dur": 2.539,
+      "text": "Halcyon builds brand identities with intent.",
+      "scene": "solution",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 18.35,
+      "dur": 3.477,
+      "text": "Strategy first. One clear identity. Ready to launch.",
+      "scene": "benefits",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 25.4,
+      "dur": 1.408,
+      "text": "Book a discovery call.",
+      "scene": "cta",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

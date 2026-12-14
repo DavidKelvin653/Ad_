@@ -1,0 +1,44 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.5,
+      "end": 3.5,
+      "label": "Hook"
+    },
+    "pain": {
+      "start": 3.5,
+      "dur": 4.5,
+      "end": 8,
+      "label": "Pain point"
+    },
+    "reveal": {
+      "start": 8,
+      "dur": 5,
+      "end": 13,
+      "label": "Software reveal"
+    },
+    "f0": {
+      "start": 13,
+      "dur": 6,
+      "end": 19,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 19,
+      "dur": 6,
+      "end": 25,
+      "label": "Feature 2"
+    },
+    "cta": {
+      "start": 25,
+      "dur": 5,
+      "end": 30,
+      "label": "Benefit and CTA"
+    }
+  },
+  "narration": [],
+  "expectAudio": true
+}

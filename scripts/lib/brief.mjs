@@ -1,0 +1,155 @@
+// Brief loading and validation. Errors are collected and thrown together so a
+// user sees every problem with a brief at once.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { ASPECTS } from "../../templates/shared/base.mjs";
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business"];
+export const MEDIA_TYPES = {
+  image: [".png", ".jpg", ".jpeg", ".webp", ".svg"],
+  audio: [".wav", ".mp3", ".m4a"],
+  video: [".mp4", ".webm", ".mov"],
+};
+// Media may only come from these folders (relative to the repository root).
+export const ALLOWED_MEDIA_ROOTS = ["assets", "projects"];
+
+export class BriefError extends Error {
+  constructor(problems) {
+    super(`Brief is invalid:\n  - ${problems.join("\n  - ")}`);
+    this.problems = problems;
+  }
+}
+
+/** Resolve a brief media path and refuse anything outside the allowed roots. */
+export function resolveMedia(rel, problems, label) {
+  if (typeof rel !== "string" || !rel.trim()) {
+    problems.push(`${label}: path is missing`);
+    return null;
+  }
+  if (/^[a-z]+:\/\//i.test(rel)) {
+    problems.push(`${label}: remote URLs are not fetched automatically (${rel}); download the file into assets/user/ first`);
+    return null;
+  }
+  const abs = path.resolve(ROOT, rel);
+  const inside = ALLOWED_MEDIA_ROOTS.some((r) => abs.startsWith(path.join(ROOT, r) + path.sep));
+  if (!inside) {
+    problems.push(`${label}: ${rel} is outside the allowed media folders (${ALLOWED_MEDIA_ROOTS.join(", ")})`);
+    return null;
+  }
+  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) {
+    problems.push(`${label}: file not found: ${rel}`);
+    return null;
+  }
+  return abs;
+}
+
+function typeOf(file) {
+  const ext = path.extname(file).toLowerCase();
+  return Object.keys(MEDIA_TYPES).find((t) => MEDIA_TYPES[t].includes(ext)) || null;
+}
+
+export function loadBrief(file) {
+  const abs = path.resolve(file);
+  if (!fs.existsSync(abs)) throw new BriefError([`brief file not found: ${file}`]);
+  let brief;
+  try {
+    brief = JSON.parse(fs.readFileSync(abs, "utf8"));
+  } catch (e) {
+    throw new BriefError([`brief is not valid JSON: ${e.message}`]);
+  }
+  return validateBrief(brief);
+}
+
+export function validateBrief(b) {
+  const p = [];
+  const need = (cond, msg) => {
+    if (!cond) p.push(msg);
+  };
+  need(b && typeof b === "object", "brief must be a JSON object");
+  if (p.length) throw new BriefError(p);
+
+  need(typeof b.projectId === "string" && /^[a-z0-9][a-z0-9-]{1,62}$/.test(b.projectId), "projectId must be 2-63 chars of a-z, 0-9 and '-'");
+  need(CATEGORIES.includes(b.category), `category must be one of: ${CATEGORIES.join(", ")}`);
+  need(b.brand && typeof b.brand.name === "string" && b.brand.name.trim(), "brand.name is required");
+  const colors = b.brand?.colors;
+  need(Array.isArray(colors) && colors.length >= 3 && colors.every((c) => /^#[0-9a-f]{6}$/i.test(c)), "brand.colors needs 3 hex colours: [dark, light, accent]");
+  need(typeof b.hook === "string" && b.hook.trim(), "hook is required");
+  need(b.cta && typeof b.cta.text === "string" && b.cta.text.trim(), "cta.text is required");
+  need(b.cta?.url == null || typeof b.cta.url === "string", "cta.url must be a string or null");
+  const d = b.durationSeconds;
+  need(Number.isFinite(d) && d >= 6 && d <= 60, `durationSeconds must be a number from 6 to 60 (got ${JSON.stringify(d)})`);
+  need(Object.keys(ASPECTS).includes(b.aspectRatio), `aspectRatio must be one of: ${Object.keys(ASPECTS).join(", ")}`);
+  need(Array.isArray(b.verifiedClaims), "verifiedClaims must be an array (may be empty)");
+  need(b.content && typeof b.content === "object", "content is required (category-specific copy)");
+
+  b.render = { quality: "preview", fps: 30, allowPaidServices: false, ...(b.render || {}) };
+  need([24, 25, 30].includes(b.render.fps), "render.fps must be 24, 25 or 30");
+  need(["preview", "final"].includes(b.render.quality), "render.quality must be preview or final");
+  need(b.render.allowPaidServices === false, "render.allowPaidServices must be false: the core workflow never calls paid services");
+  b.voice = { mode: "none", language: "en", ...(b.voice || {}) };
+  need(["none", "kokoro", "file"].includes(b.voice.mode), "voice.mode must be none, kokoro or file");
+  b.audio = { music: "none", soundEffects: [], ...(b.audio || {}) };
+  if (b.audio.musicPath && b.audio.music === "none") b.audio.music = "file";
+  need(["none", "generate", "file"].includes(b.audio.music), "audio.music must be none, generate or file");
+
+  // Media
+  b._media = {};
+  for (const [i, a] of (b.assets || []).entries()) {
+    const label = `assets[${i}]`;
+    need(a && typeof a.rights === "string" && a.rights.trim(), `${label}: rights is required (who owns it / licence)`);
+    const abs = resolveMedia(a?.path, p, label);
+    if (abs) {
+      const t = typeOf(abs);
+      if (!t) p.push(`${label}: unsupported file type ${path.extname(abs)}`);
+      else if (a.type && a.type !== t) p.push(`${label}: declared type ${a.type} but file is ${t}`);
+      if (a.role) b._media[a.role] = abs;
+    }
+  }
+  if (b.brand?.logo) {
+    const abs = resolveMedia(b.brand.logo, p, "brand.logo");
+    if (abs && typeOf(abs) !== "image") p.push("brand.logo must be an image");
+    b._media.logo = abs;
+  }
+  if (b.audio.music === "file") b._media.music = resolveMedia(b.audio.musicPath, p, "audio.musicPath");
+  if (b.voice.mode === "file") b._media.voice = resolveMedia(b.voice.path, p, "voice.path");
+  if (b.voice.mode !== "none") {
+    need(Array.isArray(b.voice.script) && b.voice.script.length > 0, "voice.script must list narration lines ({scene, text}) when voice is enabled");
+  }
+
+  // Claims: every benefit shown on screen must be in verifiedClaims.
+  const verified = new Set((b.verifiedClaims || []).map((s) => String(s).trim().toLowerCase()));
+  const claims = [];
+  const c = b.content || {};
+  if (Array.isArray(c.benefits)) claims.push(...c.benefits.map((x) => x.title));
+  if (Array.isArray(c.features)) claims.push(...c.features.map((x) => x.title));
+  for (const claim of claims) {
+    if (claim && !verified.has(String(claim).trim().toLowerCase())) {
+      p.push(`claim "${claim}" is not listed in verifiedClaims; add it there only once it is verified`);
+    }
+  }
+
+  // Category content
+  if (b.category === "motion-graphics") {
+    need(Array.isArray(c.hook?.lines) && c.hook.lines.length >= 1 && c.hook.lines.length <= 3, "content.hook.lines: 1-3 lines");
+    need(c.problem && Array.isArray(c.problem.points) && c.problem.points.length >= 1, "content.problem.points: at least one");
+    need(c.solution && c.solution.line, "content.solution.line is required");
+    need(Array.isArray(c.benefits) && c.benefits.length >= 2 && c.benefits.length <= 4, "content.benefits: 2-4 items");
+  }
+  if (b.category === "product-commercial") {
+    need(b._media.product, "an asset with role \"product\" (the real product photo, ideally transparent PNG) is required");
+    need(c.productName, "content.productName is required");
+    need(Array.isArray(c.benefits) && c.benefits.length >= 1 && c.benefits.length <= 3, "content.benefits: 1-3 items");
+  }
+  if (b.category === "software-business") {
+    need(Array.isArray(c.features) && c.features.length >= 1 && c.features.length <= 3, "content.features: 1-3 items");
+    for (const [i, f] of (c.features || []).entries()) {
+      need(f.screen && b._media[f.screen], `content.features[${i}].screen must name an asset role that exists`);
+    }
+    need(b._media.hero, "an asset with role \"hero\" (main UI screenshot) is required");
+  }
+
+  if (p.length) throw new BriefError(p);
+  return b;
+}

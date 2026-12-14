@@ -1,0 +1,20 @@
+# AI Commercial Studio — notes for Claude Code
+
+Local-first ad videos: structured brief (JSON) -> deterministic template -> HyperFrames composition -> local MP4 -> measured QC.
+
+## Rules
+- Never call paid/hosted generation services. `render.allowPaidServices` must stay `false`. No HeyGen API key, no cloud render (`hyperframes cloud`/`lambda`), no `media-use` network providers.
+- Telemetry is off (`HYPERFRAMES_NO_TELEMETRY=1` is set by `scripts/lib/hf.mjs`; also `npx hyperframes telemetry disable`).
+- Every benefit/feature title on screen must be listed in the brief's `verifiedClaims`. Do not invent prices, testimonials, capabilities or results.
+- Media must come from `assets/` or `projects/`; never fetch remote URLs implicitly. Real user media goes in `assets/user/` (git-ignored).
+- GSAP and fonts are vendored into each project (no CDN), so renders work offline once `npm ci` has run.
+- HyperFrames rules that matter here: no CSS transform on elements GSAP transforms; never tween transforms on `.clip` elements (animate an inner child); use `fromTo` for chained camera moves; everything is a function of timeline time.
+
+## Workflow for a new ad
+1. Write `briefs/<id>.json` (copy an example; category = motion-graphics | product-commercial | software-business).
+2. `npm run ad:all -- --brief briefs/<id>.json --quality preview` -> look at `outputs/<id>/qc-preview/contact-sheet.jpg`.
+3. Fix copy in the brief (or hand-edit `projects/<id>/index.html` / `npm run preview -- --project <id>`).
+4. `npm run ad:all -- --brief briefs/<id>.json --quality final --force` (note: `--force` regenerates index.html from the brief).
+5. Read `outputs/<id>/QC-final.md`; inspect `outputs/<id>/qc/contact-sheet.jpg` before calling it done.
+
+Templates: `templates/<category>/build.mjs` (layout in container units: one design for 16:9, 9:16, 1:1 and half-res previews).

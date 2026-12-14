@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+// Create (or regenerate) a HyperFrames project from a structured brief.
+//   npm run ad:create -- --brief briefs/motion.example.json [--aspect 9:16] [--id my-variant] [--force]
+import fs from "node:fs";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import { loadBrief, BriefError, ROOT } from "./lib/brief.mjs";
+import { FONT_FILES, ASPECTS } from "../templates/shared/base.mjs";
+import { synthesize, writeWav } from "../adapters/audio/synth.mjs";
+import { mixSoundtrack, durationOf, probe } from "../adapters/media/ffmpeg.mjs";
+import { makeNarration } from "../adapters/voice/voice.mjs";
+
+const TEMPLATES = {
+  "motion-graphics": () => import("../templates/motion-graphics/build.mjs"),
+  "product-commercial": () => import("../templates/product-commercial/build.mjs"),
+  "software-business": () => import("../templates/software-business/build.mjs"),
+};
+
+export async function createAd({ briefPath, aspect, id, force = false, duration, quiet = false }) {
+  const log = (...a) => !quiet && console.log(...a);
+  const brief = loadBrief(briefPath);
+  if (aspect) {
+    if (!ASPECTS[aspect]) throw new BriefError([`--aspect must be one of ${Object.keys(ASPECTS).join(", ")}`]);
+    brief.aspectRatio = aspect;
+  }
+  if (duration != null) {
+    const d = Number(duration);
+    if (!Number.isFinite(d) || d < 6 || d > 60) throw new BriefError([`--duration must be 6-60 seconds (got ${duration})`]);
+    brief.durationSeconds = d;
+  }
+  if (id) {
+    if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(id)) throw new BriefError(["--id must be 2-63 chars of a-z, 0-9 and '-'"]);
+    brief.projectId = id;
+  }
+  const dir = path.join(ROOT, "projects", brief.projectId);
+  if (fs.existsSync(path.join(dir, "index.html")) && !force) {
+    throw new Error(`projects/${brief.projectId} already exists. Pass --force to regenerate it from the brief (your manual edits to index.html would be replaced).`);
+  }
+  const tpl = await TEMPLATES[brief.category]();
+  log(`• ${brief.projectId}: ${brief.category}, ${brief.aspectRatio}, ${brief.durationSeconds}s`);
+
+  // Project skeleton + vendored runtime (GSAP and fonts are local: no CDN at render time)
+  for (const sub of ["assets/vendor", "assets/fonts", "assets/media", "assets/audio"]) fs.mkdirSync(path.join(dir, sub), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, "node_modules/gsap/dist/gsap.min.js"), path.join(dir, "assets/vendor/gsap.min.js"));
+  for (const f of FONT_FILES) fs.copyFileSync(path.join(ROOT, "node_modules/@fontsource", f.pkg, "files", f.file), path.join(dir, "assets/fonts", f.file));
+
+  // Copy media into the project; templates reference project-relative paths only.
+  const media = {};
+  const sizes = {};
+  const rights = [];
+  const copyIn = (role, abs, declared) => {
+    const name = `${role}${path.extname(abs).toLowerCase()}`;
+    fs.copyFileSync(abs, path.join(dir, "assets/media", name));
+    media[role] = `assets/media/${name}`;
+    if (/\.(png|jpe?g|webp)$/i.test(name)) {
+      const st = probe(abs).streams.find((x) => x.width);
+      if (st) sizes[role] = { w: st.width, h: st.height };
+    }
+    rights.push({ role, source: path.relative(ROOT, abs).split(path.sep).join("/"), projectPath: media[role], rights: declared });
+  };
+  for (const a of brief.assets || []) if (a.role && brief._media[a.role]) copyIn(a.role, brief._media[a.role], a.rights);
+  if (brief._media.logo) copyIn("logo", brief._media.logo, brief.brand.logoRights || "brand owner (as supplied in brief)");
+
+  // Timeline (needed for narration placement and audio cues)
+  const T = tpl.build(brief, { logo: media.logo, media, sizes, captions: [], audio: null }).timeline;
+
+  // Audio: narration -> music -> mix
+  let audioRel = null;
+  let captions = [];
+  const audioDir = path.join(dir, "assets/audio");
+  const narration = makeNarration(brief, T, audioDir);
+  if (narration.length) rights.push({ role: "narration", projectPath: "assets/audio/", rights: brief.voice.mode === "kokoro" ? "generated locally with Kokoro-82M (Apache-2.0 weights)" : "supplied by user" });
+  let musicFile = null;
+  if (brief.audio.music === "generate") {
+    const cuts = Object.values(T).slice(1).map((s) => s.start);
+    const ctaStart = T.cta?.start ?? null;
+    const wav = synthesize({ duration: brief.durationSeconds, cuts, impact: ctaStart, mood: brief.audio.mood || "confident", seed: brief.audio.seed ?? 7, dropAt: Object.values(T)[1]?.start ?? 0 });
+    musicFile = path.join(audioDir, "music.wav");
+    writeWav(musicFile, wav);
+    rights.push({ role: "music", projectPath: "assets/audio/music.wav", rights: "original, synthesised locally by adapters/audio/synth.mjs (no samples)" });
+  } else if (brief.audio.music === "file") {
+    musicFile = path.join(audioDir, "music" + path.extname(brief._media.music));
+    fs.copyFileSync(brief._media.music, musicFile);
+    rights.push({ role: "music", projectPath: path.relative(dir, musicFile), rights: brief.audio.musicRights || "supplied by user" });
+  }
+  if (musicFile || narration.length) {
+    const out = path.join(audioDir, "soundtrack.wav");
+    mixSoundtrack({ out, total: brief.durationSeconds, music: musicFile, musicGainDb: narration.length ? -2 : 0, voices: narration });
+    audioRel = "assets/audio/soundtrack.wav";
+    log(`  audio: ${path.relative(ROOT, out)} (${durationOf(out).toFixed(2)}s)`);
+  }
+  if (brief.voice.captions !== false) captions = narration.filter((s) => s.text).map((s) => ({ start: s.start, dur: s.dur, text: s.text }));
+
+  const { html, timeline } = tpl.build(brief, { logo: media.logo, media, sizes, captions, audio: audioRel });
+  fs.writeFileSync(path.join(dir, "index.html"), html);
+
+  // HyperFrames project files (same shape as `hyperframes init`)
+  fs.writeFileSync(path.join(dir, "hyperframes.json"), JSON.stringify({ paths: { blocks: "compositions", components: "compositions/components", assets: "assets" }, media: { autoProxy: true } }, null, 2) + "\n");
+  fs.writeFileSync(path.join(dir, "meta.json"), JSON.stringify({ id: brief.projectId, name: `${brief.brand.name} — ${brief.category}` }, null, 2) + "\n");
+  const pub = { ...brief };
+  delete pub._media;
+  fs.writeFileSync(path.join(dir, "brief.json"), JSON.stringify(pub, null, 2) + "\n");
+  fs.writeFileSync(path.join(dir, "assets-manifest.json"), JSON.stringify({ projectId: brief.projectId, demo: !!brief.demo, assets: rights }, null, 2) + "\n");
+  fs.writeFileSync(path.join(dir, "STORYBOARD.md"), storyboard(brief, timeline, narration));
+  fs.writeFileSync(path.join(dir, "timeline.json"), JSON.stringify({ durationSeconds: brief.durationSeconds, fps: brief.render.fps, scenes: timeline, narration: narration.map(({ file, ...n }) => ({ ...n, file: path.relative(dir, file).split(path.sep).join("/") })), expectAudio: !!audioRel }, null, 2) + "\n");
+  log(`  wrote projects/${brief.projectId}/index.html (${Object.keys(timeline).length} scenes)`);
+  return { brief, dir, timeline, narration, audio: audioRel };
+}
+
+function storyboard(brief, T, narration) {
+  const lines = [
+    `# Storyboard — ${brief.projectId}`,
+    "",
+    `- Brand: ${brief.brand.name}${brief.demo ? " (fictional demo brand)" : ""}`,
+    `- Category: ${brief.category} · ${brief.aspectRatio} · ${brief.durationSeconds}s @ ${brief.render.fps} fps`,
+    `- Objective: ${brief.objective || "—"}`,
+    `- Audience: ${brief.audience || "—"}`,
+    `- Hook: ${brief.hook}`,
+    `- CTA: ${brief.cta.text}${brief.cta.url ? ` → ${brief.cta.url}` : ""}`,
+    `- Verified claims used: ${(brief.verifiedClaims || []).join("; ") || "none"}`,
+    "",
+    "| Scene | Start | End | Duration |",
+    "|---|---:|---:|---:|",
+    ...Object.entries(T).map(([id, s]) => `| ${s.label || id} | ${s.start.toFixed(2)}s | ${s.end.toFixed(2)}s | ${s.dur.toFixed(2)}s |`),
+  ];
+  if (narration.length) {
+    lines.push("", "## Narration (measured)", "", "| Start | Duration | Line |", "|---:|---:|---|");
+    for (const n of narration) lines.push(`| ${n.start.toFixed(2)}s | ${n.dur.toFixed(2)}s | ${n.text ?? "(supplied file)"} |`);
+  }
+  return lines.join("\n") + "\n";
+}
+
+// CLI
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("create-ad.mjs")) {
+  const { values } = parseArgs({
+    options: { brief: { type: "string" }, aspect: { type: "string" }, id: { type: "string" }, duration: { type: "string" }, force: { type: "boolean", default: false } },
+  });
+  if (!values.brief) {
+    console.error("Usage: npm run ad:create -- --brief <file.json> [--aspect 16:9|9:16|1:1] [--duration 15] [--id <projectId>] [--force]");
+    process.exit(2);
+  }
+  createAd({ briefPath: values.brief, aspect: values.aspect, id: values.id, duration: values.duration, force: values.force }).catch((e) => {
+    console.error(e instanceof BriefError ? e.message : `Error: ${e.message}`);
+    process.exit(1);
+  });
+}

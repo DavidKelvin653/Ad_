@@ -1,0 +1,150 @@
+<!doctype html>
+<!-- DEMO SOURCE: a fictional invoicing app ("Ledgerly") with made-up sample data, built only to
+     demonstrate the software-ad template. Captured to PNG by scripts/make-demo-assets.mjs. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+@font-face{font-family:I;src:url("../../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2");font-weight:400;}
+@font-face{font-family:I;src:url("../../../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2");font-weight:500;}
+@font-face{font-family:I;src:url("../../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2");font-weight:600;}
+@font-face{font-family:I;src:url("../../../node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2");font-weight:800;}
+@font-face{font-family:G;src:url("../../../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2");font-weight:700;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:1600px;height:1000px;overflow:hidden;font-family:I;color:#0F172A;background:#F6F7FB;}
+.app{display:grid;grid-template-columns:260px 1fr;height:100%;}
+aside{background:#0F172A;color:#CBD5E1;padding:28px 20px;display:flex;flex-direction:column;gap:6px;}
+.logo{display:flex;align-items:center;gap:12px;font:700 26px G;color:#fff;margin:0 8px 30px;}
+.nav{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;font-weight:500;font-size:16px;}
+.nav.on{background:#1E293B;color:#fff;}
+.nav i{width:18px;height:18px;border-radius:5px;border:2px solid currentColor;opacity:.8;}
+.demo{margin-top:auto;font-size:12px;color:#64748B;padding:0 10px;line-height:1.4;}
+main{padding:30px 40px;display:flex;flex-direction:column;gap:24px;overflow:hidden;}
+.top{display:flex;align-items:center;justify-content:space-between;}
+h1{font-size:30px;font-weight:800;letter-spacing:-.02em;}
+.search{width:360px;height:44px;border-radius:12px;background:#fff;border:1px solid #E2E8F0;padding:0 16px;display:flex;align-items:center;color:#94A3B8;font-size:15px;}
+.btn{background:#4F46E5;color:#fff;font-weight:600;font-size:15px;padding:12px 20px;border-radius:12px;}
+.btn.ghost{background:#fff;color:#0F172A;border:1px solid #E2E8F0;}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.card{background:#fff;border:1px solid #E8ECF3;border-radius:16px;padding:22px 24px;}
+.k-l{font-size:14px;color:#64748B;font-weight:500;}
+.k-v{font-size:34px;font-weight:800;letter-spacing:-.02em;margin-top:8px;}
+.k-s{font-size:13px;margin-top:6px;color:#16A34A;font-weight:600;}
+.k-s.red{color:#DC2626;}
+.split{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;flex:1;min-height:0;}
+.chart{display:flex;align-items:flex-end;gap:16px;height:470px;margin-top:20px;padding-bottom:6px;border-bottom:1px solid #EEF1F6;}
+.bar{flex:1;border-radius:8px 8px 3px 3px;background:#C7D2FE;position:relative;}
+.bar.hi{background:#4F46E5;}
+.months{display:flex;gap:16px;margin-top:8px;}
+.months span{flex:1;text-align:center;font-size:12px;color:#94A3B8;}
+.ct{font-weight:700;font-size:17px;}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px;}
+td{padding:13px 6px;border-bottom:1px solid #F1F4F8;}
+td.r{text-align:right;font-weight:600;}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;}
+.paid{background:#DCFCE7;color:#15803D;}.due{background:#FEF3C7;color:#B45309;}.over{background:#FEE2E2;color:#B91C1C;}.sent{background:#E0E7FF;color:#4338CA;}
+section{display:none;height:100%;}
+body[data-s="dashboard"] #dashboard,body[data-s="invoice"] #invoice,body[data-s="reminders"] #reminders{display:flex;flex-direction:column;gap:24px;}
+.form{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;flex:1;}
+.field{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+.field label{font-size:13px;color:#64748B;font-weight:600;}
+.input{height:46px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;display:flex;align-items:center;padding:0 14px;font-size:15px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.items td{font-size:15px;}
+.tot{display:flex;justify-content:space-between;font-size:16px;padding:8px 0;}
+.tot.big{font-size:24px;font-weight:800;border-top:1px solid #E2E8F0;padding-top:16px;margin-top:8px;}
+.preview{background:#fff;border:1px solid #E8ECF3;border-radius:16px;padding:30px;}
+.rule{display:flex;align-items:center;justify-content:space-between;padding:20px 0;border-bottom:1px solid #F1F4F8;}
+.rule b{font-size:17px;}
+.rule p{font-size:14px;color:#64748B;margin-top:4px;}
+.tog{width:52px;height:30px;border-radius:20px;background:#4F46E5;position:relative;}
+.tog::after{content:"";position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#fff;}
+.tog.off{background:#CBD5E1;}.tog.off::after{left:4px;right:auto;}
+.mail{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:24px;font-size:15px;line-height:1.6;color:#334155;}
+.mail h3{font-size:18px;color:#0F172A;margin-bottom:10px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="logo"><svg width="34" height="34" viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="24" fill="#4F46E5"/><path d="M34 28v44h34" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="68" cy="34" r="7" fill="#22D3EE"/></svg>Ledgerly</div>
+    <div class="nav" data-n="dashboard"><i></i>Dashboard</div>
+    <div class="nav" data-n="invoice"><i></i>Invoices</div>
+    <div class="nav"><i></i>Clients</div>
+    <div class="nav" data-n="reminders"><i></i>Reminders</div>
+    <div class="nav"><i></i>Reports</div>
+    <div class="demo">Demo app · fictional sample data</div>
+  </aside>
+  <main>
+    <section id="dashboard">
+      <div class="top"><h1>Good morning, Sam</h1><div style="display:flex;gap:12px"><div class="search">Search invoices, clients…</div><div class="btn">+ New invoice</div></div></div>
+      <div class="kpis">
+        <div class="card"><div class="k-l">Outstanding</div><div class="k-v">$12,480</div><div class="k-s">14 open invoices</div></div>
+        <div class="card"><div class="k-l">Paid this month</div><div class="k-v">$28,930</div><div class="k-s">22 invoices paid</div></div>
+        <div class="card"><div class="k-l">Overdue</div><div class="k-v">$2,140</div><div class="k-s red">3 invoices · reminders on</div></div>
+      </div>
+      <div class="split">
+        <div class="card"><div class="ct">Payments received</div>
+          <div class="chart"><div class="bar" style="height:42%"></div><div class="bar" style="height:55%"></div><div class="bar" style="height:48%"></div><div class="bar" style="height:66%"></div><div class="bar" style="height:61%"></div><div class="bar hi" style="height:84%"></div></div>
+          <div class="months"><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
+        </div>
+        <div class="card"><div class="ct">Recent invoices</div>
+          <table>
+            <tr><td>#1048 · Willow Café</td><td><span class="pill paid">Paid</span></td><td class="r">$1,250</td></tr>
+            <tr><td>#1047 · Peak Fitness</td><td><span class="pill sent">Sent</span></td><td class="r">$880</td></tr>
+            <tr><td>#1046 · Bloom Florist</td><td><span class="pill due">Due in 3d</span></td><td class="r">$2,400</td></tr>
+            <tr><td>#1045 · Harbor Dental</td><td><span class="pill over">Overdue</span></td><td class="r">$640</td></tr>
+            <tr><td>#1044 · Studio Nine</td><td><span class="pill paid">Paid</span></td><td class="r">$3,100</td></tr>
+            <tr><td>#1043 · Lumen Yoga</td><td><span class="pill paid">Paid</span></td><td class="r">$720</td></tr>
+            <tr><td>#1042 · Corner Books</td><td><span class="pill sent">Sent</span></td><td class="r">$1,180</td></tr>
+            <tr><td>#1041 · Oak &amp; Iron</td><td><span class="pill paid">Paid</span></td><td class="r">$2,050</td></tr>
+            <tr><td>#1040 · Tidewater Co.</td><td><span class="pill paid">Paid</span></td><td class="r">$960</td></tr>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section id="invoice">
+      <div class="top"><h1>New invoice <span style="color:#94A3B8;font-weight:600">#1049</span></h1><div style="display:flex;gap:12px"><div class="btn ghost">Save draft</div><div class="btn" id="send-btn">Send invoice</div></div></div>
+      <div class="form">
+        <div class="card">
+          <div class="row2"><div class="field"><label>Client</label><div class="input">Willow Café</div></div><div class="field"><label>Due date</label><div class="input">Jan 14, 2027 · Net 30</div></div></div>
+          <table class="items">
+            <tr style="color:#64748B;font-size:13px;font-weight:600"><td>Item</td><td>Qty</td><td class="r">Rate</td><td class="r">Amount</td></tr>
+            <tr><td>Brand photography — half day</td><td>1</td><td class="r">$650</td><td class="r">$650</td></tr>
+            <tr><td>Menu design</td><td>1</td><td class="r">$420</td><td class="r">$420</td></tr>
+            <tr><td>Print-ready files</td><td>2</td><td class="r">$90</td><td class="r">$180</td></tr>
+          </table>
+          <div style="margin-top:20px;max-width:380px;margin-left:auto">
+            <div class="tot"><span>Subtotal</span><span>$1,250</span></div>
+            <div class="tot"><span>Tax</span><span>$0.00</span></div>
+            <div class="tot big"><span>Total</span><span>$1,250</span></div>
+          </div>
+        </div>
+        <div class="preview"><div class="ct">Payment options</div>
+          <div class="rule"><div><b>Card payments</b><p>Client pays from the invoice link</p></div><div class="tog"></div></div>
+          <div class="rule"><div><b>Bank transfer</b><p>Show account details on the PDF</p></div><div class="tog"></div></div>
+          <div class="rule"><div><b>Automatic reminders</b><p>Uses your reminder schedule</p></div><div class="tog"></div></div>
+        </div>
+      </div>
+    </section>
+    <section id="reminders">
+      <div class="top"><h1>Reminder schedule</h1><div class="btn">Save schedule</div></div>
+      <div class="form">
+        <div class="card">
+          <div class="rule"><div><b>3 days before due</b><p>Friendly heads-up with the payment link</p></div><div class="tog"></div></div>
+          <div class="rule"><div><b>On the due date</b><p>"Your invoice is due today"</p></div><div class="tog"></div></div>
+          <div class="rule"><div><b>7 days overdue</b><p>Polite follow-up, copy to you</p></div><div class="tog"></div></div>
+          <div class="rule"><div><b>14 days overdue</b><p>Final notice</p></div><div class="tog off"></div></div>
+        </div>
+        <div class="mail"><h3>Reminder: invoice #1046 is due in 3 days</h3>Hi Bloom Florist,<br/><br/>Just a friendly reminder that invoice #1046 for $2,400 is due on Dec 17. You can pay securely from the link below.<br/><br/><span class="btn" style="display:inline-block">View &amp; pay invoice</span><br/><br/>Thanks,<br/>Sam · Studio Sam</div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const s = location.hash.slice(1) || "dashboard";
+document.body.dataset.s = s;
+document.querySelectorAll(".nav").forEach((n) => n.classList.toggle("on", n.dataset.n === s));
+</script>
+</body>
+</html>
