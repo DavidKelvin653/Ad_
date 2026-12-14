@@ -24,6 +24,7 @@ const VC = {
   allin: "Funnels, email, automation, courses and sales in one platform",
   trigger: "Workflows that start when someone subscribes",
   campaign: "New subscribers added to an email campaign automatically",
+  campaignShort: "Subscribers auto-added to a campaign",
   delay: "Timed follow-ups with wait steps",
   decision: "Yes/no paths based on tags",
   goal: "Goals that track a purchase",
@@ -39,6 +40,7 @@ export const CLAIM_SOURCES = {
   [VC.allin]: "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
   [VC.trigger]: "assets/user/systeme/workflow-start.png — 'When this happens: Funnel form subscribed (Summer leads)'",
   [VC.campaign]: "assets/user/systeme/workflow-start.png — 'Action: Subscribe to campaign (Campaign 1)' directly after the subscribe trigger",
+  [VC.campaignShort]: "assets/user/systeme/workflow-start.png — 'Action: Subscribe to campaign' directly after the subscribe trigger (short form of the claim above)",
   [VC.delay]: "assets/user/systeme/workflow-start.png, workflow-decision.png — 'Delay: Wait 7 days'",
   [VC.decision]: "assets/user/systeme/workflow-decision.png — 'Decision: Tag → tagged with → Customer 1' with YES and NO branches",
   [VC.goal]: "assets/user/systeme/workflow-decision.png — 'Goal: Purchased Offer #1, Tag added → Customer 1'",
@@ -110,9 +112,9 @@ const FIX = {
   followup: { screen: "workflowDecision", title: VC.delay, crop: [0.12, 0.04, 0.8, 0.94], steps: [{ x: 0.325, y: 0.107, label: "Wait 7 days" }, { x: 0.3, y: 0.39, label: "Check: purchased?" }, { x: 0.3, y: 0.73, label: "Tagged as customer?" }, { x: 0.17, y: 0.9, label: "Yes / no: different paths" }] },
   decision: { screen: "workflowDecision", title: VC.decision, crop: [0.12, 0.3, 0.8, 0.7], steps: [{ x: 0.3, y: 0.39, label: "Goal: purchase" }, { x: 0.3, y: 0.73, label: "Tagged as customer?" }, { x: 0.17, y: 0.9, label: "Yes: customer path" }, { x: 0.69, y: 0.9, label: "No: a different path" }] },
   goal: { screen: "workflowDecision", title: VC.goal, crop: [0.12, 0.04, 0.8, 0.94], steps: [{ x: 0.3, y: 0.39, label: "Goal: Purchased Offer #1" }, { x: 0.3, y: 0.73, label: "Customer tag checked" }, { x: 0.17, y: 0.9, label: "Customers take their own path" }] },
-  funnel: { screen: "funnel", title: VC.funnels, crop: [0, 0.1, 0.72, 0.72], steps: [{ x: 0.076, y: 0.36, label: "Order form" }, { x: 0.076, y: 0.445, label: "Thank-you page" }, { x: 0.422, y: 0.238, label: "Funnel automation rules" }] },
+  funnel: { screen: "funnel", title: VC.funnels, crop: [0, 0.1, 0.72, 0.72], steps: [{ x: 0.076, y: 0.36, label: "Order form" }, { x: 0.247, y: 0.445, label: "Thank-you page" }, { x: 0.422, y: 0.238, label: "Funnel automation rules" }] },
   courses: { screen: "courses", title: VC.students, crop: [0, 0, 1, 1], steps: [{ x: 0.236, y: 0.71, label: "Your course" }, { x: 0.644, y: 0.31, label: "Add student" }, { x: 0.747, y: 0.31, label: "All your students" }] },
-  email: { screen: "email", title: VC.email, crop: [0.12, 0, 0.88, 1], steps: [{ x: 0.49, y: 0.45, label: "Content blocks" }, { x: 0.731, y: 0.048, label: "Mobile preview" }, { x: 0.803, y: 0.048, label: "Save" }] },
+  email: { screen: "email", title: VC.email, crop: [0.12, 0, 0.88, 1], steps: [{ x: 0.24, y: 0.62, label: "Content blocks" }, { x: 0.696, y: 0.048, label: "Desktop & mobile preview" }, { x: 0.803, y: 0.048, label: "Save" }] },
   dashboard: { screen: "dashboard", title: VC.dashboard, crop: [0, 0, 1, 1], steps: [{ x: 0.642, y: 0.172, label: "Sales" }, { x: 0.642, y: 0.79, label: "New leads" }, { x: 0.738, y: 0.17, label: "Live updates" }] },
 };
 
@@ -487,7 +489,7 @@ export const briefs = [
       problem: { lines: ["Unanswered sign-ups.", "Untagged leads.", "Follow-ups on a sticky note."] },
       revealLine: VC.allin,
       features: [
-        { screen: "workflowStart", title: VC.campaign, text: "Someone subscribes; the campaign starts." },
+        { screen: "workflowStart", title: VC.campaignShort, text: "Someone subscribes; the campaign starts." },
         { screen: "workflowDecision", title: VC.decision, text: "Buyers and prospects take different paths." },
         { screen: "rules", title: VC.rules, text: "Every new lead tagged on arrival." },
       ],

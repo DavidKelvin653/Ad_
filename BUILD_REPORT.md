@@ -148,6 +148,38 @@ Remaining, accepted: `outside_safe_zone` warnings of a few pixels at TikTok's si
 
 Claims: every on-screen feature claim maps to one of the user-supplied Systeme.io screenshots (see `outputs/_campaigns/systeme-io/CAMPAIGN-final.md`, "Claim sources"). "Start free today" relies on the advertiser's statement that a free plan exists; systeme.io was not reachable from this environment to check it. No testimonials, prices, earnings or performance figures are used.
 
+## Systeme.io automation-stories campaign (20 ads)
+
+`npm run campaign -- --campaign campaigns/systeme-io-automation.mjs --quality final`. Each ad takes one area of digital-business admin (lead capture, welcome emails, follow-up timing, buyer/prospect segmentation, purchase tracking, orders, course students, newsletters, reporting, lead-magnet delivery, tool sprawl, launches, re-engagement), shows the problem as a short comedy, then the Systeme.io automation that handles it on the genuine screenshots.
+**20/20 passed QC**; 127 MB of video. New `story` template (10 ads); the other 10 use kinetic, tool-stack, software, cinematic and motion.
+
+| Ad | Style | Format | Length | Voice | Hook | QC |
+|---|---|---|---|---|---|---|
+| auto-01-story-916-30 | story | 9:16 | 30 s | am_michael | 11 PM. Still copying new leads into a spreadsheet? | PASS |
+| auto-02-story-916-15 | story | 9:16 | 15 s | af_heart | Someone joined your list. Three days ago. | PASS |
+| auto-03-story-45-30 | story | 4:5 | 30 s | bf_emma | “I’ll follow up next week.” Famous last words. | PASS |
+| auto-04-story-11-15 | story | 1:1 | 15 s | am_adam | Pitching people who already bought? Awkward. | PASS |
+| auto-05-story-169-30 | story | 16:9 | 30 s | bm_george | Who bought? Who didn’t? Who knows? | PASS |
+| auto-06-story-916-15 | story | 9:16 | 15 s | af_nova | Still taking orders in your DMs? | PASS |
+| auto-07-story-45-15 | story | 4:5 | 15 s | bf_isabella | Still emailing course links, one student at a time? | PASS |
+| auto-08-story-11-30 | story | 1:1 | 30 s | af_sky | Three hours. One newsletter. Zero joy. | PASS |
+| auto-09-story-169-15 | story | 16:9 | 15 s | am_michael | Monday report: five tabs, two coffees. | PASS |
+| auto-10-story-916-30 | story | 9:16 | 30 s | am_adam | Your free guide took off. So did your inbox. | PASS |
+| auto-11-toolstack-916-15 | tool-stack | 9:16 | 15 s | af_heart | Five tools. Five passwords. One very tired you. | PASS |
+| auto-12-kinetic-916-15 | kinetic | 9:16 | 15 s | af_nova | Forgot to follow up? Again? | PASS |
+| auto-13-kinetic-45-30 | kinetic | 4:5 | 30 s | af_heart | Launch day. Total chaos. | PASS |
+| auto-14-kinetic-169-15 | kinetic | 16:9 | 15 s | bm_george | Monday morning admin? | PASS |
+| auto-15-software-916-30 | software-business | 9:16 | 30 s | am_michael | Your leads go cold while you’re busy doing the actual work. | PASS |
+| auto-16-software-169-15 | software-business | 16:9 | 15 s | bf_emma | New subscriber. No welcome. Awkward. | PASS |
+| auto-17-software-11-30 | software-business | 1:1 | 30 s | af_sky | Selling a course shouldn’t feel like running a call centre. | PASS |
+| auto-18-cinematic-916-30 | cinematic | 9:16 | 30 s | bm_george | It’s 2 a.m. Your business is still awake. And so are you. | PASS |
+| auto-19-motion-916-15 | motion-graphics | 9:16 | 15 s | am_adam | Copy. Paste. Repeat. | PASS |
+| auto-20-motion-169-30 | motion-graphics | 16:9 | 30 s | am_michael | Busy isn’t the same as productive. | PASS |
+
+New screenshot-backed claims (sources in `outputs/_campaigns/systeme-io-automation/CAMPAIGN-final.md`): workflow trigger on subscribe, "Subscribe to campaign" action, wait steps, yes/no decisions on tags, purchase goals, adding/managing course students.
+Found and fixed while building: hook and board titles now auto-fit; note layers no longer jump when the board shakes; pins sit on icons rather than over text and are spaced so they never overlap; very wide screens in 9:16 bleed off-frame and the camera pans to each step; cinematic 9:16 panels are capped in height so feature titles stay clear.
+Reviewed by eye: auto-01, 02, 03, 04, 05, 08, 12, 18, 20 (contact sheets or extracted frames). Narration measured, not listened to. The problem-half details (notifications, "200 times", "#REF!") are dramatisation of the viewer's situation, not product claims.
+
 ## Deferred / not done
 
 - **Custom UI**: not built, by design (videos first). The HyperFrames local preview (`npm run preview`) serves as the editor.

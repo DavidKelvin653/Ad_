@@ -61,11 +61,12 @@ export function build(brief, ctx) {
 /* 3D screens */
 #space{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:150cqmin;}
 .ar-wide #space{left:34cqw;}
-.ar-tall #space{top:28cqh;bottom:38cqh;right:6cqw;}
+.ar-tall #space{top:30cqh;bottom:38cqh;right:6cqw;}
 .ar-square #space{top:22cqh;bottom:12cqh;}
 .panel{position:absolute;border-radius:1.4cqmin;overflow:hidden;border:1px solid rgba(255,255,255,.16);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 4cqmin 12cqmin rgba(0,0,0,.6),0 0 10cqmin color-mix(in srgb,var(--accent) 30%,transparent);}
 .ar-wide .panel{width:58cqw;}
-.ar-tall .panel{width:84cqw;}
+.ar-tall .panel{width:auto;}
+.ar-tall .panel img{width:auto;max-width:84cqw;max-height:30cqh;}
 .ar-square .panel{width:76cqw;}
 .panel img{display:block;width:100%;}
 .panel .sheen{position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.22) 50%,transparent 65%);background-size:260% 100%;}

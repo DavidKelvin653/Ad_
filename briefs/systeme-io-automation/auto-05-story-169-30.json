@@ -101,18 +101,18 @@
         ],
         "steps": [
           {
-            "x": 0.16,
+            "x": 0.076,
             "y": 0.36,
             "label": "Order form"
           },
           {
-            "x": 0.16,
-            "y": 0.45,
+            "x": 0.247,
+            "y": 0.445,
             "label": "Thank-you page"
           },
           {
-            "x": 0.475,
-            "y": 0.24,
+            "x": 0.422,
+            "y": 0.238,
             "label": "Funnel automation rules"
           }
         ]
@@ -128,17 +128,17 @@
         ],
         "steps": [
           {
-            "x": 0.435,
+            "x": 0.3,
             "y": 0.39,
             "label": "Goal: Purchased Offer #1"
           },
           {
-            "x": 0.49,
+            "x": 0.3,
             "y": 0.73,
             "label": "Customer tag checked"
           },
           {
-            "x": 0.23,
+            "x": 0.17,
             "y": 0.9,
             "label": "Customers take their own path"
           }

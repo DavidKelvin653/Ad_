@@ -6,7 +6,7 @@
 - Audience: Online entrepreneurs, coaches, course creators, freelancers and small marketing teams buried in manual admin
 - Hook: It’s 2 a.m. Your business is still awake. And so are you.
 - CTA: Start free today → systeme.io
-- Verified claims used: Build sales funnels with order forms; Design emails in a visual editor; Automation rules that tag new leads; Visual automation workflows; Online courses with modules and lectures; Sales and new leads on one dashboard; Funnels, email, automation, courses and sales in one platform; Workflows that start when someone subscribes; New subscribers added to an email campaign automatically; Timed follow-ups with wait steps; Yes/no paths based on tags; Goals that track a purchase; Add and manage course students; Free plan available
+- Verified claims used: Build sales funnels with order forms; Design emails in a visual editor; Automation rules that tag new leads; Visual automation workflows; Online courses with modules and lectures; Sales and new leads on one dashboard; Funnels, email, automation, courses and sales in one platform; Workflows that start when someone subscribes; New subscribers added to an email campaign automatically; Subscribers auto-added to a campaign; Timed follow-ups with wait steps; Yes/no paths based on tags; Goals that track a purchase; Add and manage course students; Free plan available
 
 | Scene | Start | End | Duration |
 |---|---:|---:|---:|

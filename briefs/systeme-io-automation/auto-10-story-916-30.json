@@ -97,17 +97,17 @@
         ],
         "steps": [
           {
-            "x": 0.122,
+            "x": 0.031,
             "y": 0.4,
             "label": "Someone subscribes"
           },
           {
-            "x": 0.368,
+            "x": 0.321,
             "y": 0.4,
             "label": "Tag “New Lead” added"
           },
           {
-            "x": 0.665,
+            "x": 0.615,
             "y": 0.4,
             "label": "Rule stays active"
           }
@@ -124,13 +124,13 @@
         ],
         "steps": [
           {
-            "x": 0.33,
-            "y": 0.18,
+            "x": 0.2,
+            "y": 0.2,
             "label": "Funnel form subscribed"
           },
           {
-            "x": 0.37,
-            "y": 0.64,
+            "x": 0.2,
+            "y": 0.65,
             "label": "Added to your email campaign"
           }
         ]

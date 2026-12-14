@@ -90,18 +90,18 @@
         ],
         "steps": [
           {
-            "x": 0.16,
+            "x": 0.076,
             "y": 0.36,
             "label": "Order form"
           },
           {
-            "x": 0.16,
-            "y": 0.45,
+            "x": 0.247,
+            "y": 0.445,
             "label": "Thank-you page"
           },
           {
-            "x": 0.475,
-            "y": 0.24,
+            "x": 0.422,
+            "y": 0.238,
             "label": "Funnel automation rules"
           }
         ]
