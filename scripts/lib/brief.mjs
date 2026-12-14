@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { ASPECTS } from "../../templates/shared/base.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic"];
+export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic", "story"];
 export const MEDIA_TYPES = {
   image: [".png", ".jpg", ".jpeg", ".webp", ".svg"],
   audio: [".wav", ".mp3", ".m4a"],
@@ -131,6 +131,7 @@ export function validateBrief(b) {
   if (Array.isArray(c.beats)) claims.push(...c.beats.map((x) => x.title));
   if (c.stack?.claim) claims.push(c.stack.claim);
   if (c.together?.line) claims.push(c.together.line);
+  if (Array.isArray(c.fixes)) claims.push(...c.fixes.map((x) => x.title));
   for (const claim of claims) {
     if (claim && !verified.has(String(claim).trim().toLowerCase())) {
       p.push(`claim "${claim}" is not listed in verifiedClaims; add it there only once it is verified`);
@@ -174,6 +175,13 @@ export function validateBrief(b) {
     need(Array.isArray(c.problem?.lines) && c.problem.lines.length >= 1, "content.problem.lines: at least one");
     need(Array.isArray(c.features) && c.features.length >= 1 && c.features.length <= 3 && c.features.every((f) => f.screen), "content.features: 1-3 items, each with a screen");
     screensExist(c.features, "features");
+  }
+
+  if (b.category === "story") {
+    need(Array.isArray(c.chores) && c.chores.length >= 3 && c.chores.length <= 6, "content.chores: 3-6 short to-do items (the manual work being replaced)");
+    need(Array.isArray(c.fixes) && c.fixes.length >= 1 && c.fixes.length <= 2 && c.fixes.every((f) => f.screen && Array.isArray(f.steps) && f.steps.length >= 1 && f.steps.length <= 4), "content.fixes: 1-2 items, each {title, screen, steps: 1-4 [{x, y, label}]} with x/y as 0-1 positions on the screenshot");
+    screensExist(c.fixes, "fixes");
+    for (const [i, f] of (c.fixes || []).entries()) for (const [k, st] of (f.steps || []).entries()) need(st.x >= 0 && st.x <= 1 && st.y >= 0 && st.y <= 1 && st.label, `content.fixes[${i}].steps[${k}]: x and y in 0-1 and a label`);
   }
 
   if (p.length) throw new BriefError(p);

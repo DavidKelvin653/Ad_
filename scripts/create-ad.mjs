@@ -17,6 +17,7 @@ const TEMPLATES = {
   "tool-stack": () => import("../templates/tool-stack/build.mjs"),
   kinetic: () => import("../templates/kinetic/build.mjs"),
   cinematic: () => import("../templates/cinematic/build.mjs"),
+  story: () => import("../templates/story/build.mjs"),
 };
 
 export async function createAd({ briefPath, aspect, id, force = false, duration, quiet = false }) {

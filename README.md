@@ -72,6 +72,7 @@ npx hyperframes render --output ../../outputs/demo-motion-01/ad.mp4 --quality de
 | `tool-stack` | scattered tool tiles merge into one platform, browser-frame demo | hook, stack, merge, features, CTA |
 | `kinetic` | one word per beat, colour cuts, cropped screenshot cards | hook, beats, checklist, CTA |
 | `cinematic` | letterbox, light beam, grain, 3D screenshot panels, lower thirds | hook, problem, reveal, features, CTA |
+| `story` | relatable problem as a mini comedy: notifications pile up, to-do sticky notes, a racing clock, a Manual→Automatic switch, numbered steps on a real screenshot (pans across wide screens in 9:16), notes stamped AUTOMATED | hook, chaos, flip, fixes, payoff, CTA |
 
 Aspect ratios: `16:9` (YouTube, LinkedIn), `9:16` (TikTok, Reels, Shorts), `1:1` and `4:5` (Facebook/Instagram feed).
 In 9:16, text stays inside the platform safe zone (clear of the top bar, caption area and the right-hand action rail).
@@ -89,6 +90,8 @@ npm run campaign -- --campaign campaigns/<name>.mjs --create-only          # wri
 npm run campaign -- --campaign campaigns/<name>.mjs --quality preview --only sys-01,sys-07
 npm run campaign -- --campaign campaigns/<name>.mjs --quality final [--skip-done]
 ```
+
+Included: `campaigns/systeme-io.mjs` (20 executive-register ads) and `campaigns/systeme-io-automation.mjs` (20 problem→automation story ads).
 
 A campaign module exports `name`, `destinationUrl`, `CLAIM_SOURCES` and `briefs`. The runner writes `briefs/<name>/*.json`, creates, renders and verifies each ad, then writes `outputs/_campaigns/<name>/CAMPAIGN-<quality>.md` (one row per ad with QC result, format and claim sources) and a poster wall. The destination URL is for the ad platform; the video itself shows only the domain.
 
