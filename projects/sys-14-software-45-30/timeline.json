@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 5,
+      "end": 5,
+      "label": "Hook"
+    },
+    "pain": {
+      "start": 5,
+      "dur": 4.7333,
+      "end": 9.733333333333333,
+      "label": "Pain point"
+    },
+    "reveal": {
+      "start": 9.733333333333333,
+      "dur": 4.1667,
+      "end": 13.9,
+      "label": "Software reveal"
+    },
+    "f0": {
+      "start": 13.9,
+      "dur": 4.0333,
+      "end": 17.933333333333334,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 17.933333333333334,
+      "dur": 3.8333,
+      "end": 21.766666666666666,
+      "label": "Feature 2"
+    },
+    "f2": {
+      "start": 21.766666666666666,
+      "dur": 4.2333,
+      "end": 26,
+      "label": "Feature 3"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "Benefit and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 3.264,
+      "text": "Lead generation should be systematic, not improvised.",
+      "caption": "Lead generation should be systematic, not improvised.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 5.3,
+      "dur": 3.029,
+      "text": "Spreadsheets and late follow-ups let opportunities slip.",
+      "caption": "Spreadsheets and late follow-ups let opportunities slip.",
+      "scene": "pain",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 10.033,
+      "dur": 2.624,
+      "text": "System dot I O turns it into a system.",
+      "caption": "Systeme.io turns it into a system.",
+      "scene": "reveal",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 14.2,
+      "dur": 2.496,
+      "text": "Capture leads through structured sales funnels.",
+      "caption": "Capture leads through structured sales funnels.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 18.233,
+      "dur": 2.347,
+      "text": "Segment them automatically on arrival.",
+      "caption": "Segment them automatically on arrival.",
+      "scene": "f1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 22.067,
+      "dur": 2.667,
+      "text": "And nurture each segment with targeted email.",
+      "caption": "And nurture each segment with targeted email.",
+      "scene": "f2",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 1.344,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

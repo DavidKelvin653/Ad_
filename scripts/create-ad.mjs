@@ -5,15 +5,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { loadBrief, BriefError, ROOT } from "./lib/brief.mjs";
-import { FONT_FILES, ASPECTS } from "../templates/shared/base.mjs";
+import { FONT_FILES, ASPECTS, setSceneOverrides } from "../templates/shared/base.mjs";
 import { synthesize, writeWav } from "../adapters/audio/synth.mjs";
 import { mixSoundtrack, durationOf, probe } from "../adapters/media/ffmpeg.mjs";
-import { makeNarration } from "../adapters/voice/voice.mjs";
+import { makeNarration, sceneNeeds, placeNarration } from "../adapters/voice/voice.mjs";
 
 const TEMPLATES = {
   "motion-graphics": () => import("../templates/motion-graphics/build.mjs"),
   "product-commercial": () => import("../templates/product-commercial/build.mjs"),
   "software-business": () => import("../templates/software-business/build.mjs"),
+  "tool-stack": () => import("../templates/tool-stack/build.mjs"),
+  kinetic: () => import("../templates/kinetic/build.mjs"),
+  cinematic: () => import("../templates/cinematic/build.mjs"),
 };
 
 export async function createAd({ briefPath, aspect, id, force = false, duration, quiet = false }) {
@@ -62,13 +65,22 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
   if (brief._media.logo) copyIn("logo", brief._media.logo, brief.brand.logoRights || "brand owner (as supplied in brief)");
 
   // Timeline (needed for narration placement and audio cues)
-  const T = tpl.build(brief, { logo: media.logo, media, sizes, captions: [], audio: null }).timeline;
+  setSceneOverrides(null);
+  let T = tpl.build(brief, { logo: media.logo, media, sizes, captions: [], audio: null }).timeline;
 
   // Audio: narration -> music -> mix
   let audioRel = null;
   let captions = [];
   const audioDir = path.join(dir, "assets/audio");
-  const narration = makeNarration(brief, T, audioDir);
+  let narration = makeNarration(brief, T, audioDir);
+  if (narration.length && brief.voice.mode === "kokoro" && brief.voice.timing !== "fixed") {
+    // voice-led: scene lengths follow the measured lines, then the lines are placed on the cuts
+    setSceneOverrides(sceneNeeds(narration));
+    T = tpl.build(brief, { logo: media.logo, media, sizes, captions: [], audio: null }).timeline;
+    narration = placeNarration(narration, T, { total: brief.durationSeconds });
+    const speech = narration.reduce((a, n) => a + n.dur, 0);
+    log(`  narration: ${speech.toFixed(1)} s of speech in ${brief.durationSeconds} s, voice ends at ${(narration.at(-1).start + narration.at(-1).dur).toFixed(2)} s`);
+  }
   if (narration.length) rights.push({ role: "narration", projectPath: "assets/audio/", rights: brief.voice.mode === "kokoro" ? "generated locally with Kokoro-82M (Apache-2.0 weights)" : "supplied by user" });
   let musicFile = null;
   if (brief.audio.music === "generate") {
@@ -89,9 +101,10 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
     audioRel = "assets/audio/soundtrack.wav";
     log(`  audio: ${path.relative(ROOT, out)} (${durationOf(out).toFixed(2)}s)`);
   }
-  if (brief.voice.captions !== false) captions = narration.filter((s) => s.text).map((s) => ({ start: s.start, dur: s.dur, text: s.text }));
+  if (brief.voice.captions !== false) captions = narration.filter((s) => s.text).map((s) => ({ start: s.start, dur: s.dur, text: s.caption || s.text, scene: s.scene })); // caption may differ from the spoken spelling
 
   const { html, timeline } = tpl.build(brief, { logo: media.logo, media, sizes, captions, audio: audioRel });
+  setSceneOverrides(null);
   fs.writeFileSync(path.join(dir, "index.html"), html);
 
   // HyperFrames project files (same shape as `hyperframes init`)

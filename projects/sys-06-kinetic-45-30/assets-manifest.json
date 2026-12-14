@@ -1,0 +1,46 @@
+{
+  "projectId": "sys-06-kinetic-45-30",
+  "demo": false,
+  "assets": [
+    {
+      "role": "funnel",
+      "source": "assets/user/systeme/funnel.png",
+      "projectPath": "assets/media/funnel.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "role": "rulesStrip",
+      "source": "assets/user/systeme/automation-rules.png",
+      "projectPath": "assets/media/rulesStrip.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "role": "email",
+      "source": "assets/user/systeme/email.png",
+      "projectPath": "assets/media/email.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "role": "workflow",
+      "source": "assets/user/systeme/workflow-decision.png",
+      "projectPath": "assets/media/workflow.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "role": "courses",
+      "source": "assets/user/systeme/courses.png",
+      "projectPath": "assets/media/courses.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "role": "narration",
+      "projectPath": "assets/audio/",
+      "rights": "generated locally with Kokoro-82M (Apache-2.0 weights)"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.1333,
+      "end": 3.1333333333333333,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 3.1333333333333333,
+      "dur": 2.4333,
+      "end": 5.566666666666666,
+      "label": "Problem"
+    },
+    "solution": {
+      "start": 5.566666666666666,
+      "dur": 3,
+      "end": 8.566666666666666,
+      "label": "Solution / brand reveal"
+    },
+    "benefits": {
+      "start": 8.566666666666666,
+      "dur": 2.4333,
+      "end": 11,
+      "label": "Benefits"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "Logo and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.304,
+      "text": "Selling online shouldn’t need ten logins.",
+      "caption": "Selling online shouldn’t need ten logins.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.433,
+      "dur": 1.664,
+      "text": "Pages here. Emails there.",
+      "caption": "Pages here. Emails there.",
+      "scene": "problem",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 5.867,
+      "dur": 2.176,
+      "text": "System dot I O integrates it all:",
+      "caption": "Systeme.io integrates it all:",
+      "scene": "solution",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 8.867,
+      "dur": 1.664,
+      "text": "funnels, email and courses.",
+      "caption": "funnels, email and courses.",
+      "scene": "benefits",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.195,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

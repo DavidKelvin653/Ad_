@@ -2,7 +2,7 @@
 // The photo is shown as-is: no invented sides, no fake 3D. Premium feel comes from
 // light: a dark-to-lit reveal, light sweeps masked to the product's own silhouette,
 // a contact shadow and floor reflection, parallax back-type and a simulated dolly.
-import { esc, words, timeline, documentHtml, audioHtml, captionsHtml, CAPTION_CSS } from "../shared/base.mjs";
+import { esc, words, timeline, documentHtml, audioHtml, captionsHtml, CAPTION_CSS, noteHtml, layoutOf } from "../shared/base.mjs";
 
 export const meta = {
   category: "product-commercial",
@@ -29,7 +29,7 @@ export function build(brief, ctx) {
   const [dark, light, accent] = brief.brand.colors;
   const accent2 = brief.brand.colors[3] || accent;
   const k = total / 15;
-  const { cls } = { cls: { "16:9": "ar-wide", "9:16": "ar-tall", "1:1": "ar-square" }[brief.aspectRatio] };
+  const cls = layoutOf(brief.aspectRatio);
   const cfg = STAGE[cls];
   const prod = ctx.media.product;
   const ps = ctx.sizes.product || { w: 1, h: 2 };
@@ -133,7 +133,7 @@ ${CAPTION_CSS}`;
           <div id="cta-btn"><span data-var-text="ctaText">${esc(brief.cta.text)}</span><i id="cta-shine" data-layout-ignore></i></div>
           ${brief.cta.url ? `<div id="cta-url" data-var-text="ctaUrl">${esc(brief.cta.url)}</div>` : ""}
         </div>
-        ${brief.demo ? `<div class="demo-note">Demo product render · fictional brand</div>` : ""}
+        ${noteHtml(brief, "Demo product render · fictional brand")}
       </section>
 ${captionsHtml(ctx.captions)}
 ${audioHtml(ctx.audio, total)}`;
@@ -183,7 +183,7 @@ ${audioHtml(ctx.audio, total)}`;
       tl.fromTo("#cta-btn", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.5)" }, S.cta + 0.6);
       tl.fromTo("#cta-shine", { xPercent: -120 }, { xPercent: 420, duration: 0.8, ease: "power2.inOut" }, S.cta + 1.3);
       if (document.querySelector("#cta-url")) tl.fromTo("#cta-url", { opacity: 0 }, { opacity: 0.85, duration: 0.4 }, S.cta + 0.9);
-      if (document.querySelector(".demo-note")) tl.fromTo(".demo-note", { opacity: 0 }, { opacity: 0.55, duration: 0.4 }, S.cta + 1.0);
+      if (document.querySelector(".demo-note")) tl.fromTo(".demo-note", { opacity: 0 }, { opacity: 0.85, duration: 0.4 }, S.cta + 0.2);
 ${ctx.captionScript || ""}`;
 
   const variables = [

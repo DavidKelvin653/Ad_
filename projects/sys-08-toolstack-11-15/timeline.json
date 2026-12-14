@@ -1,0 +1,79 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.8,
+      "end": 2.8,
+      "label": "Hook"
+    },
+    "stack": {
+      "start": 2.8,
+      "dur": 2.9,
+      "end": 5.7,
+      "label": "The tool pile"
+    },
+    "merge": {
+      "start": 5.7,
+      "dur": 2.6333,
+      "end": 8.333333333333334,
+      "label": "Collapse into one"
+    },
+    "f0": {
+      "start": 8.333333333333334,
+      "dur": 2.6667,
+      "end": 11,
+      "label": "Feature 1"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.155,
+      "text": "How many logins does growth require?",
+      "caption": "How many logins does growth require?",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.1,
+      "dur": 2.261,
+      "text": "Pages, email, checkout, CRM.",
+      "caption": "Pages, email, checkout, CRM.",
+      "scene": "stack",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 6,
+      "dur": 2.005,
+      "text": "System dot I O unifies them,",
+      "caption": "Systeme.io unifies them,",
+      "scene": "merge",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 8.633,
+      "dur": 2.048,
+      "text": "starting with funnels and order forms.",
+      "caption": "starting with funnels and order forms.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.195,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

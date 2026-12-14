@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 4.1,
+      "end": 4.1,
+      "label": "Hook"
+    },
+    "pain": {
+      "start": 4.1,
+      "dur": 4.9333,
+      "end": 9.033333333333333,
+      "label": "Pain point"
+    },
+    "reveal": {
+      "start": 9.033333333333333,
+      "dur": 4.9333,
+      "end": 13.966666666666667,
+      "label": "Software reveal"
+    },
+    "f0": {
+      "start": 13.966666666666667,
+      "dur": 4.4333,
+      "end": 18.4,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 18.4,
+      "dur": 4.2667,
+      "end": 22.666666666666668,
+      "label": "Feature 2"
+    },
+    "f2": {
+      "start": 22.666666666666668,
+      "dur": 3.3333,
+      "end": 26,
+      "label": "Feature 3"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "Benefit and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.795,
+      "text": "Customer retention starts after the sale.",
+      "caption": "Customer retention starts after the sale.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 4.4,
+      "dur": 3.477,
+      "text": "Without follow-up, customers quietly disengage.",
+      "caption": "Without follow-up, customers quietly disengage.",
+      "scene": "pain",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 9.333,
+      "dur": 3.499,
+      "text": "System dot I O manages the full lifecycle.",
+      "caption": "Systeme.io manages the full lifecycle.",
+      "scene": "reveal",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 14.267,
+      "dur": 3.072,
+      "text": "Design campaigns in the visual email editor.",
+      "caption": "Design campaigns in the visual email editor.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 18.7,
+      "dur": 2.944,
+      "text": "Trigger automation from every new subscription.",
+      "caption": "Trigger automation from every new subscription.",
+      "scene": "f1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 22.967,
+      "dur": 2.048,
+      "text": "Connected to your sales funnels.",
+      "caption": "Connected to your sales funnels.",
+      "scene": "f2",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 1.451,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

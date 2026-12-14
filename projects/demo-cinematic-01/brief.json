@@ -1,0 +1,109 @@
+{
+  "category": "cinematic",
+  "demo": true,
+  "brand": {
+    "name": "Ledgerly",
+    "colors": [
+      "#0F172A",
+      "#F5F7FA",
+      "#4F46E5"
+    ],
+    "logo": "assets/demo/ledgerly-logo.png",
+    "logoRights": "fictional demo logo created for this repository"
+  },
+  "objective": "Show how the product simplifies invoicing and follow-ups",
+  "audience": "Small business owners",
+  "cta": {
+    "text": "Learn more",
+    "url": "ledgerly.example"
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "hero",
+      "path": "assets/demo/ledgerly-dashboard.png",
+      "rights": "DEMO: screenshot of a fictional app (assets/demo/src/ledgerly-app.html) with made-up data"
+    },
+    {
+      "type": "image",
+      "role": "invoice",
+      "path": "assets/demo/ledgerly-invoice.png",
+      "rights": "DEMO: screenshot of a fictional app with made-up data"
+    },
+    {
+      "type": "image",
+      "role": "reminders",
+      "path": "assets/demo/ledgerly-reminders.png",
+      "rights": "DEMO: screenshot of a fictional app with made-up data"
+    }
+  ],
+  "affiliate": true,
+  "disclosure": {
+    "text": "Affiliate link: I may earn a commission at no extra cost to you.",
+    "tag": "Ad · affiliate link"
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  },
+  "projectId": "demo-cinematic-01",
+  "hook": "Your business, without the busywork.",
+  "verifiedClaims": [
+    "Build an invoice on one screen",
+    "Reminders on your schedule",
+    "See who has paid at a glance",
+    "Invoices, reminders and payments in one app"
+  ],
+  "content": {
+    "hookLines": [
+      "Your business,",
+      "without the busywork."
+    ],
+    "hookAccent": [
+      "busywork."
+    ],
+    "hookSub": "Ledgerly",
+    "problem": {
+      "lines": [
+        "Another invoice to write.",
+        "Another reminder to send.",
+        "Another evening gone."
+      ]
+    },
+    "revealLine": "Invoices, reminders and payments in one app",
+    "features": [
+      {
+        "screen": "invoice",
+        "title": "Build an invoice on one screen",
+        "text": "Client, line items and total in one place, then send."
+      },
+      {
+        "screen": "reminders",
+        "title": "Reminders on your schedule",
+        "text": "Choose when clients get a polite nudge."
+      },
+      {
+        "screen": "hero",
+        "title": "See who has paid at a glance",
+        "text": "Paid, due and overdue on one dashboard."
+      }
+    ],
+    "benefitLine": "Get your evenings back.",
+    "benefitAccent": [
+      "evenings"
+    ]
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "16:9",
+  "voice": {
+    "mode": "none",
+    "language": "en"
+  },
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "calm",
+    "seed": 9
+  }
+}

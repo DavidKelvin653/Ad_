@@ -1,0 +1,79 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 5.2,
+      "end": 5.2,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 5.2,
+      "dur": 6.6333,
+      "end": 11.833333333333334,
+      "label": "Problem"
+    },
+    "solution": {
+      "start": 11.833333333333334,
+      "dur": 7.2667,
+      "end": 19.1,
+      "label": "Solution / brand reveal"
+    },
+    "benefits": {
+      "start": 19.1,
+      "dur": 6.8333,
+      "end": 25.933333333333334,
+      "label": "Benefits"
+    },
+    "cta": {
+      "start": 25.933333333333334,
+      "dur": 4.0667,
+      "end": 30,
+      "label": "Logo and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.923,
+      "text": "Operational efficiency is a growth strategy.",
+      "caption": "Operational efficiency is a growth strategy.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 5.5,
+      "dur": 3.883,
+      "text": "Manual lead management and fragmented data hold teams back.",
+      "caption": "Manual lead management and fragmented data hold teams back.",
+      "scene": "problem",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 12.133,
+      "dur": 4.309,
+      "text": "System dot I O brings your marketing operation into one platform.",
+      "caption": "Systeme.io brings your marketing operation into one platform.",
+      "scene": "solution",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 19.4,
+      "dur": 4.032,
+      "text": "Automate segmentation, orchestrate workflows, and launch campaigns.",
+      "caption": "Automate segmentation, orchestrate workflows, and launch campaigns.",
+      "scene": "benefits",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 26.233,
+      "dur": 1.216,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

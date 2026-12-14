@@ -1,0 +1,71 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.4333,
+      "end": 2.433333333333333,
+      "label": "Hook"
+    },
+    "pain": {
+      "start": 2.433333333333333,
+      "dur": 2.2667,
+      "end": 4.7,
+      "label": "Pain point"
+    },
+    "reveal": {
+      "start": 4.7,
+      "dur": 2.4667,
+      "end": 7.166666666666667,
+      "label": "Software reveal"
+    },
+    "f0": {
+      "start": 7.166666666666667,
+      "dur": 3.8333,
+      "end": 11,
+      "label": "Feature 1"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "Benefit and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.475,
+      "text": "Still segmenting leads manually?",
+      "caption": "Still segmenting leads manually?",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.895,
+      "dur": 2.261,
+      "text": "That’s operational overhead.",
+      "caption": "That’s operational overhead.",
+      "scene": "pain",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 7.467,
+      "dur": 4.224,
+      "text": "System dot I O tags every new subscriber automatically.",
+      "caption": "Systeme.io tags every new subscriber automatically.",
+      "scene": "f0",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.811,
+      "dur": 1.749,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-03.wav"
+    }
+  ],
+  "expectAudio": true
+}

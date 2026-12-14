@@ -1,0 +1,93 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.5,
+      "end": 2.5,
+      "label": "Hook"
+    },
+    "b0": {
+      "start": 2.5,
+      "dur": 3.5667,
+      "end": 6.066666666666666,
+      "label": "Beat 1"
+    },
+    "b1": {
+      "start": 6.066666666666666,
+      "dur": 1.5667,
+      "end": 7.633333333333334,
+      "label": "Beat 2"
+    },
+    "b2": {
+      "start": 7.633333333333334,
+      "dur": 1.6,
+      "end": 9.233333333333333,
+      "label": "Beat 3"
+    },
+    "all": {
+      "start": 9.233333333333333,
+      "dur": 1.7667,
+      "end": 11,
+      "label": "All together"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.048,
+      "text": "Complexity has a cost.",
+      "caption": "Complexity has a cost.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.8,
+      "dur": 3.136,
+      "text": "System dot I O unifies conversion,",
+      "caption": "Systeme.io unifies conversion,",
+      "scene": "b0",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 6.367,
+      "dur": 1.067,
+      "text": "retention,",
+      "caption": "retention,",
+      "scene": "b1",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 7.933,
+      "dur": 1.067,
+      "text": "and delivery",
+      "caption": "and delivery",
+      "scene": "b2",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 9.533,
+      "dur": 1.28,
+      "text": "under one roof.",
+      "caption": "under one roof.",
+      "scene": "all",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 2.347,
+      "text": "Simplify. Start free today.",
+      "caption": "Simplify. Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-05.wav"
+    }
+  ],
+  "expectAudio": true
+}

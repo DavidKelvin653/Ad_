@@ -1,0 +1,50 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.1667,
+      "end": 3.1666666666666665,
+      "label": "Hook"
+    },
+    "stack": {
+      "start": 3.1666666666666665,
+      "dur": 4.7333,
+      "end": 7.9,
+      "label": "The tool pile"
+    },
+    "merge": {
+      "start": 7.9,
+      "dur": 3.1667,
+      "end": 11.066666666666666,
+      "label": "Collapse into one"
+    },
+    "f0": {
+      "start": 11.066666666666666,
+      "dur": 4.7333,
+      "end": 15.8,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 15.8,
+      "dur": 4.7333,
+      "end": 20.533333333333335,
+      "label": "Feature 2"
+    },
+    "f2": {
+      "start": 20.533333333333335,
+      "dur": 4.7333,
+      "end": 25.266666666666666,
+      "label": "Feature 3"
+    },
+    "cta": {
+      "start": 25.266666666666666,
+      "dur": 4.7333,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [],
+  "expectAudio": true
+}

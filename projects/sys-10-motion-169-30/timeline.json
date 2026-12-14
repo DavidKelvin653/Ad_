@@ -1,0 +1,79 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 5,
+      "end": 5,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 5,
+      "dur": 6.5,
+      "end": 11.5,
+      "label": "Problem"
+    },
+    "solution": {
+      "start": 11.5,
+      "dur": 7.4,
+      "end": 18.9,
+      "label": "Solution / brand reveal"
+    },
+    "benefits": {
+      "start": 18.9,
+      "dur": 6.7333,
+      "end": 25.633333333333333,
+      "label": "Benefits"
+    },
+    "cta": {
+      "start": 25.633333333333333,
+      "dur": 4.3667,
+      "end": 30,
+      "label": "Logo and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 3.669,
+      "text": "Digital transformation starts with consolidation.",
+      "caption": "Digital transformation starts with consolidation.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 5.3,
+      "dur": 4.992,
+      "text": "Subscriptions to maintain. Data in silos. Manual workflows.",
+      "caption": "Subscriptions to maintain. Data in silos. Manual workflows.",
+      "scene": "problem",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 11.8,
+      "dur": 5.739,
+      "text": "System dot I O unifies your marketing infrastructure in one platform.",
+      "caption": "Systeme.io unifies your marketing infrastructure in one platform.",
+      "scene": "solution",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 19.2,
+      "dur": 5.163,
+      "text": "Sales funnels. Visual workflows. One dashboard for sales and leads.",
+      "caption": "Sales funnels. Visual workflows. One dashboard for sales and leads.",
+      "scene": "benefits",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 25.933,
+      "dur": 3.136,
+      "text": "Consolidate your stack. Start free today.",
+      "caption": "Consolidate your stack. Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

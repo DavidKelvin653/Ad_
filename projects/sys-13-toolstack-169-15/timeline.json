@@ -1,0 +1,79 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.8667,
+      "end": 2.8666666666666667,
+      "label": "Hook"
+    },
+    "stack": {
+      "start": 2.8666666666666667,
+      "dur": 2.3333,
+      "end": 5.2,
+      "label": "The tool pile"
+    },
+    "merge": {
+      "start": 5.2,
+      "dur": 2.7,
+      "end": 7.9,
+      "label": "Collapse into one"
+    },
+    "f0": {
+      "start": 7.9,
+      "dur": 3.1,
+      "end": 11,
+      "label": "Feature 1"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.752,
+      "text": "Five tools. One customer journey.",
+      "caption": "Five tools. One customer journey.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.172,
+      "dur": 2.133,
+      "text": "Every handoff adds friction.",
+      "caption": "Every handoff adds friction.",
+      "scene": "stack",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 5.5,
+      "dur": 2.539,
+      "text": "System dot I O unifies it,",
+      "caption": "Systeme.io unifies it,",
+      "scene": "merge",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 8.2,
+      "dur": 3.008,
+      "text": "and segments every new lead automatically.",
+      "caption": "and segments every new lead automatically.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 11.328,
+      "dur": 1.451,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

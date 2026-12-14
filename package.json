@@ -11,7 +11,8 @@
     "ad:all": "node scripts/ad-all.mjs",
     "preview": "node scripts/preview.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:smoke": "node scripts/smoke.mjs"
+    "test:smoke": "node scripts/smoke.mjs",
+    "campaign": "node scripts/campaign.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {

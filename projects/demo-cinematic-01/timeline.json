@@ -1,0 +1,50 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.4,
+      "end": 3.4,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 3.4,
+      "dur": 4.3333,
+      "end": 7.733333333333333,
+      "label": "Problem"
+    },
+    "reveal": {
+      "start": 7.733333333333333,
+      "dur": 3.4,
+      "end": 11.133333333333333,
+      "label": "Brand reveal"
+    },
+    "f0": {
+      "start": 11.133333333333333,
+      "dur": 4.8333,
+      "end": 15.966666666666667,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 15.966666666666667,
+      "dur": 4.8333,
+      "end": 20.8,
+      "label": "Feature 2"
+    },
+    "f2": {
+      "start": 20.8,
+      "dur": 4.8333,
+      "end": 25.633333333333333,
+      "label": "Feature 3"
+    },
+    "cta": {
+      "start": 25.633333333333333,
+      "dur": 4.3667,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [],
+  "expectAudio": true
+}

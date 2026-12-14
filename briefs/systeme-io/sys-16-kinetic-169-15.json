@@ -1,0 +1,169 @@
+{
+  "projectId": "sys-16-kinetic-169-15",
+  "category": "kinetic",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#0E1116",
+      "#F3F4F6",
+      "#1D4ED8",
+      "#60A5FA"
+    ]
+  },
+  "objective": "Drive qualified sign-ups to Systeme.io through an affiliate link",
+  "audience": "Business owners, entrepreneurs, marketing leads and operations decision-makers",
+  "hook": "Complexity has a cost.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png — email editor with Content/Layout blocks, desktop/mobile preview, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-decision.png (from workflow.gif) — workflow canvas: trigger, action, delay, goal, decision yes/no",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies', modules and lectures, Students",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Free plan available": "advertiser statement (user-confirmed in the campaign brief); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "Complexity",
+      "is",
+      "a",
+      "cost."
+    ],
+    "hookAccent": [
+      "cost."
+    ],
+    "beats": [
+      {
+        "word": "Conversion.",
+        "title": "Build sales funnels with order forms",
+        "screen": "funnel",
+        "crop": [
+          0.03,
+          0.18,
+          0.62,
+          0.8
+        ]
+      },
+      {
+        "word": "Retention.",
+        "title": "Design emails in a visual editor",
+        "screen": "email",
+        "crop": [
+          0.25,
+          0.06,
+          0.62,
+          0.94
+        ]
+      },
+      {
+        "word": "Delivery.",
+        "title": "Online courses with modules and lectures",
+        "screen": "courses",
+        "crop": [
+          0.15,
+          0.42,
+          0.7,
+          0.58
+        ]
+      }
+    ],
+    "together": {
+      "line": "Funnels, email, automation, courses and sales in one platform"
+    },
+    "benefitLine": "Simplify operations. Focus on growth."
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 15,
+  "aspectRatio": "16:9",
+  "captionStyle": {
+    "highlight": "#93C5FD"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "bm_george",
+    "speed": 1,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Complexity has a cost.",
+        "text": "Complexity has a cost."
+      },
+      {
+        "scene": "b0",
+        "caption": "Systeme.io unifies conversion,",
+        "text": "System dot I O unifies conversion,"
+      },
+      {
+        "scene": "b1",
+        "caption": "retention,",
+        "text": "retention,"
+      },
+      {
+        "scene": "b2",
+        "caption": "and delivery",
+        "text": "and delivery"
+      },
+      {
+        "scene": "all",
+        "caption": "under one roof.",
+        "text": "under one roof."
+      },
+      {
+        "scene": "cta",
+        "caption": "Simplify. Start free today.",
+        "text": "Simplify. Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "funnel",
+      "path": "assets/user/systeme/funnel.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "email",
+      "path": "assets/user/systeme/email.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "courses",
+      "path": "assets/user/systeme/courses.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "mood": "confident",
+    "seed": 116
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

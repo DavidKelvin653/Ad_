@@ -1,0 +1,34 @@
+{
+  "projectId": "sys-11-kinetic-11-15",
+  "demo": false,
+  "assets": [
+    {
+      "role": "funnel",
+      "source": "assets/user/systeme/funnel.png",
+      "projectPath": "assets/media/funnel.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "role": "rulesStrip",
+      "source": "assets/user/systeme/automation-rules.png",
+      "projectPath": "assets/media/rulesStrip.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "role": "dashboard",
+      "source": "assets/user/systeme/dashboard.png",
+      "projectPath": "assets/media/dashboard.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "role": "narration",
+      "projectPath": "assets/audio/",
+      "rights": "generated locally with Kokoro-82M (Apache-2.0 weights)"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

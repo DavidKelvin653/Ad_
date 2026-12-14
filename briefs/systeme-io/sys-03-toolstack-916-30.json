@@ -1,0 +1,168 @@
+{
+  "projectId": "sys-03-toolstack-916-30",
+  "category": "tool-stack",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#0E1B2C",
+      "#F2F7FC",
+      "#1A8FE3",
+      "#6D5DFC"
+    ]
+  },
+  "objective": "Drive qualified sign-ups to Systeme.io through an affiliate link",
+  "audience": "Business owners, entrepreneurs, marketing leads and operations decision-makers",
+  "hook": "Multiple subscriptions. Disconnected workflows.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png — email editor with Content/Layout blocks, desktop/mobile preview, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-decision.png (from workflow.gif) — workflow canvas: trigger, action, delay, goal, decision yes/no",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies', modules and lectures, Students",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Free plan available": "advertiser statement (user-confirmed in the campaign brief); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "Multiple subscriptions.",
+      "Disconnected workflows."
+    ],
+    "hookAccent": [
+      "disconnected"
+    ],
+    "domain": "systeme.io",
+    "featureKicker": "Systeme.io",
+    "stack": {
+      "title": "A typical marketing stack:",
+      "tools": [
+        "Landing pages",
+        "Email platform",
+        "Checkout",
+        "Course hosting",
+        "Automation",
+        "CRM"
+      ],
+      "claim": "Funnels, email, automation, courses and sales in one platform",
+      "claimAccent": [
+        "one"
+      ]
+    },
+    "features": [
+      {
+        "screen": "funnel",
+        "title": "Build sales funnels with order forms",
+        "text": "Order form and thank-you page in one conversion path."
+      },
+      {
+        "screen": "email",
+        "title": "Design emails in a visual editor",
+        "text": "Branded campaigns assembled from content blocks."
+      },
+      {
+        "screen": "rules",
+        "title": "Automation rules that tag new leads",
+        "text": "Segmentation that happens the moment someone opts in."
+      }
+    ],
+    "benefitLine": "Consolidate your stack. Scale with clarity."
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "9:16",
+  "captionStyle": {
+    "highlight": "#7CC8FF"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "af_heart",
+    "speed": 0.95,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Multiple subscriptions. Disconnected workflows.",
+        "text": "Multiple subscriptions. Disconnected workflows."
+      },
+      {
+        "scene": "stack",
+        "caption": "Most businesses run marketing on a patchwork of tools.",
+        "text": "Most businesses run marketing on a patchwork of tools."
+      },
+      {
+        "scene": "merge",
+        "caption": "Systeme.io consolidates them into one platform.",
+        "text": "System dot I O consolidates them into one platform."
+      },
+      {
+        "scene": "f0",
+        "caption": "Build sales funnels with order forms,",
+        "text": "Build sales funnels with order forms,"
+      },
+      {
+        "scene": "f1",
+        "caption": "design campaigns visually,",
+        "text": "design campaigns visually,"
+      },
+      {
+        "scene": "f2",
+        "caption": "and tag every new lead automatically.",
+        "text": "and tag every new lead automatically."
+      },
+      {
+        "scene": "cta",
+        "caption": "Start free today.",
+        "text": "Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "funnel",
+      "path": "assets/user/systeme/funnel.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "email",
+      "path": "assets/user/systeme/email.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "rules",
+      "path": "assets/user/systeme/rules-full.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "mood": "bright",
+    "seed": 103
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

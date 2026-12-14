@@ -1,0 +1,93 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.4333,
+      "end": 2.433333333333333,
+      "label": "Hook"
+    },
+    "b0": {
+      "start": 2.433333333333333,
+      "dur": 3.1333,
+      "end": 5.566666666666666,
+      "label": "Beat 1"
+    },
+    "b1": {
+      "start": 5.566666666666666,
+      "dur": 1.8333,
+      "end": 7.4,
+      "label": "Beat 2"
+    },
+    "b2": {
+      "start": 7.4,
+      "dur": 1.6667,
+      "end": 9.066666666666666,
+      "label": "Beat 3"
+    },
+    "all": {
+      "start": 9.066666666666666,
+      "dur": 1.9333,
+      "end": 11,
+      "label": "All together"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 1.643,
+      "text": "Overhead constrains growth.",
+      "caption": "Overhead constrains growth.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.733,
+      "dur": 2.304,
+      "text": "System dot I O connects your pipeline,",
+      "caption": "Systeme.io connects your pipeline,",
+      "scene": "b0",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 5.867,
+      "dur": 1.088,
+      "text": "segmentation,",
+      "caption": "segmentation,",
+      "scene": "b1",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 7.7,
+      "dur": 0.939,
+      "text": "and reporting",
+      "caption": "and reporting",
+      "scene": "b2",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 9.367,
+      "dur": 1.195,
+      "text": "in one workspace.",
+      "caption": "in one workspace.",
+      "scene": "all",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.173,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-05.wav"
+    }
+  ],
+  "expectAudio": true
+}

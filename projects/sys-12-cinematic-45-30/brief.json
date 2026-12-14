@@ -1,0 +1,164 @@
+{
+  "projectId": "sys-12-cinematic-45-30",
+  "category": "cinematic",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#120F2E",
+      "#F4F3FB",
+      "#5B4BDB",
+      "#A99CFF"
+    ]
+  },
+  "objective": "Drive qualified sign-ups to Systeme.io through an affiliate link",
+  "audience": "Business owners, entrepreneurs, marketing leads and operations decision-makers",
+  "hook": "Turn expertise into a scalable digital product.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png — email editor with Content/Layout blocks, desktop/mobile preview, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-decision.png (from workflow.gif) — workflow canvas: trigger, action, delay, goal, decision yes/no",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies', modules and lectures, Students",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Free plan available": "advertiser statement (user-confirmed in the campaign brief); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "Turn expertise into",
+      "a scalable digital product."
+    ],
+    "hookAccent": [
+      "scalable"
+    ],
+    "hookSub": "Customer lifecycle management",
+    "problem": {
+      "lines": [
+        "A course host.",
+        "An email tool.",
+        "A separate checkout."
+      ]
+    },
+    "revealLine": "Funnels, email, automation, courses and sales in one platform",
+    "features": [
+      {
+        "screen": "courses",
+        "title": "Online courses with modules and lectures",
+        "text": "Structure your programme and manage student access."
+      },
+      {
+        "screen": "funnel",
+        "title": "Build sales funnels with order forms",
+        "text": "Guide prospects from first visit to completed order."
+      },
+      {
+        "screen": "email",
+        "title": "Design emails in a visual editor",
+        "text": "Keep every student engaged with on-brand communication."
+      }
+    ],
+    "benefitLine": "Deliver, nurture and grow from one platform.",
+    "benefitAccent": [
+      "grow"
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "4:5",
+  "captionStyle": {
+    "highlight": "#BDB3FF"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "af_nova",
+    "speed": 0.95,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Turn expertise into a scalable digital product.",
+        "text": "Turn expertise into a scalable digital product."
+      },
+      {
+        "scene": "problem",
+        "caption": "Without juggling a course host, an email tool and a checkout.",
+        "text": "Without juggling a course host, an email tool and a checkout."
+      },
+      {
+        "scene": "reveal",
+        "caption": "Systeme.io manages the full customer lifecycle.",
+        "text": "System dot I O manages the full customer lifecycle."
+      },
+      {
+        "scene": "f0",
+        "caption": "Structure courses in modules and lectures.",
+        "text": "Structure courses in modules and lectures."
+      },
+      {
+        "scene": "f1",
+        "caption": "Convert prospects through sales funnels.",
+        "text": "Convert prospects through sales funnels."
+      },
+      {
+        "scene": "f2",
+        "caption": "Retain students with integrated email.",
+        "text": "Retain students with integrated email."
+      },
+      {
+        "scene": "cta",
+        "caption": "Start free today.",
+        "text": "Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "courses",
+      "path": "assets/user/systeme/courses.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "funnel",
+      "path": "assets/user/systeme/funnel.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "email",
+      "path": "assets/user/systeme/email.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "calm",
+    "seed": 112
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

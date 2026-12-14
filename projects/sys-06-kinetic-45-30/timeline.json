@@ -1,0 +1,121 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 4.3,
+      "end": 4.3,
+      "label": "Hook"
+    },
+    "b0": {
+      "start": 4.3,
+      "dur": 3.9667,
+      "end": 8.266666666666667,
+      "label": "Beat 1"
+    },
+    "b1": {
+      "start": 8.266666666666667,
+      "dur": 3.4667,
+      "end": 11.733333333333333,
+      "label": "Beat 2"
+    },
+    "b2": {
+      "start": 11.733333333333333,
+      "dur": 3.9667,
+      "end": 15.7,
+      "label": "Beat 3"
+    },
+    "b3": {
+      "start": 15.7,
+      "dur": 3.8333,
+      "end": 19.533333333333335,
+      "label": "Beat 4"
+    },
+    "b4": {
+      "start": 19.533333333333335,
+      "dur": 3.7667,
+      "end": 23.3,
+      "label": "Beat 5"
+    },
+    "all": {
+      "start": 23.3,
+      "dur": 2.7,
+      "end": 26,
+      "label": "All together"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.816,
+      "text": "Five platforms. Five logins. One business.",
+      "caption": "Five platforms. Five logins. One business.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 4.6,
+      "dur": 2.539,
+      "text": "Capture demand with structured sales funnels.",
+      "caption": "Capture demand with structured sales funnels.",
+      "scene": "b0",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 8.567,
+      "dur": 2.155,
+      "text": "Segment every new lead on arrival.",
+      "caption": "Segment every new lead on arrival.",
+      "scene": "b1",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 12.033,
+      "dur": 2.56,
+      "text": "Nurture relationships with on-brand email.",
+      "caption": "Nurture relationships with on-brand email.",
+      "scene": "b2",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 16,
+      "dur": 2.432,
+      "text": "Orchestrate follow-up with visual workflows.",
+      "caption": "Orchestrate follow-up with visual workflows.",
+      "scene": "b3",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 19.833,
+      "dur": 2.411,
+      "text": "And deliver courses and digital products.",
+      "caption": "And deliver courses and digital products.",
+      "scene": "b4",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 23.6,
+      "dur": 1.536,
+      "text": "All in one platform.",
+      "caption": "All in one platform.",
+      "scene": "all",
+      "file": "assets/audio/vo-06.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 2.539,
+      "text": "Consolidate your stack. Start free today.",
+      "caption": "Consolidate your stack. Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-07.wav"
+    }
+  ],
+  "expectAudio": true
+}

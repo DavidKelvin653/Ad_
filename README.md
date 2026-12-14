@@ -62,6 +62,36 @@ npx hyperframes snapshot --at 1,5,12,28
 npx hyperframes render --output ../../outputs/demo-motion-01/ad.mp4 --quality delivery --workers 2
 ```
 
+## Templates
+
+| category | look | scenes |
+|---|---|---|
+| `motion-graphics` | kinetic type, shapes, gradients | hook, problem, solution, benefits, CTA |
+| `product-commercial` | product hero, light sweeps | reveal, features, CTA |
+| `software-business` | laptop mock-up with your real screenshots, cursor and clicks | hook, pain, reveal, features, CTA |
+| `tool-stack` | scattered tool tiles merge into one platform, browser-frame demo | hook, stack, merge, features, CTA |
+| `kinetic` | one word per beat, colour cuts, cropped screenshot cards | hook, beats, checklist, CTA |
+| `cinematic` | letterbox, light beam, grain, 3D screenshot panels, lower thirds | hook, problem, reveal, features, CTA |
+
+Aspect ratios: `16:9` (YouTube, LinkedIn), `9:16` (TikTok, Reels, Shorts), `1:1` and `4:5` (Facebook/Instagram feed).
+In 9:16, text stays inside the platform safe zone (clear of the top bar, caption area and the right-hand action rail).
+
+### Affiliate ads, captions and voice-led timing
+
+- `affiliate: true` requires `disclosure.text` (shown with the CTA) and `disclosure.tag` (a small "Ad · Affiliate" tag kept on screen the whole time).
+- `captionStyle.enabled` adds animated word-by-word captions from the narration (or from `caption` per script line, so the spoken and written forms can differ, e.g. "System dot I O" spoken, "Systeme.io" shown).
+- With `voice.mode: "kokoro"`, scene lengths follow the measured narration (each scene is at least as long as its line); creation stops if the voice would end after the video. Set `voice.timing: "fixed"` to keep the template's own scene lengths.
+
+## Campaigns (many ads from one spec)
+
+```bash
+npm run campaign -- --campaign campaigns/<name>.mjs --create-only          # write briefs + projects, check narration fits
+npm run campaign -- --campaign campaigns/<name>.mjs --quality preview --only sys-01,sys-07
+npm run campaign -- --campaign campaigns/<name>.mjs --quality final [--skip-done]
+```
+
+A campaign module exports `name`, `destinationUrl`, `CLAIM_SOURCES` and `briefs`. The runner writes `briefs/<name>/*.json`, creates, renders and verifies each ad, then writes `outputs/_campaigns/<name>/CAMPAIGN-<quality>.md` (one row per ad with QC result, format and claim sources) and a poster wall. The destination URL is for the ad platform; the video itself shows only the domain.
+
 ## Your own ad
 
 1. Put your files in `assets/user/` (git-ignored): logo, product PNG or screenshots, optional music / narration.

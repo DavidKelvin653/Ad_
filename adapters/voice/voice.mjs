@@ -39,20 +39,37 @@ export function makeNarration(brief, timelineMap, outDir) {
   }
   const segs = [];
   let cursor = 0;
-  v.script.forEach((line, i) => {
+  // lines may target scenes a shorter cut leaves out (e.g. feature 2 in a 15 s edit): skip those
+  const lines = v.script.filter((l) => !l.scene || timelineMap[l.scene]);
+  lines.forEach((line, i) => {
     const file = path.join(outDir, `vo-${String(i).padStart(2, "0")}.wav`);
     const args = ["tts", line.text, "--voice", v.voiceId || "af_heart", "--output", file];
     if (v.speed) args.push("--speed", String(v.speed));
     hyperframesCli(args);
     const dur = durationOf(file);
-    const scene = timelineMap[line.scene];
-    const wanted = scene ? scene.start + (line.offset ?? 0.35) : cursor;
-    const start = Math.max(wanted, cursor + 0.1);
-    if (scene && start + dur > scene.end + 0.25) {
-      console.warn(`  ! narration line ${i} (${dur.toFixed(2)} s) overruns scene "${line.scene}" (ends ${scene.end}s); consider shorter copy`);
-    }
-    segs.push({ file, start: +start.toFixed(3), dur: +dur.toFixed(3), text: line.text, scene: line.scene });
-    cursor = start + dur;
+    segs.push({ file, start: 0, dur: +dur.toFixed(3), text: line.text, caption: line.caption || line.text, scene: line.scene, offset: line.offset });
   });
-  return segs;
+  return placeNarration(segs, timelineMap, { warn: false });
+}
+
+/** Seconds of voice each scene needs (lines + lead-in + breath), for voice-led scene timing. */
+export function sceneNeeds(segs, { lead = 0.3, gap = 0.12, tail = 0.3 } = {}) {
+  const need = {};
+  for (const s of segs) if (s.scene) need[s.scene] = (need[s.scene] ?? lead + tail - gap) + s.dur + gap;
+  return need;
+}
+
+/** Place measured lines on scene starts (never overlapping); warn about lines that spill past their scene. */
+export function placeNarration(segs, timelineMap, { warn = true, lead = 0.3, total = Infinity } = {}) {
+  let cursor = 0;
+  const out = segs.map((s) => {
+    const scene = timelineMap[s.scene];
+    const wanted = scene ? scene.start + (s.offset ?? lead) : cursor;
+    const start = Math.max(wanted, cursor + 0.12);
+    if (warn && scene && start + s.dur > scene.end + 0.3) console.warn(`  ! narration "${s.caption}" (${s.dur.toFixed(2)} s) runs ${(start + s.dur - scene.end).toFixed(2)} s past scene "${s.scene}"`);
+    cursor = start + s.dur;
+    return { ...s, start: +start.toFixed(3) };
+  });
+  if (cursor > total - 0.8) throw new Error(`narration ends at ${cursor.toFixed(2)} s but the ad is ${total} s: shorten the script or raise durationSeconds`);
+  return out;
 }

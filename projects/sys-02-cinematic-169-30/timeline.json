@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 5.6667,
+      "end": 5.666666666666667,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 5.666666666666667,
+      "dur": 4.8667,
+      "end": 10.533333333333333,
+      "label": "Problem"
+    },
+    "reveal": {
+      "start": 10.533333333333333,
+      "dur": 5.3333,
+      "end": 15.866666666666667,
+      "label": "Brand reveal"
+    },
+    "f0": {
+      "start": 15.866666666666667,
+      "dur": 3,
+      "end": 18.866666666666667,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 18.866666666666667,
+      "dur": 3.5,
+      "end": 22.366666666666667,
+      "label": "Feature 2"
+    },
+    "f2": {
+      "start": 22.366666666666667,
+      "dur": 3.6333,
+      "end": 26,
+      "label": "Feature 3"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 4.736,
+      "text": "Growth requires more than ambition. It requires infrastructure.",
+      "caption": "Growth requires more than ambition. It requires infrastructure.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 5.967,
+      "dur": 3.968,
+      "text": "Disconnected platforms add overhead to every decision.",
+      "caption": "Disconnected platforms add overhead to every decision.",
+      "scene": "problem",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 10.833,
+      "dur": 4.437,
+      "text": "System dot I O unifies your marketing infrastructure.",
+      "caption": "Systeme.io unifies your marketing infrastructure.",
+      "scene": "reveal",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 16.167,
+      "dur": 2.197,
+      "text": "Funnels structure acquisition.",
+      "caption": "Funnels structure acquisition.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 19.167,
+      "dur": 2.709,
+      "text": "Automation segments every new lead.",
+      "caption": "Automation segments every new lead.",
+      "scene": "f1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 22.667,
+      "dur": 2.816,
+      "text": "Email nurtures each relationship.",
+      "caption": "Email nurtures each relationship.",
+      "scene": "f2",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 2.688,
+      "text": "Build for scale. Start free today.",
+      "caption": "Build for scale. Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

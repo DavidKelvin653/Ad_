@@ -1,0 +1,44 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.3,
+      "end": 2.3,
+      "label": "Hook"
+    },
+    "b0": {
+      "start": 2.3,
+      "dur": 2,
+      "end": 4.3,
+      "label": "Beat 1"
+    },
+    "b1": {
+      "start": 4.3,
+      "dur": 2.0333,
+      "end": 6.333333333333333,
+      "label": "Beat 2"
+    },
+    "b2": {
+      "start": 6.333333333333333,
+      "dur": 2.0333,
+      "end": 8.366666666666667,
+      "label": "Beat 3"
+    },
+    "all": {
+      "start": 8.366666666666667,
+      "dur": 2.6333,
+      "end": 11,
+      "label": "All together"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [],
+  "expectAudio": true
+}

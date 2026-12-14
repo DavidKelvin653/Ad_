@@ -1,7 +1,7 @@
 // Software / business ad from real (supplied) UI screenshots.
 // Hook -> pain -> product reveal in a laptop frame -> one camera move per real
 // feature (zoom to its region, highlight, cursor, caption) -> benefit + CTA.
-import { esc, words, icon, timeline, documentHtml, audioHtml, captionsHtml, CAPTION_CSS } from "../shared/base.mjs";
+import { esc, words, icon, timeline, documentHtml, audioHtml, captionsHtml, CAPTION_CSS, noteHtml, layoutOf } from "../shared/base.mjs";
 
 export const meta = { category: "software-business" };
 
@@ -19,11 +19,11 @@ export function build(brief, ctx) {
   const c = brief.content;
   const fps = brief.render.fps;
   const total = brief.durationSeconds;
-  const feats = c.features.slice(0, 3);
+  const feats = c.features.slice(0, total < 20 ? 1 : 3); // short cuts: one feature, shown properly
   const T = timeline(plan(feats.length), total, fps);
   const [dark, light, accent] = brief.brand.colors;
   const k = total / (18 + 6 * feats.length);
-  const cls = { "16:9": "ar-wide", "9:16": "ar-tall", "1:1": "ar-square" }[brief.aspectRatio];
+  const cls = layoutOf(brief.aspectRatio);
   const hs = ctx.sizes.hero || { w: 16, h: 10 };
   const ratio = hs.w / hs.h;
   const screens = [{ role: "hero" }, ...feats.map((f) => ({ role: f.screen }))];
@@ -53,6 +53,7 @@ export function build(brief, ctx) {
 .ar-wide #laptop{width:74cqw;}
 .ar-tall #laptop{width:94cqw;}
 .ar-square #laptop{width:88cqw;}
+.ar-feed #laptop{width:96cqw;}
 #bezel{background:#0b0d12;border-radius:1.6cqmin 1.6cqmin 0 0;padding:1.4cqmin 1.4cqmin 1.8cqmin;box-shadow:0 4cqmin 9cqmin rgba(15,23,42,.28);}
 #screen{position:relative;width:100%;aspect-ratio:${ratio.toFixed(5)};overflow:hidden;border-radius:.4cqmin;background:#fff;}
 .shot{position:absolute;inset:0;width:100%;height:100%;display:block;}
@@ -63,13 +64,14 @@ export function build(brief, ctx) {
 #cursor{position:absolute;width:3cqmin;height:3cqmin;left:0;top:0;color:#0b0d12;filter:drop-shadow(0 .3cqmin .4cqmin rgba(0,0,0,.35));}
 /* reveal + feature captions */
 #rv-blk{position:absolute;left:0;right:0;top:5cqh;display:flex;align-items:center;justify-content:center;gap:2.4cqmin;}
-.ar-tall #rv-blk{top:12cqh;flex-direction:column;}
+.ar-tall #rv-blk{top:15cqh;left:10cqw;right:17cqw;flex-direction:column;text-align:center;}
 #rv-blk img{height:7cqmin;}
 #rv-line{font:800 4.4cqmin "ACS Inter";letter-spacing:-.03em;}
+#rv-word{font:800 5.4cqmin "ACS Manrope";letter-spacing:-.035em;color:var(--accent);}
 .cap{position:absolute;background:rgba(255,255,255,.94);border-radius:2.4cqmin;padding:3.6cqmin;box-shadow:0 3cqmin 7cqmin rgba(15,23,42,.18);}
 .ar-wide .cap{left:5cqw;width:32cqw;top:50%;transform:translateY(-50%);}
 .ar-square .cap{left:6cqw;right:6cqw;bottom:6cqh;}
-.ar-tall .cap{left:6cqw;right:6cqw;bottom:9cqh;}
+.ar-tall .cap{left:9cqw;right:17cqw;top:14cqh;}
 .cap-n{font:700 2.6cqmin "ACS Grotesk";letter-spacing:.14em;color:var(--accent);}
 .cap-t{font:800 5.2cqmin/1.05 "ACS Inter";letter-spacing:-.03em;margin-top:1.2cqmin;}
 .cap-d{font:400 3cqmin/1.4 "ACS Inter";color:color-mix(in srgb,var(--dark) 72%,transparent);margin-top:1.4cqmin;}
@@ -79,11 +81,15 @@ export function build(brief, ctx) {
 #cta-line .accent{font:500 italic 1em "ACS Serif";letter-spacing:-.02em;}
 .logo-img{height:8cqmin;}
 #cta-logo-wrap{background:#fff;border-radius:2cqmin;padding:1.6cqmin 2.6cqmin;}
+.wordmark{font:800 6cqmin "ACS Manrope";letter-spacing:-.035em;color:var(--dark);}
 #cta-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:1.6cqmin;background:var(--accent);color:#fff;font:800 3.6cqmin "ACS Inter";padding:2.3cqmin 4.6cqmin;border-radius:10cqmin;}
 #cta-btn svg{width:3.4cqmin;height:3.4cqmin;}
 #cta-shine{position:absolute;top:-20%;bottom:-20%;width:30%;left:0;background:linear-gradient(100deg,transparent,rgba(255,255,255,.5),transparent);}
 #cta-url{font:500 2.8cqmin "ACS Grotesk";opacity:.8;}
 #cta .demo-note{color:#fff;}
+.ar-square .caption{top:var(--cap-top-sw,7cqh);bottom:auto;}
+.ar-feed .caption{top:6cqh;}
+.caps-on.ar-square #rv-blk{top:auto;bottom:6cqh;}
 ${CAPTION_CSS}`;
 
   const sc = (id) => `data-start="${T[id].start}" data-duration="${T[id].dur}"`;
@@ -102,14 +108,14 @@ ${CAPTION_CSS}`;
         <div id="cam"><div id="laptop"><div id="bezel"><div id="screen">${shots}${hls}
           <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l16 10-7 1.5L10 21z" fill="#fff" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div><div id="base"></div></div></div>
       </div>
-      <section id="rv" class="clip scene" ${sc("reveal")} data-track-index="3" style="z-index:6"><div id="rv-blk">${ctx.logo ? `<img src="${esc(ctx.logo)}" alt="${esc(brief.brand.name)} logo" />` : ""}<div id="rv-line">${esc(c.revealLine || brief.brand.name)}</div></div></section>
+      <section id="rv" class="clip scene" ${sc("reveal")} data-track-index="3" style="z-index:6"><div id="rv-blk">${ctx.logo ? `<img src="${esc(ctx.logo)}" alt="${esc(brief.brand.name)} logo" />` : ""}${ctx.logo ? "" : `<div id="rv-word">${esc(brief.brand.name)}</div>`}<div id="rv-line">${esc(c.revealLine || brief.brand.name)}</div></div></section>
       ${caps}
       <section id="cta" class="clip scene" ${sc("cta")} data-track-index="1" style="z-index:8"><div class="inner" id="cta-in">
         <div id="cta-line">${words(c.benefitLine || brief.hook, c.benefitAccent)}</div>
-        ${ctx.logo ? `<div id="cta-logo-wrap"><img class="logo-img" src="${esc(ctx.logo)}" alt="${esc(brief.brand.name)} logo" /></div>` : ""}
+        ${ctx.logo ? `<div id="cta-logo-wrap"><img class="logo-img" src="${esc(ctx.logo)}" alt="${esc(brief.brand.name)} logo" /></div>` : `<div id="cta-logo-wrap" class="wordmark">${esc(brief.brand.name)}</div>`}
         <div id="cta-btn"><span data-var-text="ctaText">${esc(brief.cta.text)}</span>${icon("arrow", "")}<i id="cta-shine" data-layout-ignore></i></div>
         ${brief.cta.url ? `<div id="cta-url" data-var-text="ctaUrl">${esc(brief.cta.url)}</div>` : ""}
-        ${brief.demo ? `<div class="demo-note">Fictional demo app and sample data</div>` : ""}
+        ${noteHtml(brief, "Fictional demo app and sample data")}
       </div></section>
 ${captionsHtml(ctx.captions)}
 ${audioHtml(ctx.audio, total)}`;
@@ -119,13 +125,14 @@ ${audioHtml(ctx.audio, total)}`;
   const F = feats.map((f) => ({ role: f.screen, focus: f.focus, click: f.click || null, steps: f.steps || [] }));
   const revealClick = c.revealClick || null;
   // where the zoomed feature should sit on the canvas (leave room for the caption card)
-  const target = { "ar-wide": [0.66, 0.5], "ar-tall": [0.5, 0.36], "ar-square": [0.5, 0.36] }[cls];
+  const capOn = !!(ctx.captions && ctx.captions.length);
+  const target = { "ar-wide": [0.66, 0.5], "ar-tall": [0.46, 0.5], "ar-square": [0.5, capOn ? 0.4 : 0.36] }[cls];
   const script = `
       const S = ${JSON.stringify(S)}, E = ${JSON.stringify(E)}, K = ${k.toFixed(4)}, TOTAL = ${total};
       const F = ${JSON.stringify(F)}, TG = ${JSON.stringify(target)}, RC = ${JSON.stringify(revealClick)};
       const R = document.getElementById("root"), W = R.clientWidth / 100, H = R.clientHeight / 100, M = Math.min(W, H);
       const lap = document.getElementById("laptop"), lw = lap.offsetWidth, lh = lap.offsetHeight;
-      const lx = 50 * W - lw / 2, ly = ${cls === "ar-tall" ? "48 * H" : cls === "ar-square" ? "52 * H" : "54 * H"} - lh / 2;
+      const lx = 50 * W - lw / 2, ly = ${cls === "ar-tall" ? "44 * H" : cls === "ar-square" ? "52 * H" : "54 * H"} - lh / 2;
       gsap.set(lap, { x: lx - 50 * W, y: ly - 50 * H });
       const scr = document.getElementById("screen");
       const sx = lx + scr.offsetLeft, sy = ly + scr.offsetTop, sw = scr.offsetWidth, shh = scr.offsetHeight;
@@ -154,6 +161,7 @@ ${audioHtml(ctx.audio, total)}`;
       tl.to("#pain-in", { opacity: 0, scale: 0.94, filter: "blur(8px)", duration: 0.35, ease: "power3.in" }, E.pain - 0.35);
       // REVEAL: laptop rises into place, hero screen
       tl.fromTo("#cam", { x: 0, y: 40 * H, scale: 0.9 }, { x: 0, y: 0, scale: 1, duration: 1.0, ease: "expo.out" }, S.reveal);
+      { const zr = 1.06, pcx = sx + sw * 0.5, pcy = sy + shh * 0.5; tl.fromTo("#cam", { x: 0, y: 0, scale: 1 }, { x: pcx * (1 - zr), y: pcy * (1 - zr), scale: zr, duration: Math.max(0.5, E.reveal - S.reveal - 1.3), ease: "sine.inOut", immediateRender: false }, S.reveal + 1.0); }
       tl.fromTo("#rv-blk", { opacity: 0, y: -2 * H }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }, S.reveal + 0.6);
       tl.to("#rv-blk", { opacity: 0, duration: 0.25 }, E.reveal - 0.3);
       if (RC) {
@@ -166,7 +174,7 @@ ${audioHtml(ctx.audio, total)}`;
       // FEATURES: swap to the feature screen, dolly to its region, highlight, cursor, caption
       const roles = [...new Set(["hero", ...F.map((f) => f.role)])];
       roles.forEach((r) => gsap.set("#shot-" + r, { opacity: r === "hero" ? 1 : 0 }));
-      let prevRole = "hero", cam = { x: 0, y: 0, scale: 1 };
+      let prevRole = "hero", cam = { x: (sx + sw * 0.5) * (1 - 1.06), y: (sy + shh * 0.5) * (1 - 1.06), scale: 1.06 };
       const camTo = (to, at, dur, ease) => { tl.fromTo("#cam", { ...cam }, { ...to, duration: dur, ease, immediateRender: false }, at); cam = to; };
       F.forEach((f, i) => {
         const s = S["f" + i], e = E["f" + i];
@@ -204,7 +212,7 @@ ${audioHtml(ctx.audio, total)}`;
       tl.fromTo("#cta-btn", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.5)" }, S.cta + 1.4);
       tl.fromTo("#cta-shine", { xPercent: -120 }, { xPercent: 420, duration: 0.9, ease: "power2.inOut" }, S.cta + 2.1);
       if (document.querySelector("#cta-url")) tl.fromTo("#cta-url", { opacity: 0 }, { opacity: 0.8, duration: 0.4 }, S.cta + 1.7);
-      if (document.querySelector("#cta .demo-note")) tl.fromTo("#cta .demo-note", { opacity: 0 }, { opacity: 0.55, duration: 0.4 }, S.cta + 1.9);
+      if (document.querySelector("#cta .demo-note")) tl.fromTo("#cta .demo-note", { opacity: 0 }, { opacity: 0.85, duration: 0.4 }, S.cta + 0.2);
 ${ctx.captionScript || ""}`;
 
   const variables = [

@@ -29,7 +29,8 @@ export function verifyAd({ project, quality = "final" }) {
   const v = p.streams.find((s) => s.codec_type === "video");
   const a = p.streams.find((s) => s.codec_type === "audio");
   const A = ASPECTS[brief.aspectRatio];
-  const expW = quality === "final" ? A.w : A.w / 2, expH = quality === "final" ? A.h : A.h / 2;
+  const half = (x) => Math.round(x / 2 / 2) * 2; // same even rounding as the preview render
+  const expW = quality === "final" ? A.w : half(A.w), expH = quality === "final" ? A.h : half(A.h);
   const dur = Number(p.format.duration);
   const fps = brief.render?.fps || 30;
   add("video stream present", !!v, v ? `${v.codec_name} ${v.profile} ${v.pix_fmt}` : "none");

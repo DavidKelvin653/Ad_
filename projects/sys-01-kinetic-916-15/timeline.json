@@ -1,0 +1,93 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.0333,
+      "end": 3.033333333333333,
+      "label": "Hook"
+    },
+    "b0": {
+      "start": 3.033333333333333,
+      "dur": 3.1667,
+      "end": 6.2,
+      "label": "Beat 1"
+    },
+    "b1": {
+      "start": 6.2,
+      "dur": 1.3667,
+      "end": 7.566666666666666,
+      "label": "Beat 2"
+    },
+    "b2": {
+      "start": 7.566666666666666,
+      "dur": 1.6333,
+      "end": 9.2,
+      "label": "Beat 3"
+    },
+    "all": {
+      "start": 9.2,
+      "dur": 1.8,
+      "end": 11,
+      "label": "All together"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.816,
+      "text": "Disconnected tools. Disconnected growth.",
+      "caption": "Disconnected tools. Disconnected growth.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.333,
+      "dur": 2.923,
+      "text": "System dot I O unifies acquisition,",
+      "caption": "Systeme.io unifies acquisition,",
+      "scene": "b0",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 6.5,
+      "dur": 0.96,
+      "text": "nurturing,",
+      "caption": "nurturing,",
+      "scene": "b1",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 7.867,
+      "dur": 1.237,
+      "text": "and automation",
+      "caption": "and automation",
+      "scene": "b2",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 9.5,
+      "dur": 1.408,
+      "text": "in one platform.",
+      "caption": "in one platform.",
+      "scene": "all",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.387,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-05.wav"
+    }
+  ],
+  "expectAudio": true
+}

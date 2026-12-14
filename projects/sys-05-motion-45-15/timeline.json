@@ -1,0 +1,79 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.5333,
+      "end": 2.533333333333333,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 2.533333333333333,
+      "dur": 2.8,
+      "end": 5.333333333333333,
+      "label": "Problem"
+    },
+    "solution": {
+      "start": 5.333333333333333,
+      "dur": 3.1333,
+      "end": 8.466666666666667,
+      "label": "Solution / brand reveal"
+    },
+    "benefits": {
+      "start": 8.466666666666667,
+      "dur": 2.5333,
+      "end": 11,
+      "label": "Benefits"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "Logo and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.155,
+      "text": "Too many tools. Not enough focus.",
+      "caption": "Too many tools. Not enough focus.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.833,
+      "dur": 2.453,
+      "text": "Fragmentation drains productivity.",
+      "caption": "Fragmentation drains productivity.",
+      "scene": "problem",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 5.633,
+      "dur": 2.837,
+      "text": "System dot I O unifies your operation:",
+      "caption": "Systeme.io unifies your operation:",
+      "scene": "solution",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 8.767,
+      "dur": 2.155,
+      "text": "funnels, email and automation.",
+      "caption": "funnels, email and automation.",
+      "scene": "benefits",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.557,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

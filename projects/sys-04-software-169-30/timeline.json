@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 3.8333,
+      "end": 3.8333333333333335,
+      "label": "Hook"
+    },
+    "pain": {
+      "start": 3.8333333333333335,
+      "dur": 5.1667,
+      "end": 9,
+      "label": "Pain point"
+    },
+    "reveal": {
+      "start": 9,
+      "dur": 4.5,
+      "end": 13.5,
+      "label": "Software reveal"
+    },
+    "f0": {
+      "start": 13.5,
+      "dur": 4.3667,
+      "end": 17.866666666666667,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 17.866666666666667,
+      "dur": 4.2333,
+      "end": 22.1,
+      "label": "Feature 2"
+    },
+    "f2": {
+      "start": 22.1,
+      "dur": 3.9,
+      "end": 26,
+      "label": "Feature 3"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "Benefit and CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.453,
+      "text": "Is your marketing infrastructure built to scale?",
+      "caption": "Is your marketing infrastructure built to scale?",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 4.133,
+      "dur": 3.52,
+      "text": "Manual tagging. Duplicated data. Disconnected tools.",
+      "caption": "Manual tagging. Duplicated data. Disconnected tools.",
+      "scene": "pain",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 9.3,
+      "dur": 2.987,
+      "text": "System dot I O centralizes the operation.",
+      "caption": "Systeme.io centralizes the operation.",
+      "scene": "reveal",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 13.8,
+      "dur": 2.88,
+      "text": "Automation rules segment every new subscriber.",
+      "caption": "Automation rules segment every new subscriber.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 18.167,
+      "dur": 2.773,
+      "text": "The visual editor turns segments into campaigns.",
+      "caption": "The visual editor turns segments into campaigns.",
+      "scene": "f1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 22.4,
+      "dur": 2.517,
+      "text": "And sales funnels turn demand into orders.",
+      "caption": "And sales funnels turn demand into orders.",
+      "scene": "f2",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 1.237,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

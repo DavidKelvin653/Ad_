@@ -1,0 +1,168 @@
+{
+  "projectId": "sys-18-toolstack-45-30",
+  "category": "tool-stack",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#17123A",
+      "#F6F4FF",
+      "#5B4BDB",
+      "#1F9CF0"
+    ]
+  },
+  "objective": "Drive qualified sign-ups to Systeme.io through an affiliate link",
+  "audience": "Business owners, entrepreneurs, marketing leads and operations decision-makers",
+  "hook": "Scaling on a patchwork technology stack?",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png — email editor with Content/Layout blocks, desktop/mobile preview, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-decision.png (from workflow.gif) — workflow canvas: trigger, action, delay, goal, decision yes/no",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies', modules and lectures, Students",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Free plan available": "advertiser statement (user-confirmed in the campaign brief); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "Scaling on a",
+      "patchwork stack?"
+    ],
+    "hookAccent": [
+      "patchwork"
+    ],
+    "domain": "systeme.io",
+    "featureKicker": "Systeme.io",
+    "stack": {
+      "title": "The patchwork, today:",
+      "tools": [
+        "Website builder",
+        "Email marketing",
+        "Checkout",
+        "Course platform",
+        "Automation",
+        "CRM"
+      ],
+      "claim": "Funnels, email, automation, courses and sales in one platform",
+      "claimAccent": [
+        "one"
+      ]
+    },
+    "features": [
+      {
+        "screen": "dashboard",
+        "title": "Sales and new leads on one dashboard",
+        "text": "Revenue activity and lead flow in a single view."
+      },
+      {
+        "screen": "email",
+        "title": "Design emails in a visual editor",
+        "text": "Branded campaigns assembled from content blocks."
+      },
+      {
+        "screen": "courses",
+        "title": "Online courses with modules and lectures",
+        "text": "Structure your programme and manage student access."
+      }
+    ],
+    "benefitLine": "Build a business that scales cleanly."
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "4:5",
+  "captionStyle": {
+    "highlight": "#BDB3FF"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "af_sky",
+    "speed": 0.95,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Scaling on a patchwork technology stack?",
+        "text": "Scaling on a patchwork technology stack?"
+      },
+      {
+        "scene": "stack",
+        "caption": "Every platform adds cost and complexity.",
+        "text": "Every platform adds cost and complexity."
+      },
+      {
+        "scene": "merge",
+        "caption": "Systeme.io consolidates your marketing infrastructure.",
+        "text": "System dot I O consolidates your marketing infrastructure."
+      },
+      {
+        "scene": "f0",
+        "caption": "Monitor sales and new leads from one dashboard.",
+        "text": "Monitor sales and new leads from one dashboard."
+      },
+      {
+        "scene": "f1",
+        "caption": "Nurture your audience with branded email.",
+        "text": "Nurture your audience with branded email."
+      },
+      {
+        "scene": "f2",
+        "caption": "And deliver structured online courses.",
+        "text": "And deliver structured online courses."
+      },
+      {
+        "scene": "cta",
+        "caption": "Build for scale. Start free today.",
+        "text": "Build for scale. Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "dashboard",
+      "path": "assets/user/systeme/dashboard.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "email",
+      "path": "assets/user/systeme/email.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "courses",
+      "path": "assets/user/systeme/courses.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "mood": "bright",
+    "seed": 118
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

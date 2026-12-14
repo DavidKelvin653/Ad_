@@ -1,0 +1,79 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.6667,
+      "end": 2.6666666666666665,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 2.6666666666666665,
+      "dur": 2.7667,
+      "end": 5.433333333333334,
+      "label": "Problem"
+    },
+    "reveal": {
+      "start": 5.433333333333334,
+      "dur": 2.4667,
+      "end": 7.9,
+      "label": "Brand reveal"
+    },
+    "f0": {
+      "start": 7.9,
+      "dur": 3.1,
+      "end": 11,
+      "label": "Feature 1"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.027,
+      "text": "What if follow-up ran itself?",
+      "caption": "What if follow-up ran itself?",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.967,
+      "dur": 2.133,
+      "text": "Manual processes don’t scale.",
+      "caption": "Manual processes don’t scale.",
+      "scene": "problem",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 5.733,
+      "dur": 1.813,
+      "text": "With System dot I O,",
+      "caption": "With Systeme.io,",
+      "scene": "reveal",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 8.2,
+      "dur": 2.453,
+      "text": "every new lead is tagged automatically.",
+      "caption": "every new lead is tagged automatically.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 11.3,
+      "dur": 1.387,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

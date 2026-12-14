@@ -1,0 +1,146 @@
+{
+  "projectId": "sys-05-motion-45-15",
+  "category": "motion-graphics",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#0E0F12",
+      "#F5F1E8",
+      "#C9A45C",
+      "#E8D3A0"
+    ]
+  },
+  "objective": "Drive qualified sign-ups to Systeme.io through an affiliate link",
+  "audience": "Business owners, entrepreneurs, marketing leads and operations decision-makers",
+  "hook": "Too many tools. Not enough focus.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png — email editor with Content/Layout blocks, desktop/mobile preview, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-decision.png (from workflow.gif) — workflow canvas: trigger, action, delay, goal, decision yes/no",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies', modules and lectures, Students",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Free plan available": "advertiser statement (user-confirmed in the campaign brief); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hook": {
+      "lines": [
+        "Too many tools.",
+        "Not enough focus."
+      ],
+      "accent": [
+        "focus."
+      ]
+    },
+    "problem": {
+      "title": "The real cost:",
+      "points": [
+        "Disconnected platforms",
+        "Duplicated data",
+        "Rising overhead"
+      ]
+    },
+    "solution": {
+      "kicker": "Introducing Systeme.io",
+      "line": "One platform for your entire operation.",
+      "accent": [
+        "entire"
+      ],
+      "sub": "Funnels, email, automation, courses and sales in one platform"
+    },
+    "benefitsTitle": "Built for",
+    "benefitsAccent": "scale.",
+    "benefits": [
+      {
+        "icon": "layers",
+        "title": "Build sales funnels with order forms",
+        "text": "From first visit to completed order."
+      },
+      {
+        "icon": "mail",
+        "title": "Design emails in a visual editor",
+        "text": "On-brand campaigns from content blocks."
+      },
+      {
+        "icon": "bolt",
+        "title": "Automation rules that tag new leads",
+        "text": "Segmentation on arrival."
+      }
+    ],
+    "closing": "Reduce complexity. Build for scale.",
+    "closingAccent": [
+      "scale."
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 15,
+  "aspectRatio": "4:5",
+  "captionStyle": {
+    "highlight": "#E8C77A"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "bf_isabella",
+    "speed": 1,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Too many tools. Not enough focus.",
+        "text": "Too many tools. Not enough focus."
+      },
+      {
+        "scene": "problem",
+        "caption": "Fragmentation drains productivity.",
+        "text": "Fragmentation drains productivity."
+      },
+      {
+        "scene": "solution",
+        "caption": "Systeme.io unifies your operation:",
+        "text": "System dot I O unifies your operation:"
+      },
+      {
+        "scene": "benefits",
+        "caption": "funnels, email and automation.",
+        "text": "funnels, email and automation."
+      },
+      {
+        "scene": "cta",
+        "caption": "Start free today.",
+        "text": "Start free today."
+      }
+    ]
+  },
+  "assets": [],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "confident",
+    "seed": 105
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

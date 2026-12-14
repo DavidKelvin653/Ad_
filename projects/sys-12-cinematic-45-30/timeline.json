@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 4.5,
+      "end": 4.5,
+      "label": "Hook"
+    },
+    "problem": {
+      "start": 4.5,
+      "dur": 4.8333,
+      "end": 9.333333333333334,
+      "label": "Problem"
+    },
+    "reveal": {
+      "start": 9.333333333333334,
+      "dur": 5.0333,
+      "end": 14.366666666666667,
+      "label": "Brand reveal"
+    },
+    "f0": {
+      "start": 14.366666666666667,
+      "dur": 3.9667,
+      "end": 18.333333333333332,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 18.333333333333332,
+      "dur": 3.7333,
+      "end": 22.066666666666666,
+      "label": "Feature 2"
+    },
+    "f2": {
+      "start": 22.066666666666666,
+      "dur": 3.9333,
+      "end": 26,
+      "label": "Feature 3"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 3.627,
+      "text": "Turn expertise into a scalable digital product.",
+      "caption": "Turn expertise into a scalable digital product.",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 4.8,
+      "dur": 3.947,
+      "text": "Without juggling a course host, an email tool and a checkout.",
+      "caption": "Without juggling a course host, an email tool and a checkout.",
+      "scene": "problem",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 9.633,
+      "dur": 4.139,
+      "text": "System dot I O manages the full customer lifecycle.",
+      "caption": "Systeme.io manages the full customer lifecycle.",
+      "scene": "reveal",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 14.667,
+      "dur": 3.136,
+      "text": "Structure courses in modules and lectures.",
+      "caption": "Structure courses in modules and lectures.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 18.633,
+      "dur": 2.901,
+      "text": "Convert prospects through sales funnels.",
+      "caption": "Convert prospects through sales funnels.",
+      "scene": "f1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 22.367,
+      "dur": 3.115,
+      "text": "Retain students with integrated email.",
+      "caption": "Retain students with integrated email.",
+      "scene": "f2",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 1.792,
+      "text": "Start free today.",
+      "caption": "Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

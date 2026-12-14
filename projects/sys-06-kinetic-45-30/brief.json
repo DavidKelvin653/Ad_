@@ -1,0 +1,208 @@
+{
+  "projectId": "sys-06-kinetic-45-30",
+  "category": "kinetic",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#120F2E",
+      "#F4F3FB",
+      "#5B4BDB",
+      "#A99CFF"
+    ]
+  },
+  "objective": "Drive qualified sign-ups to Systeme.io through an affiliate link",
+  "audience": "Business owners, entrepreneurs, marketing leads and operations decision-makers",
+  "hook": "Five platforms. Five logins. One business.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png — email editor with Content/Layout blocks, desktop/mobile preview, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-decision.png (from workflow.gif) — workflow canvas: trigger, action, delay, goal, decision yes/no",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies', modules and lectures, Students",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Free plan available": "advertiser statement (user-confirmed in the campaign brief); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "Five",
+      "platforms.",
+      "One",
+      "business."
+    ],
+    "hookAccent": [
+      "one"
+    ],
+    "beats": [
+      {
+        "word": "Acquisition.",
+        "title": "Build sales funnels with order forms",
+        "screen": "funnel",
+        "crop": [
+          0.03,
+          0.18,
+          0.62,
+          0.8
+        ]
+      },
+      {
+        "word": "Segmentation.",
+        "title": "Automation rules that tag new leads",
+        "screen": "rulesStrip",
+        "crop": [
+          0.03,
+          0.3,
+          0.7,
+          0.6
+        ]
+      },
+      {
+        "word": "Nurturing.",
+        "title": "Design emails in a visual editor",
+        "screen": "email",
+        "crop": [
+          0.25,
+          0.06,
+          0.62,
+          0.94
+        ]
+      },
+      {
+        "word": "Automation.",
+        "title": "Visual automation workflows",
+        "screen": "workflow"
+      },
+      {
+        "word": "Delivery.",
+        "title": "Online courses with modules and lectures",
+        "screen": "courses",
+        "crop": [
+          0.15,
+          0.42,
+          0.7,
+          0.58
+        ]
+      }
+    ],
+    "together": {
+      "line": "Funnels, email, automation, courses and sales in one platform"
+    },
+    "benefitLine": "One platform. Your entire marketing infrastructure."
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "4:5",
+  "captionStyle": {
+    "highlight": "#BDB3FF"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "bf_emma",
+    "speed": 0.95,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Five platforms. Five logins. One business.",
+        "text": "Five platforms. Five logins. One business."
+      },
+      {
+        "scene": "b0",
+        "caption": "Capture demand with structured sales funnels.",
+        "text": "Capture demand with structured sales funnels."
+      },
+      {
+        "scene": "b1",
+        "caption": "Segment every new lead on arrival.",
+        "text": "Segment every new lead on arrival."
+      },
+      {
+        "scene": "b2",
+        "caption": "Nurture relationships with on-brand email.",
+        "text": "Nurture relationships with on-brand email."
+      },
+      {
+        "scene": "b3",
+        "caption": "Orchestrate follow-up with visual workflows.",
+        "text": "Orchestrate follow-up with visual workflows."
+      },
+      {
+        "scene": "b4",
+        "caption": "And deliver courses and digital products.",
+        "text": "And deliver courses and digital products."
+      },
+      {
+        "scene": "all",
+        "caption": "All in one platform.",
+        "text": "All in one platform."
+      },
+      {
+        "scene": "cta",
+        "caption": "Consolidate your stack. Start free today.",
+        "text": "Consolidate your stack. Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "funnel",
+      "path": "assets/user/systeme/funnel.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "rulesStrip",
+      "path": "assets/user/systeme/automation-rules.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "email",
+      "path": "assets/user/systeme/email.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "workflow",
+      "path": "assets/user/systeme/workflow-decision.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "courses",
+      "path": "assets/user/systeme/courses.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "confident",
+    "seed": 106
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

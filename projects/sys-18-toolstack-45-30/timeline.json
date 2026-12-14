@@ -1,0 +1,107 @@
+{
+  "durationSeconds": 30,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 4.0333,
+      "end": 4.033333333333333,
+      "label": "Hook"
+    },
+    "stack": {
+      "start": 4.033333333333333,
+      "dur": 4.1333,
+      "end": 8.166666666666666,
+      "label": "The tool pile"
+    },
+    "merge": {
+      "start": 8.166666666666666,
+      "dur": 5.6,
+      "end": 13.766666666666667,
+      "label": "Collapse into one"
+    },
+    "f0": {
+      "start": 13.766666666666667,
+      "dur": 4.5333,
+      "end": 18.3,
+      "label": "Feature 1"
+    },
+    "f1": {
+      "start": 18.3,
+      "dur": 3.9333,
+      "end": 22.233333333333334,
+      "label": "Feature 2"
+    },
+    "f2": {
+      "start": 22.233333333333334,
+      "dur": 3.7667,
+      "end": 26,
+      "label": "Feature 3"
+    },
+    "cta": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.667,
+      "text": "Scaling on a patchwork technology stack?",
+      "caption": "Scaling on a patchwork technology stack?",
+      "scene": "hook",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 4.333,
+      "dur": 2.752,
+      "text": "Every platform adds cost and complexity.",
+      "caption": "Every platform adds cost and complexity.",
+      "scene": "stack",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 8.467,
+      "dur": 3.968,
+      "text": "System dot I O consolidates your marketing infrastructure.",
+      "caption": "Systeme.io consolidates your marketing infrastructure.",
+      "scene": "merge",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 14.067,
+      "dur": 3.072,
+      "text": "Monitor sales and new leads from one dashboard.",
+      "caption": "Monitor sales and new leads from one dashboard.",
+      "scene": "f0",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 18.6,
+      "dur": 2.603,
+      "text": "Nurture your audience with branded email.",
+      "caption": "Nurture your audience with branded email.",
+      "scene": "f1",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 22.533,
+      "dur": 2.453,
+      "text": "And deliver structured online courses.",
+      "caption": "And deliver structured online courses.",
+      "scene": "f2",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 26.3,
+      "dur": 2.304,
+      "text": "Build for scale. Start free today.",
+      "caption": "Build for scale. Start free today.",
+      "scene": "cta",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { ASPECTS } from "../../templates/shared/base.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business"];
+export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic"];
 export const MEDIA_TYPES = {
   image: [".png", ".jpg", ".jpeg", ".webp", ".svg"],
   audio: [".wav", ".mp3", ".m4a"],
@@ -83,6 +83,10 @@ export function validateBrief(b) {
   need(Object.keys(ASPECTS).includes(b.aspectRatio), `aspectRatio must be one of: ${Object.keys(ASPECTS).join(", ")}`);
   need(Array.isArray(b.verifiedClaims), "verifiedClaims must be an array (may be empty)");
   need(b.content && typeof b.content === "object", "content is required (category-specific copy)");
+  if (b.affiliate) {
+    need(typeof b.disclosure?.text === "string" && b.disclosure.text.trim().length >= 10, "affiliate ads need disclosure.text (shown under the CTA), e.g. \"Affiliate link: I may earn a commission\"");
+    need(typeof b.disclosure?.tag === "string" && b.disclosure.tag.trim(), "affiliate ads need disclosure.tag (small on-screen label for the whole ad), e.g. \"Ad · affiliate link\"");
+  }
 
   b.render = { quality: "preview", fps: 30, allowPaidServices: false, ...(b.render || {}) };
   need([24, 25, 30].includes(b.render.fps), "render.fps must be 24, 25 or 30");
@@ -124,6 +128,9 @@ export function validateBrief(b) {
   const c = b.content || {};
   if (Array.isArray(c.benefits)) claims.push(...c.benefits.map((x) => x.title));
   if (Array.isArray(c.features)) claims.push(...c.features.map((x) => x.title));
+  if (Array.isArray(c.beats)) claims.push(...c.beats.map((x) => x.title));
+  if (c.stack?.claim) claims.push(c.stack.claim);
+  if (c.together?.line) claims.push(c.together.line);
   for (const claim of claims) {
     if (claim && !verified.has(String(claim).trim().toLowerCase())) {
       p.push(`claim "${claim}" is not listed in verifiedClaims; add it there only once it is verified`);
@@ -148,6 +155,25 @@ export function validateBrief(b) {
       need(f.screen && b._media[f.screen], `content.features[${i}].screen must name an asset role that exists`);
     }
     need(b._media.hero, "an asset with role \"hero\" (main UI screenshot) is required");
+  }
+
+  const screensExist = (list, key) => {
+    for (const [i, f] of (list || []).entries()) if (f.screen) need(b._media[f.screen], `content.${key}[${i}].screen must name an asset role that exists`);
+  };
+  if (b.category === "tool-stack") {
+    need(Array.isArray(c.stack?.tools) && c.stack.tools.length >= 3 && c.stack.tools.length <= 8, "content.stack.tools: 3-8 generic tool categories (no competitor brand names)");
+    need(c.stack?.title && c.stack?.claim, "content.stack.title and content.stack.claim (a verified claim) are required");
+    need(Array.isArray(c.features) && c.features.length >= 1 && c.features.length <= 3 && c.features.every((f) => f.screen), "content.features: 1-3 items, each with a screen");
+    screensExist(c.features, "features");
+  }
+  if (b.category === "kinetic") {
+    need(Array.isArray(c.beats) && c.beats.length >= 2 && c.beats.length <= 5, "content.beats: 2-5 items ({word, title, screen?})");
+    screensExist(c.beats, "beats");
+  }
+  if (b.category === "cinematic") {
+    need(Array.isArray(c.problem?.lines) && c.problem.lines.length >= 1, "content.problem.lines: at least one");
+    need(Array.isArray(c.features) && c.features.length >= 1 && c.features.length <= 3 && c.features.every((f) => f.screen), "content.features: 1-3 items, each with a screen");
+    screensExist(c.features, "features");
   }
 
   if (p.length) throw new BriefError(p);

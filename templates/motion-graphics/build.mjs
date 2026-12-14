@@ -1,6 +1,6 @@
 // Premium motion-graphics ad: kinetic typography, colour-flood brand reveal,
 // self-drawing icon cards and a hard CTA end card.
-import { esc, words, icon, timeline, documentHtml, audioHtml, captionsHtml, CAPTION_CSS } from "../shared/base.mjs";
+import { esc, words, icon, timeline, documentHtml, audioHtml, captionsHtml, CAPTION_CSS, noteHtml, layoutOf } from "../shared/base.mjs";
 
 export const meta = {
   category: "motion-graphics",
@@ -36,7 +36,7 @@ export function build(brief, ctx) {
   const problemCards = c.problem.points
     .slice(0, 3)
     .map(
-      (p, i) => `<div class="p-card" id="p-card-${i}"><span class="p-num">0${i + 1}</span><span class="p-text">${esc(p)}</span><i class="p-strike"></i></div>`,
+      (p, i) => `<div class="p-card" id="p-card-${i}"><span class="p-num">0${i + 1}</span><span class="p-text">${esc(p)}</span><i class="p-strike" data-layout-ignore></i></div>`,
     )
     .join("");
 
@@ -110,6 +110,8 @@ export function build(brief, ctx) {
 .ar-tall .b-card{padding:3.4cqmin 3.6cqmin;}
 .ar-tall #b-head{font-size:7.4cqmin;}
 .ar-tall #b-head em{font-size:7.4cqmin;}
+.ar-tall.caps-on .b-text{display:none;}
+.ar-tall.caps-on #b-grid{gap:1.6cqmin;}
 .ar-square .b-text{font-size:2.6cqmin;}
 .ar-square #benefits-in{gap:3cqmin;}
 /* cta */
@@ -153,7 +155,7 @@ ${CAPTION_CSS}`;
         <div id="cta-close">${words(c.closing || brief.hook, c.closingAccent)}</div>
         <div id="cta-btn"><span id="cta-text" data-var-text="ctaText">${esc(brief.cta.text)}</span>${icon("arrow", "")}<i id="cta-shine" data-layout-ignore></i></div>
         ${brief.cta.url ? `<div id="cta-url" data-var-text="ctaUrl">${esc(brief.cta.url)}</div>` : ""}
-        </div>${brief.demo ? `<div class="demo-note">Fictional demo brand · for demonstration only</div>` : ""}
+        </div>${noteHtml(brief, "Fictional demo brand · for demonstration only")}
       </section>
 ${captionsHtml(ctx.captions)}
 ${audioHtml(ctx.audio, brief.durationSeconds)}`;
@@ -189,7 +191,7 @@ ${audioHtml(ctx.audio, brief.durationSeconds)}`;
       if (document.querySelector("#s-sub")) {
         tl.fromTo("#s-sub .w", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, stagger: 0.06 }, S.solution + 3.6 * K);
         tl.fromTo("#s-rule", { scaleX: 1 }, { scaleX: 2, duration: 0.8, ease: "expo.out", immediateRender: false }, S.solution + 3.6 * K);
-        tl.to("#s-kicker", { opacity: 0.55, duration: 0.4 }, S.solution + 3.6 * K);
+        tl.to("#s-kicker", { opacity: 0.85, duration: 0.4 }, S.solution + 3.6 * K);
       }
       tl.to("#solution-in", { y: -4 * H, opacity: 0, duration: 0.4, ease: "power3.in" }, E.solution - 0.4);
       // BENEFITS: wipe up, cards rise, icons draw themselves
@@ -213,7 +215,7 @@ ${audioHtml(ctx.audio, brief.durationSeconds)}`;
       tl.fromTo("#cta-btn", { opacity: 0, y: 3 * H, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "back.out(1.4)" }, S.cta + 1.0);
       tl.fromTo("#cta-shine", { xPercent: -120 }, { xPercent: 420, duration: 0.9, ease: "power2.inOut" }, S.cta + 1.8);
       if (document.querySelector("#cta-url")) tl.fromTo("#cta-url", { opacity: 0 }, { opacity: 0.8, duration: 0.4 }, S.cta + 1.4);
-      if (document.querySelector(".demo-note")) tl.fromTo(".demo-note", { opacity: 0 }, { opacity: 0.55, duration: 0.4 }, S.cta + 1.6);
+      if (document.querySelector(".demo-note")) tl.fromTo(".demo-note", { opacity: 0 }, { opacity: 0.85, duration: 0.4 }, S.cta + 0.2);
 ${ctx.captionScript || ""}`;
 
   const variables = [

@@ -1,0 +1,113 @@
+{
+  "category": "kinetic",
+  "demo": true,
+  "brand": {
+    "name": "Ledgerly",
+    "colors": [
+      "#0F172A",
+      "#F5F7FA",
+      "#4F46E5"
+    ],
+    "logo": "assets/demo/ledgerly-logo.png",
+    "logoRights": "fictional demo logo created for this repository"
+  },
+  "objective": "Show how the product simplifies invoicing and follow-ups",
+  "audience": "Small business owners",
+  "cta": {
+    "text": "Learn more",
+    "url": "ledgerly.example"
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "hero",
+      "path": "assets/demo/ledgerly-dashboard.png",
+      "rights": "DEMO: screenshot of a fictional app (assets/demo/src/ledgerly-app.html) with made-up data"
+    },
+    {
+      "type": "image",
+      "role": "invoice",
+      "path": "assets/demo/ledgerly-invoice.png",
+      "rights": "DEMO: screenshot of a fictional app with made-up data"
+    },
+    {
+      "type": "image",
+      "role": "reminders",
+      "path": "assets/demo/ledgerly-reminders.png",
+      "rights": "DEMO: screenshot of a fictional app with made-up data"
+    }
+  ],
+  "affiliate": true,
+  "disclosure": {
+    "text": "Affiliate link: I may earn a commission at no extra cost to you.",
+    "tag": "Ad · affiliate link"
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  },
+  "projectId": "demo-kinetic-01",
+  "hook": "Stop chasing invoices.",
+  "verifiedClaims": [
+    "Build an invoice on one screen",
+    "Reminders on your schedule",
+    "See who has paid at a glance",
+    "Invoices, reminders and payments in one app"
+  ],
+  "content": {
+    "hookLines": [
+      "Stop",
+      "chasing",
+      "invoices."
+    ],
+    "hookAccent": [
+      "chasing"
+    ],
+    "beats": [
+      {
+        "word": "Invoices.",
+        "title": "Build an invoice on one screen",
+        "screen": "invoice",
+        "crop": [
+          0.18,
+          0.05,
+          0.48,
+          0.62
+        ]
+      },
+      {
+        "word": "Reminders.",
+        "title": "Reminders on your schedule",
+        "screen": "reminders",
+        "crop": [
+          0.18,
+          0.05,
+          0.48,
+          0.5
+        ]
+      },
+      {
+        "word": "Payments.",
+        "title": "See who has paid at a glance",
+        "screen": "hero"
+      }
+    ],
+    "together": {
+      "line": "Invoices, reminders and payments in one app"
+    },
+    "benefitLine": "Get paid without the chasing."
+  },
+  "durationSeconds": 15,
+  "aspectRatio": "9:16",
+  "voice": {
+    "mode": "none",
+    "language": "en"
+  },
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "confident",
+    "seed": 5
+  }
+}

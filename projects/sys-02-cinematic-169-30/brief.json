@@ -1,0 +1,164 @@
+{
+  "projectId": "sys-02-cinematic-169-30",
+  "category": "cinematic",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#0E0F12",
+      "#F5F1E8",
+      "#C9A45C",
+      "#E8D3A0"
+    ]
+  },
+  "objective": "Drive qualified sign-ups to Systeme.io through an affiliate link",
+  "audience": "Business owners, entrepreneurs, marketing leads and operations decision-makers",
+  "hook": "Growth requires more than ambition. It requires infrastructure.",
+  "verifiedClaims": [
+    "Build sales funnels with order forms",
+    "Design emails in a visual editor",
+    "Automation rules that tag new leads",
+    "Visual automation workflows",
+    "Online courses with modules and lectures",
+    "Sales and new leads on one dashboard",
+    "Funnels, email, automation, courses and sales in one platform",
+    "Free plan available"
+  ],
+  "claimSources": {
+    "Build sales funnels with order forms": "assets/user/systeme/funnel.png — Funnels list › Sell: steps 'Order Form' and 'Thank You Page', order-form templates",
+    "Design emails in a visual editor": "assets/user/systeme/email.png — email editor with Content/Layout blocks, desktop/mobile preview, Save",
+    "Automation rules that tag new leads": "assets/user/systeme/rules-full.png — Automation Rules: trigger 'Funnel step form subscribed' → action 'Add a tag: New Lead', Active",
+    "Visual automation workflows": "assets/user/systeme/workflow-decision.png (from workflow.gif) — workflow canvas: trigger, action, delay, goal, decision yes/no",
+    "Online courses with modules and lectures": "assets/user/systeme/courses.png — Courses › 'Marketing strategies', modules and lectures, Students",
+    "Sales and new leads on one dashboard": "assets/user/systeme/dashboard.png — Dashboard: Sales total, New leads total, Live updates",
+    "Funnels, email, automation, courses and sales in one platform": "main navigation in the screenshots: Dashboard, CRM, Sites, Emails, SMS, Automations, Assets (courses), Sales",
+    "Free plan available": "advertiser statement (user-confirmed in the campaign brief); not checked against systeme.io from this build environment"
+  },
+  "content": {
+    "hookLines": [
+      "Growth requires more",
+      "than ambition."
+    ],
+    "hookAccent": [
+      "ambition."
+    ],
+    "hookSub": "It requires infrastructure",
+    "problem": {
+      "lines": [
+        "Disconnected platforms.",
+        "Fragmented customer data.",
+        "Rising operational overhead."
+      ]
+    },
+    "revealLine": "Funnels, email, automation, courses and sales in one platform",
+    "features": [
+      {
+        "screen": "funnel",
+        "title": "Build sales funnels with order forms",
+        "text": "Structure every step from first visit to completed order."
+      },
+      {
+        "screen": "rules",
+        "title": "Automation rules that tag new leads",
+        "text": "New subscribers are tagged and segmented on arrival."
+      },
+      {
+        "screen": "email",
+        "title": "Design emails in a visual editor",
+        "text": "Nurture every segment with on-brand campaigns."
+      }
+    ],
+    "benefitLine": "Build the infrastructure for scale.",
+    "benefitAccent": [
+      "scale."
+    ]
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 30,
+  "aspectRatio": "16:9",
+  "captionStyle": {
+    "highlight": "#E8C77A"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "bm_george",
+    "speed": 0.95,
+    "captions": true,
+    "script": [
+      {
+        "scene": "hook",
+        "caption": "Growth requires more than ambition. It requires infrastructure.",
+        "text": "Growth requires more than ambition. It requires infrastructure."
+      },
+      {
+        "scene": "problem",
+        "caption": "Disconnected platforms add overhead to every decision.",
+        "text": "Disconnected platforms add overhead to every decision."
+      },
+      {
+        "scene": "reveal",
+        "caption": "Systeme.io unifies your marketing infrastructure.",
+        "text": "System dot I O unifies your marketing infrastructure."
+      },
+      {
+        "scene": "f0",
+        "caption": "Funnels structure acquisition.",
+        "text": "Funnels structure acquisition."
+      },
+      {
+        "scene": "f1",
+        "caption": "Automation segments every new lead.",
+        "text": "Automation segments every new lead."
+      },
+      {
+        "scene": "f2",
+        "caption": "Email nurtures each relationship.",
+        "text": "Email nurtures each relationship."
+      },
+      {
+        "scene": "cta",
+        "caption": "Build for scale. Start free today.",
+        "text": "Build for scale. Start free today."
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "funnel",
+      "path": "assets/user/systeme/funnel.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "rules",
+      "path": "assets/user/systeme/rules-full.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    },
+    {
+      "type": "image",
+      "role": "email",
+      "path": "assets/user/systeme/email.png",
+      "rights": "Genuine Systeme.io product screenshot supplied by the advertiser (affiliate). Cropped only; check affiliate brand-use terms before publishing."
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "calm",
+    "seed": 102
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}
