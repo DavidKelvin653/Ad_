@@ -109,7 +109,7 @@ ${CAPTION_CSS}
     const img = scr
       ? `<div class="b-card-pos"><div class="b-card" id="bc-${i}"><div class="crop" style="aspect-ratio:${crop ? ((crop[2] * sz.w) / (crop[3] * sz.h)).toFixed(4) : (sz.w / sz.h).toFixed(4)}"><img id="bi-${i}" src="${esc(scr)}" alt="${esc(b.title)} screen" style="${crop ? `position:absolute;width:${(100 / crop[2]).toFixed(3)}%;left:${(-100 * crop[0] / crop[2]).toFixed(3)}%;top:${(-100 * crop[1] / crop[3]).toFixed(3)}%;` : ""}"/></div></div></div>`
       : "";
-    return `<section id="b${i}" class="clip scene${fg === dark ? " on-light" : ""}" ${sc(`b${i}`)} data-track-index="1" style="z-index:2"><div class="inner beat-in" id="bt-${i}" style="background:${bg};color:${fg}">
+    return `<section id="b${i}" class="clip scene${fg === dark ? " on-light" : ""}" ${sc(`b${i}`)} data-track-index="1" style="z-index:2"><div class="inner beat-in" id="bt-${i}" data-layout-allow-occlusion style="background:${bg};color:${fg}">
         <div class="stripe-pos"><div class="stripe" id="sp-${i}"></div></div>
         <div class="b-idx">${String(i + 1).padStart(2, "0")} / ${String(beats.length).padStart(2, "0")}</div>
         <div class="b-word" id="bw-${i}" style="font-size:${fit(b.word || b.title)}cqmin">${chars(b.word || b.title)}</div>

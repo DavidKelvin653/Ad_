@@ -107,13 +107,54 @@ Audio was evaluated by measurement only (loudness, peaks, ducking, silence detec
 
 See `DEPENDENCIES.md` for the full list with versions.
 
+## Systeme.io affiliate campaign (20 ads)
+
+Built with `npm run campaign -- --campaign campaigns/systeme-io.mjs --quality final` on the same 4-CPU, no-GPU container.
+**20/20 passed QC** (ffprobe streams, duration, resolution, constant fps, faststart, no black or frozen stretches, loudness −20..−12 LUFS, true peak < −0.5 dBFS, `hyperframes check` with no errors). Total build time 44 min; 154 MB of video.
+
+| Ad | Style | Format | Length | Voice | Voice ends | Size | Build | QC |
+|---|---|---|---|---|---|---|---|---|
+| sys-01-kinetic-916-15 | kinetic | 9:16 | 15 s | am_michael | 12.69 s | 5.5 MB | 79.3 s | PASS |
+| sys-06-kinetic-45-30 | kinetic | 4:5 | 30 s | bf_emma | 28.84 s | 10.2 MB | 112 s | PASS |
+| sys-11-kinetic-11-15 | kinetic | 1:1 | 15 s | af_heart | 12.47 s | 3.9 MB | 62.8 s | PASS |
+| sys-16-kinetic-169-15 | kinetic | 16:9 | 15 s | bm_george | 13.65 s | 5.1 MB | 82.3 s | PASS |
+| sys-02-cinematic-169-30 | cinematic | 16:9 | 30 s | bm_george | 28.99 s | 16.6 MB | 322.2 s | PASS |
+| sys-07-cinematic-916-15 | cinematic | 9:16 | 15 s | am_michael | 12.69 s | 7.9 MB | 169 s | PASS |
+| sys-12-cinematic-45-30 | cinematic | 4:5 | 30 s | af_nova | 28.09 s | 12.1 MB | 244.8 s | PASS |
+| sys-17-cinematic-11-15 | cinematic | 1:1 | 15 s | bf_isabella | 12.86 s | 4.9 MB | 123.3 s | PASS |
+| sys-03-toolstack-916-30 | tool-stack | 9:16 | 30 s | af_heart | 27.52 s | 9.6 MB | 139.9 s | PASS |
+| sys-08-toolstack-11-15 | tool-stack | 1:1 | 15 s | am_adam | 12.5 s | 4.3 MB | 71.5 s | PASS |
+| sys-13-toolstack-169-15 | tool-stack | 16:9 | 15 s | bm_george | 12.78 s | 5.0 MB | 83.5 s | PASS |
+| sys-18-toolstack-45-30 | tool-stack | 4:5 | 30 s | af_sky | 28.6 s | 8.1 MB | 133.3 s | PASS |
+| sys-04-software-169-30 | software-business | 16:9 | 30 s | am_adam | 27.54 s | 13.2 MB | 165.2 s | PASS |
+| sys-09-software-916-15 | software-business | 9:16 | 15 s | af_nova | 13.56 s | 5.8 MB | 87.5 s | PASS |
+| sys-14-software-45-30 | software-business | 4:5 | 30 s | bf_emma | 27.64 s | 9.8 MB | 133.7 s | PASS |
+| sys-19-software-916-30 | software-business | 9:16 | 30 s | am_michael | 27.75 s | 12.5 MB | 156.3 s | PASS |
+| sys-05-motion-45-15 | motion-graphics | 4:5 | 15 s | bf_isabella | 12.86 s | 3.8 MB | 79.6 s | PASS |
+| sys-10-motion-169-30 | motion-graphics | 16:9 | 30 s | bm_george | 29.07 s | 6.2 MB | 141.8 s | PASS |
+| sys-15-motion-916-30 | motion-graphics | 9:16 | 30 s | af_heart | 27.45 s | 5.6 MB | 140.2 s | PASS |
+| sys-20-motion-916-15 | motion-graphics | 9:16 | 15 s | am_adam | 12.5 s | 3.8 MB | 84.4 s | PASS |
+
+What was checked by eye: contact sheets of sys-01, sys-02, sys-03, sys-04 (preview), sys-06, sys-07 (preview), sys-09 (preview), sys-15 and the end-card poster wall. Narration was measured (Kokoro segment durations, voice end time) but **not listened to**.
+
+Problems found and fixed during the run:
+- Narration ran past the video in 4 ads → scripts tightened; scene lengths now follow the measured voice, and creation stops if the voice would end within 0.8 s of the end.
+- Captions collided with content in 9:16 → content area raised when captions are on; the CTA line is no longer captioned (the end card shows it as text, with the disclosure below).
+- Kinetic hook word ("Disconnected") ran off the 9:16 frame → hook words auto-fit; letter masks gained room for descenders.
+- Captions over screenshots were hard to read → captions now sit on a dark rounded backdrop.
+- sys-06 narration said "digital products" (not supported by the screenshots) → changed to "structured online courses" and re-rendered.
+
+Remaining, accepted: `outside_safe_zone` warnings of a few pixels at TikTok's side margins in some 9:16 frames; in sys-15 the third benefit card passes behind the caption for about half a second while it slides in.
+
+Claims: every on-screen feature claim maps to one of the user-supplied Systeme.io screenshots (see `outputs/_campaigns/systeme-io/CAMPAIGN-final.md`, "Claim sources"). "Start free today" relies on the advertiser's statement that a free plan exists; systeme.io was not reachable from this environment to check it. No testimonials, prices, earnings or performance figures are used.
+
 ## Deferred / not done
 
 - **Custom UI**: not built, by design (videos first). The HyperFrames local preview (`npm run preview`) serves as the editor.
 - **Rembg** (background removal), **Three.js** 3D product turntables and **whisper.cpp** caption alignment: not integrated. Captions use the script text and measured TTS segment timing instead of ASR.
 - Avatars, voice cloning and generative video: out of scope per spec.
 - Windows: paths are written to be cross-platform (`fileURLToPath`, `Scripts/python.exe` venv lookup, argument-array spawns, no shell), but **no Windows run was performed** in this session.
-- No git commit or push was made. The container is ephemeral, so copy the project out (or ask for it to be committed) to keep it.
+- Committed and pushed to the private GitHub repository (`main`). Rendered videos, `assets/user/` and copied screenshots are git-ignored.
 
 ## Next steps
 
