@@ -134,7 +134,7 @@ export const briefs = [
       say("b1", "Segment every new lead on arrival."),
       say("b2", "Nurture relationships with on-brand email."),
       say("b3", "Orchestrate follow-up with visual workflows."),
-      say("b4", "And deliver courses and digital products."),
+      say("b4", "And deliver structured online courses."),
       say("all", "All in one platform."),
       say("cta", "Consolidate your stack. Start free today."),
     ],

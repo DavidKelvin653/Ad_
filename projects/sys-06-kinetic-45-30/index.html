@@ -29,9 +29,9 @@ html,body{width:1080px;height:1350px;overflow:hidden;background:#120F2E;}
 #root{--cap-hi:#BDB3FF;}
 /* 9:16 safe zone (TikTok / Reels / Shorts UI): keep centred content in roughly 15-62% of the
    height and clear of the right-hand action rail; captions sit just below it. */
-#root.ar-tall .scene > .inner{padding:0 17cqw 26cqh 10cqw;}
-#root.ar-tall.caps-on .scene > .inner{padding:12cqh 17cqw 42cqh 10cqw;}
-#root.ar-tall .demo-note{bottom:30cqh;left:8cqw;right:15cqw;}
+#root.ar-tall .scene > .inner{padding:0 18.5cqw 26cqh 12cqw;}
+#root.ar-tall.caps-on .scene > .inner{padding:12cqh 18.5cqw 42cqh 12cqw;}
+#root.ar-tall .demo-note{bottom:30cqh;left:12cqw;right:18.5cqw;}
 #ad-tag{position:absolute;top:2.4cqmin;right:2.4cqmin;z-index:70;font:600 1.9cqmin "ACS Inter";letter-spacing:.03em;color:#fff;background:rgba(10,12,18,.55);padding:.7cqmin 1.4cqmin;border-radius:1cqmin;}
 .ar-tall #ad-tag{top:4.5cqh;right:auto;left:5cqw;font-size:2.4cqmin;}
 
@@ -93,11 +93,12 @@ html,body{width:1080px;height:1350px;overflow:hidden;background:#120F2E;}
 #cta .demo-note{color:#fff;}
 
 .caption{position:absolute;left:6cqw;right:6cqw;bottom:var(--cap-bottom,11cqh);top:var(--cap-top,auto);z-index:50;display:flex;justify-content:center;pointer-events:none;}
-.ar-tall .caption{bottom:var(--cap-bottom,36cqh);left:10cqw;right:17cqw;}
+.ar-tall .caption{bottom:var(--cap-bottom,36cqh);left:12cqw;right:18.5cqw;}
 .cap-line{display:inline-block;text-align:center;font:900 5.2cqmin/1.12 "ACS Inter";letter-spacing:-.02em;color:#fff;text-transform:var(--cap-case,none);
-  -webkit-text-stroke:.55cqmin rgba(0,0,0,.92);paint-order:stroke fill;text-shadow:0 .5cqmin 1.6cqmin rgba(0,0,0,.45);}
+  -webkit-text-stroke:.3cqmin rgba(0,0,0,.85);paint-order:stroke fill;
+  background:rgba(7,9,15,.66);padding:.22em .5em .26em;border-radius:.38em;box-shadow:0 .6cqmin 2.4cqmin rgba(0,0,0,.28);}
 .ar-wide .cap-line{font-size:5.6cqmin;}
-.ar-tall .cap-line{font-size:7cqmin;}
+.ar-tall .cap-line{font-size:6.2cqmin;}
 .cw{display:inline-block;}
 
 .ar-wide .caption{left:auto;right:4cqw;width:46cqw;bottom:var(--cap-bottom,8cqh);}
@@ -106,7 +107,7 @@ html,body{width:1080px;height:1350px;overflow:hidden;background:#120F2E;}
   <body>
     <div id="root" class="ar-square ar-feed caps-on" data-composition-id="main" data-start="0" data-duration="30" data-fps="30" data-width="1080" data-height="1350">
 
-      <section id="hook" class="clip scene" data-start="0" data-duration="4.3" data-track-index="1" style="z-index:2"><div class="inner" id="hook-in"><div class="hw" id="hw-0"><span>Five</span></div><div class="hw" id="hw-1"><span>platforms.</span></div><div class="hw hot" id="hw-2"><span>One</span></div><div class="hw" id="hw-3"><span>business.</span></div></div></section>
+      <section id="hook" class="clip scene" data-start="0" data-duration="4.3" data-track-index="1" style="z-index:2"><div class="inner" id="hook-in"><div class="hw" id="hw-0" style="font-size:15.00cqmin"><span>Five</span></div><div class="hw" id="hw-1" style="font-size:13.65cqmin"><span>platforms.</span></div><div class="hw hot" id="hw-2" style="font-size:15.00cqmin"><span>One</span></div><div class="hw" id="hw-3" style="font-size:15.00cqmin"><span>business.</span></div></div></section>
       <section id="b0" class="clip scene" data-start="4.3" data-duration="3.9667" data-track-index="1" style="z-index:2"><div class="inner beat-in" id="bt-0" style="background:#5B4BDB;color:#fff">
         <div class="stripe-pos"><div class="stripe" id="sp-0"></div></div>
         <div class="b-idx">01 / 05</div>
