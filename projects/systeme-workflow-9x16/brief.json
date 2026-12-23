@@ -1,0 +1,194 @@
+{
+  "projectId": "systeme-workflow-9x16",
+  "category": "screencast",
+  "affiliate": true,
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#0B111E",
+      "#F5F6FA",
+      "#2563EB",
+      "#719AF2"
+    ]
+  },
+  "objective": "Show Systeme.io in action",
+  "audience": "",
+  "hook": "Build the follow-up once.",
+  "verifiedClaims": [
+    "Start with a trigger",
+    "Add actions and delays",
+    "Branch with yes/no decisions"
+  ],
+  "content": {
+    "hookLines": [
+      "Build the follow-up",
+      "once."
+    ],
+    "hookAccent": [
+      "once."
+    ],
+    "kicker": "Systeme.io",
+    "domain": "systeme.io",
+    "background": "mesh",
+    "demo": {
+      "kind": "video",
+      "screen": "screen",
+      "w": 1972,
+      "h": 964,
+      "edl": [
+        {
+          "src0": 0,
+          "src1": 6.95,
+          "rate": 1,
+          "kind": "active",
+          "out0": 0,
+          "out1": 6.95
+        },
+        {
+          "src0": 6.95,
+          "src1": 7.45,
+          "rate": 2.468,
+          "kind": "idle",
+          "out0": 6.95,
+          "out1": 7.153
+        },
+        {
+          "src0": 7.45,
+          "src1": 9.15,
+          "rate": 1,
+          "kind": "active",
+          "out0": 7.153,
+          "out1": 8.853
+        },
+        {
+          "src0": 9.15,
+          "src1": 9.883,
+          "rate": 2.468,
+          "kind": "idle",
+          "out0": 8.853,
+          "out1": 9.15
+        },
+        {
+          "src0": 9.883,
+          "src1": 10.333,
+          "rate": 1,
+          "kind": "active",
+          "out0": 9.15,
+          "out1": 9.6
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "box": null,
+          "until": 0.1
+        },
+        {
+          "t": 0.75,
+          "box": [
+            0.3906,
+            0.1915,
+            0.1458,
+            0.7872
+          ],
+          "until": 2.3
+        },
+        {
+          "t": 2.75,
+          "box": [
+            0.3542,
+            0.1702,
+            0.1979,
+            0.7234
+          ],
+          "until": 3.7
+        },
+        {
+          "t": 4.25,
+          "box": [
+            0.2604,
+            0.1489,
+            0.3646,
+            0.7979
+          ],
+          "until": 6.6
+        },
+        {
+          "t": 7.353,
+          "box": [
+            0.7083,
+            0.5,
+            0.1563,
+            0.3298
+          ],
+          "until": 8.503
+        },
+        {
+          "t": 9.603,
+          "box": null
+        }
+      ]
+    },
+    "callouts": [
+      {
+        "at": 1,
+        "text": "Start with a trigger"
+      },
+      {
+        "at": 3.5,
+        "text": "Add actions and delays"
+      },
+      {
+        "at": 6,
+        "text": "Branch with yes/no decisions"
+      }
+    ],
+    "benefitLine": "Let the workflow do the follow-up.",
+    "benefitAccent": []
+  },
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "durationSeconds": 16,
+  "aspectRatio": "9:16",
+  "voice": {
+    "mode": "none",
+    "language": "en"
+  },
+  "assets": [
+    {
+      "type": "video",
+      "role": "screen",
+      "path": "assets/user/systeme/.derived/workflow.norm.mp4",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "type": "image",
+      "role": "poster",
+      "path": "assets/user/systeme/.derived/.derived/workflow.norm.poster.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "type": "image",
+      "role": "endFrame",
+      "path": "assets/user/systeme/.derived/.derived/workflow.norm.end.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "bright",
+    "seed": 11
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

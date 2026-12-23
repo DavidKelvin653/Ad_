@@ -12,7 +12,9 @@
     "preview": "node scripts/preview.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:smoke": "node scripts/smoke.mjs",
-    "campaign": "node scripts/campaign.mjs"
+    "campaign": "node scripts/campaign.mjs",
+    "screen": "node scripts/from-screen.mjs",
+    "assets:screen": "node scripts/record-demo-screen.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {

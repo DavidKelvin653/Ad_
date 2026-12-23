@@ -1,0 +1,29 @@
+{
+  "projectId": "ledgerly-shots-1x1",
+  "demo": false,
+  "assets": [
+    {
+      "role": "shot1",
+      "source": "assets/demo/ledgerly-dashboard.png",
+      "projectPath": "assets/media/shot1.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "role": "shot2",
+      "source": "assets/demo/ledgerly-invoice.png",
+      "projectPath": "assets/media/shot2.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "role": "shot3",
+      "source": "assets/demo/ledgerly-reminders.png",
+      "projectPath": "assets/media/shot3.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

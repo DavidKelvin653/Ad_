@@ -18,6 +18,7 @@ const TEMPLATES = {
   kinetic: () => import("../templates/kinetic/build.mjs"),
   cinematic: () => import("../templates/cinematic/build.mjs"),
   story: () => import("../templates/story/build.mjs"),
+  screencast: () => import("../templates/screencast/build.mjs"),
 };
 
 export async function createAd({ briefPath, aspect, id, force = false, duration, quiet = false }) {

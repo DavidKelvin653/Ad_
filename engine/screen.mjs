@@ -1,0 +1,166 @@
+// Screen media → ready-to-render briefs. The core of "drop in a screen recording or screenshots,
+// get finished motion graphics": converts the media (GIF/WebM/MOV → constant-fps MP4), analyses it,
+// plans the edit (idle time fast-forwarded to fit the slot), directs the smart-zoom camera, extracts
+// poster/end frames, derives a brand palette from the pixels, and writes one brief per aspect ratio.
+import fs from "node:fs";
+import path from "node:path";
+import { ROOT, MEDIA_TYPES } from "../scripts/lib/brief.mjs";
+import { ffmpeg, probe } from "../adapters/media/ffmpeg.mjs";
+import { analyzeVideo, analyzeImage, planEdit, directCamera, brandPalette, srcToOut } from "../adapters/media/analyze.mjs";
+import { demoRoom } from "../templates/screencast/build.mjs";
+
+const VIDEO_IN = [".mp4", ".webm", ".mov", ".mkv", ".gif", ".m4v"];
+const IMAGE_IN = [".png", ".jpg", ".jpeg", ".webp"];
+const rel = (abs) => path.relative(ROOT, abs).split(path.sep).join("/");
+
+/** Media inside assets/ only (same rule as briefs); a folder expands to its videos/images in name order. */
+export function collectScreenMedia(input) {
+  if (Array.isArray(input) || String(input).includes(",")) {
+    const parts = (Array.isArray(input) ? input : String(input).split(",")).map((x) => collectScreenMedia(x.trim()));
+    return { videos: parts.flatMap((p) => p.videos), images: parts.flatMap((p) => p.images) };
+  }
+  const abs = path.resolve(ROOT, input);
+  if (!abs.startsWith(path.join(ROOT, "assets") + path.sep)) throw new Error(`screen media must live under assets/ (got ${input}); copy your files into assets/user/ first`);
+  if (!fs.existsSync(abs)) throw new Error(`not found: ${input}`);
+  const files = fs.statSync(abs).isDirectory()
+    ? fs.readdirSync(abs).filter((f) => !f.startsWith(".")).sort().map((f) => path.join(abs, f))
+    : [abs];
+  const videos = files.filter((f) => VIDEO_IN.includes(path.extname(f).toLowerCase()));
+  const images = files.filter((f) => IMAGE_IN.includes(path.extname(f).toLowerCase()));
+  if (!videos.length && !images.length) throw new Error(`no screen recordings (${VIDEO_IN.join(" ")}) or screenshots (${IMAGE_IN.join(" ")}) in ${input}`);
+  return { videos, images };
+}
+
+function derivedDir(file) {
+  const d = path.join(path.dirname(file), ".derived");
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+}
+
+/** Constant-30-fps H.264 MP4 (what HyperFrames seeks frame-accurately). Cached next to the source. */
+export function normaliseVideo(file) {
+  const out = path.join(derivedDir(file), path.basename(file, path.extname(file)) + ".norm.mp4");
+  if (fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(file).mtimeMs) return out;
+  const st = probe(file).streams.find((s) => s.width);
+  // even dimensions, capped at 2560 wide; GIF palettes expanded properly
+  const scale = st.width > 2560 ? "scale=2560:-2" : "scale=trunc(iw/2)*2:trunc(ih/2)*2";
+  ffmpeg(["-i", file, "-vf", `fps=30,${scale},format=yuv420p`, "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-movflags", "+faststart", "-an", out]);
+  return out;
+}
+
+function frameAt(video, t, name) {
+  const out = path.join(derivedDir(video), `${path.basename(video, ".mp4")}.${name}.png`);
+  ffmpeg(["-ss", Math.max(0, t).toFixed(3), "-i", video, "-frames:v", "1", out]);
+  return out;
+}
+
+/**
+ * Build briefs from screen media.
+ * @param {object} o
+ * @param {string} o.input            file or folder under assets/
+ * @param {string} o.name             product / brand name
+ * @param {string} o.id               project id prefix
+ * @param {string[]} [o.aspects]      e.g. ["16:9","9:16","1:1","4:5"]
+ * @param {number} [o.duration]       seconds per ad (default 20)
+ * @param {string[]} [o.headline]     hook lines
+ * @param {{at:number,text:string}[]} [o.callouts]  step labels (each becomes a verified claim the user asserts)
+ * @returns {{briefs: object[], analysis: object}}
+ */
+export function screenBriefs(o) {
+  const media = collectScreenMedia(o.input);
+  const aspects = o.aspects?.length ? o.aspects : ["16:9", "9:16"];
+  const duration = o.duration || 20;
+  const id = o.id || o.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "screen";
+  const rights = o.rights || "Screen recording/screenshots supplied by the user";
+  const assets = [];
+  let demo, palettes = [], analysis = {};
+
+  if (media.videos.length) {
+    const src = media.videos[0];
+    const norm = normaliseVideo(src);
+    const a = analyzeVideo(norm);
+    const edl = planEdit(a, { target: demoRoom(duration) });
+    const camera = directCamera(a, edl);
+    const poster = frameAt(norm, edl[0]?.src0 ?? 0, "poster");
+    const last = edl.at(-1);
+    const endFrame = frameAt(norm, (last?.src1 ?? a.duration) - 0.05, "end");
+    palettes.push(analyzeImage(poster).palette, analyzeImage(endFrame).palette);
+    assets.push({ type: "video", role: "screen", path: rel(norm), rights }, { type: "image", role: "poster", path: rel(poster), rights }, { type: "image", role: "endFrame", path: rel(endFrame), rights });
+    demo = { kind: "video", screen: "screen", w: a.w, h: a.h, edl, camera };
+    analysis = { source: rel(src), duration: a.duration, idle: a.idle, cuts: a.cuts, editedDuration: last?.out1, segments: edl.length, cameraMoves: camera.length - 1 };
+  } else {
+    const slides = media.images.slice(0, 6).map((f, i) => {
+      const an = analyzeImage(f);
+      palettes.push(an.palette);
+      const role = `shot${i + 1}`;
+      assets.push({ type: "image", role, path: rel(f), rights });
+      // push toward the biggest busy regions, but never tighter than ~30% of the frame
+      const focus = an.busy.slice(0, 2).map(([x, y, w, h]) => {
+        const W = Math.max(w, 0.3), H = Math.max(h, 0.3);
+        return [Math.max(0, Math.min(1 - W, x + w / 2 - W / 2)), Math.max(0, Math.min(1 - H, y + h / 2 - H / 2)), W, H].map((v) => +v.toFixed(4));
+      });
+      return { screen: role, dur: 1, focus };
+    });
+    demo = { kind: "images", slides };
+    analysis = { source: o.input, screenshots: slides.length };
+  }
+
+  const colors = o.colors || brandPalette(palettes);
+  // callouts are given in the ORIGINAL recording's time (what the user sees when scrubbing their file),
+  // or as a screenshot number for slides; both are mapped onto the edited demo here
+  const callouts = (o.callouts || []).map((k) => {
+    let at = Number(k.at);
+    if (demo.kind === "video") {
+      const segs = demo.edl;
+      at = srcToOut(segs, at) ?? (segs.find((g) => g.src0 >= at)?.out0 ?? segs.at(-1).out1 - 1);
+    } else {
+      const n = demo.slides.length, room = demoRoom(duration);
+      at = (Math.max(1, Math.min(n, Math.round(at))) - 1) * (room / n) + 0.4;
+    }
+    return { at: +at.toFixed(3), text: String(k.text) };
+  }).sort((p, q) => p.at - q.at);
+  const briefs = aspects.map((asp) => ({
+    projectId: `${id}-${asp.replace(":", "x")}`.slice(0, 63),
+    category: "screencast",
+    affiliate: !!o.disclosure,
+    ...(o.disclosure ? { disclosure: o.disclosure } : {}),
+    brand: { name: o.name, colors, ...(o.logo ? { logo: o.logo, logoRights: o.logoRights || rights } : {}) },
+    objective: o.objective || `Show ${o.name} in action`,
+    audience: o.audience || "",
+    hook: (o.headline || [`See ${o.name} in action`]).join(" "),
+    verifiedClaims: [...new Set([...(o.claims || []), ...callouts.map((k) => k.text)])],
+    content: {
+      hookLines: o.headline || [`See ${o.name}`, "in action."], hookAccent: o.hookAccent || [],
+      kicker: o.kicker || o.name, domain: o.domain || o.url || "",
+      frame: o.frame, background: o.background || "mesh",
+      demo, callouts,
+      benefitLine: o.benefitLine || o.headline?.join(" ") || `Try ${o.name}`, benefitAccent: o.benefitAccent || [],
+    },
+    cta: { text: o.cta || "Try it free", url: o.url || null },
+    durationSeconds: duration,
+    aspectRatio: asp,
+    captionStyle: o.captionHighlight ? { highlight: o.captionHighlight } : undefined,
+    voice: o.voice || { mode: "none" },
+    assets,
+    audio: { music: o.music === false ? "none" : "generate", mood: o.mood || "bright", seed: o.seed ?? 11 },
+    render: { quality: "final", fps: 30, allowPaidServices: false },
+  }));
+  return { briefs, analysis, colors };
+}
+
+/** SubRip captions from a project's measured narration (for platform caption uploads / accessibility). */
+export function writeSrt(projectDir, outFile) {
+  const tl = JSON.parse(fs.readFileSync(path.join(projectDir, "timeline.json"), "utf8"));
+  const lines = (tl.narration || []).filter((n) => n.caption || n.text);
+  if (!lines.length) return null;
+  const ts = (s) => {
+    const ms = Math.round(s * 1000), h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), sec = Math.floor((ms % 60000) / 1000);
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")},${String(ms % 1000).padStart(3, "0")}`;
+  };
+  const srt = lines.map((n, i) => `${i + 1}\n${ts(n.start)} --> ${ts(n.start + n.dur)}\n${n.caption || n.text}\n`).join("\n");
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
+  fs.writeFileSync(outFile, srt);
+  return outFile;
+}
+
+export const SCREEN_INPUT_TYPES = { video: VIDEO_IN, image: IMAGE_IN, brief: MEDIA_TYPES };

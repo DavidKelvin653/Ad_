@@ -11,11 +11,13 @@ Local-first ad videos: structured brief (JSON) -> deterministic template -> Hype
 - HyperFrames rules that matter here: no CSS transform on elements GSAP transforms; never tween transforms on `.clip` elements (animate an inner child); use `fromTo` for chained camera moves; everything is a function of timeline time.
 
 ## Workflow for a new ad
-1. Write `briefs/<id>.json` (copy an example; category = motion-graphics | product-commercial | software-business | tool-stack | kinetic | cinematic | story).
+1. Write `briefs/<id>.json` (copy an example; category = motion-graphics | product-commercial | software-business | tool-stack | kinetic | cinematic | story | screencast).
 2. `npm run ad:all -- --brief briefs/<id>.json --quality preview` -> look at `outputs/<id>/qc-preview/contact-sheet.jpg`.
 3. Fix copy in the brief (or hand-edit `projects/<id>/index.html` / `npm run preview -- --project <id>`).
 4. `npm run ad:all -- --brief briefs/<id>.json --quality final --force` (note: `--force` regenerates index.html from the brief).
 5. Read `outputs/<id>/QC-final.md`; inspect `outputs/<id>/qc/contact-sheet.jpg` before calling it done.
+
+Screen media: `npm run screen -- --input assets/user/<rec.mp4|gif|screenshots> --name X` (engine/screen.mjs + adapters/media/analyze.mjs + templates/screencast).
 
 Campaigns: `campaigns/<name>.mjs` + `npm run campaign` (see README). Systeme.io screenshots live in `assets/user/systeme/` (git-ignored, also ignored when copied into `projects/sys-*/assets/media/` and `projects/auto-*/assets/media/`).
 

@@ -1,0 +1,26 @@
+{
+  "durationSeconds": 16,
+  "fps": 30,
+  "scenes": {
+    "intro": {
+      "start": 0,
+      "dur": 2.5667,
+      "end": 2.566666666666667,
+      "label": "Intro"
+    },
+    "demo": {
+      "start": 2.566666666666667,
+      "dur": 9.4333,
+      "end": 12,
+      "label": "Screen demo"
+    },
+    "cta": {
+      "start": 12,
+      "dur": 4,
+      "end": 16,
+      "label": "CTA"
+    }
+  },
+  "narration": [],
+  "expectAudio": true
+}

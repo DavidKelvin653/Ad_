@@ -72,6 +72,7 @@ npx hyperframes render --output ../../outputs/demo-motion-01/ad.mp4 --quality de
 | `tool-stack` | scattered tool tiles merge into one platform, browser-frame demo | hook, stack, merge, features, CTA |
 | `kinetic` | one word per beat, colour cuts, cropped screenshot cards | hook, beats, checklist, CTA |
 | `cinematic` | letterbox, light beam, grain, 3D screenshot panels, lower thirds | hook, problem, reveal, features, CTA |
+| `screencast` | a real screen recording (or screenshots), auto-edited with smart zoom, fast-forwarded idle time, device frame, callouts | intro, demo, CTA |
 | `story` | relatable problem as a mini comedy: notifications pile up, to-do sticky notes, a racing clock, a Manual→Automatic switch, numbered steps on a real screenshot (pans across wide screens in 9:16), notes stamped AUTOMATED | hook, chaos, flip, fixes, payoff, CTA |
 
 Aspect ratios: `16:9` (YouTube, LinkedIn), `9:16` (TikTok, Reels, Shorts), `1:1` and `4:5` (Facebook/Instagram feed).
@@ -82,6 +83,27 @@ In 9:16, text stays inside the platform safe zone (clear of the top bar, caption
 - `affiliate: true` requires `disclosure.text` (shown with the CTA) and `disclosure.tag` (a small "Ad · Affiliate" tag kept on screen the whole time).
 - `captionStyle.enabled` adds animated word-by-word captions from the narration (or from `caption` per script line, so the spoken and written forms can differ, e.g. "System dot I O" spoken, "Systeme.io" shown).
 - With `voice.mode: "kokoro"`, scene lengths follow the measured narration (each scene is at least as long as its line); creation stops if the voice would end after the video. Set `voice.timing: "fixed"` to keep the template's own scene lengths.
+
+## Screen recordings & screenshots → motion graphics
+
+```bash
+npm run screen -- --input assets/user/my-recording.mp4 --name "Acme" --url acme.com \
+  --headline "Invoices that|chase themselves." --accent themselves. \
+  --callouts "2.2:Find any client;6.6:Send in one click" \
+  --aspects 16:9,9:16,1:1,4:5 --duration 20 --quality preview
+```
+
+Input: one screen recording (`.mp4 .webm .mov .mkv .gif`) or screenshots (a folder, or comma-separated files) under `assets/`. What happens:
+
+1. **Normalise**: GIF/WebM/MOV become constant-30-fps H.264 (cached in a git-ignored `.derived/` folder next to the source).
+2. **Analyse** (`adapters/media/analyze.mjs`, FFmpeg + plain Node, no ML, no network): frame-difference activity map, the box where each change happens, idle stretches, scene cuts; for screenshots the content area, busiest regions and colour palette.
+3. **Auto-edit**: dead air at the start is trimmed, idle stretches are fast-forwarded (a "fast-forward" chip shows while they are), and rates are solved so the demo exactly fills its slot.
+4. **Smart zoom**: the camera frames where each action lands (the click, the typing), pulls back on page changes and long pauses, and is sized for the output shape (9:16 zooms further).
+5. **Brand palette** from the pixels (your product's accent colour drives the background, buttons and captions), unless you pass `--colors`.
+6. **Template `screencast`**: animated mesh background, browser/window/phone frame that rises in tilted, numbered callouts (times are seconds into *your* recording, or the screenshot number), captions, end card; one brief per aspect in `briefs/screen/`, then render, QC and a `captions.srt` sidecar when there is narration.
+
+Callout texts are on-screen claims: the command adds them to `verifiedClaims` because you typed them. Only describe what the recording shows.
+Demo input: `npm run assets:screen` records a real screen capture of the fictional Ledgerly demo app (`assets/demo/ledgerly-screen.mp4`).
 
 ## Campaigns (many ads from one spec)
 

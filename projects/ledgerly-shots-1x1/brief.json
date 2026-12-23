@@ -1,0 +1,150 @@
+{
+  "projectId": "ledgerly-shots-1x1",
+  "category": "screencast",
+  "affiliate": false,
+  "brand": {
+    "name": "Ledgerly",
+    "colors": [
+      "#0C0B1E",
+      "#F5F5FA",
+      "#4F46E5",
+      "#8D87EE"
+    ]
+  },
+  "objective": "Show Ledgerly in action",
+  "audience": "",
+  "hook": "Your invoicing, on autopilot.",
+  "verifiedClaims": [
+    "See what's outstanding",
+    "Send invoices in one click",
+    "Reminders on your schedule"
+  ],
+  "content": {
+    "hookLines": [
+      "Your invoicing,",
+      "on autopilot."
+    ],
+    "hookAccent": [
+      "autopilot."
+    ],
+    "kicker": "Ledgerly",
+    "domain": "ledgerly.app",
+    "background": "mesh",
+    "demo": {
+      "kind": "images",
+      "slides": [
+        {
+          "screen": "shot1",
+          "dur": 1,
+          "focus": [
+            [
+              0.05,
+              0,
+              0.3,
+              1
+            ],
+            [
+              0.7,
+              0,
+              0.3,
+              0.3
+            ]
+          ]
+        },
+        {
+          "screen": "shot2",
+          "dur": 1,
+          "focus": [
+            [
+              0,
+              0,
+              0.3,
+              1
+            ],
+            [
+              0.55,
+              0,
+              0.45,
+              0.5833
+            ]
+          ]
+        },
+        {
+          "screen": "shot3",
+          "dur": 1,
+          "focus": [
+            [
+              0.025,
+              0,
+              0.3,
+              1
+            ],
+            [
+              0.55,
+              0.0833,
+              0.3,
+              0.3333
+            ]
+          ]
+        }
+      ]
+    },
+    "callouts": [
+      {
+        "at": 0.4,
+        "text": "See what's outstanding"
+      },
+      {
+        "at": 3.6,
+        "text": "Send invoices in one click"
+      },
+      {
+        "at": 6.8,
+        "text": "Reminders on your schedule"
+      }
+    ],
+    "benefitLine": "Your invoicing, on autopilot.",
+    "benefitAccent": []
+  },
+  "cta": {
+    "text": "Try it free",
+    "url": "ledgerly.app"
+  },
+  "durationSeconds": 16,
+  "aspectRatio": "1:1",
+  "voice": {
+    "mode": "none",
+    "language": "en"
+  },
+  "assets": [
+    {
+      "type": "image",
+      "role": "shot1",
+      "path": "assets/demo/ledgerly-dashboard.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "type": "image",
+      "role": "shot2",
+      "path": "assets/demo/ledgerly-invoice.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "type": "image",
+      "role": "shot3",
+      "path": "assets/demo/ledgerly-reminders.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "bright",
+    "seed": 11
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

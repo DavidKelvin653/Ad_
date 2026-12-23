@@ -1,0 +1,29 @@
+{
+  "projectId": "systeme-workflow-9x16",
+  "demo": false,
+  "assets": [
+    {
+      "role": "screen",
+      "source": "assets/user/systeme/.derived/workflow.norm.mp4",
+      "projectPath": "assets/media/screen.mp4",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "role": "poster",
+      "source": "assets/user/systeme/.derived/.derived/workflow.norm.poster.png",
+      "projectPath": "assets/media/poster.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "role": "endFrame",
+      "source": "assets/user/systeme/.derived/.derived/workflow.norm.end.png",
+      "projectPath": "assets/media/endFrame.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { ASPECTS } from "../../templates/shared/base.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic", "story"];
+export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic", "story", "screencast"];
 export const MEDIA_TYPES = {
   image: [".png", ".jpg", ".jpeg", ".webp", ".svg"],
   audio: [".wav", ".mp3", ".m4a"],
@@ -132,6 +132,7 @@ export function validateBrief(b) {
   if (c.stack?.claim) claims.push(c.stack.claim);
   if (c.together?.line) claims.push(c.together.line);
   if (Array.isArray(c.fixes)) claims.push(...c.fixes.map((x) => x.title));
+  if (Array.isArray(c.callouts)) claims.push(...c.callouts.map((x) => x.text));
   for (const claim of claims) {
     if (claim && !verified.has(String(claim).trim().toLowerCase())) {
       p.push(`claim "${claim}" is not listed in verifiedClaims; add it there only once it is verified`);
@@ -177,6 +178,19 @@ export function validateBrief(b) {
     screensExist(c.features, "features");
   }
 
+  if (b.category === "screencast") {
+    const dm = c.demo || {};
+    need(dm.kind === "video" || dm.kind === "images", "content.demo.kind must be video or images (build it with npm run screen)");
+    if (dm.kind === "video") {
+      need(dm.screen && b._media[dm.screen], "content.demo.screen must name a video asset role");
+      need(Number.isFinite(dm.w) && Number.isFinite(dm.h), "content.demo.w and .h (source pixel size) are required");
+      need(Array.isArray(dm.edl) && dm.edl.length > 0 && dm.edl.every((g) => g.src1 > g.src0 && g.rate >= 0.25 && g.rate <= 10 && Number.isFinite(g.out0)), "content.demo.edl: segments {src0, src1, rate (0.25-10), out0, out1}");
+    }
+    if (dm.kind === "images") {
+      need(Array.isArray(dm.slides) && dm.slides.length >= 1 && dm.slides.every((sl) => sl.screen && b._media[sl.screen]), "content.demo.slides: 1+ items, each with a screen (image asset role)");
+    }
+    for (const [i, k] of (c.callouts || []).entries()) need(Number.isFinite(k.at) && k.at >= 0 && typeof k.text === "string" && k.text.trim(), `content.callouts[${i}]: {at (seconds into the demo), text}`);
+  }
   if (b.category === "story") {
     need(Array.isArray(c.chores) && c.chores.length >= 3 && c.chores.length <= 6, "content.chores: 3-6 short to-do items (the manual work being replaced)");
     need(Array.isArray(c.fixes) && c.fixes.length >= 1 && c.fixes.length <= 2 && c.fixes.every((f) => f.screen && Array.isArray(f.steps) && f.steps.length >= 1 && f.steps.length <= 4), "content.fixes: 1-2 items, each {title, screen, steps: 1-4 [{x, y, label}]} with x/y as 0-1 positions on the screenshot");

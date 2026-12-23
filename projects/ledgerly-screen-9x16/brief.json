@@ -1,0 +1,187 @@
+{
+  "projectId": "ledgerly-screen-9x16",
+  "category": "screencast",
+  "affiliate": false,
+  "brand": {
+    "name": "Ledgerly",
+    "colors": [
+      "#0D0B1E",
+      "#F5F5FA",
+      "#5042E5",
+      "#8D84EE"
+    ]
+  },
+  "objective": "Show Ledgerly in action",
+  "audience": "",
+  "hook": "Invoices that chase themselves.",
+  "verifiedClaims": [
+    "Find any client in seconds",
+    "Send the invoice in one click",
+    "Reminders go out on schedule"
+  ],
+  "content": {
+    "hookLines": [
+      "Invoices that",
+      "chase themselves."
+    ],
+    "hookAccent": [
+      "themselves."
+    ],
+    "kicker": "Ledgerly",
+    "domain": "ledgerly.app",
+    "background": "mesh",
+    "demo": {
+      "kind": "video",
+      "screen": "screen",
+      "w": 1600,
+      "h": 1000,
+      "edl": [
+        {
+          "src0": 1.4,
+          "src1": 2.65,
+          "rate": 1,
+          "kind": "active",
+          "out0": 0,
+          "out1": 1.25
+        },
+        {
+          "src0": 2.65,
+          "src1": 3.95,
+          "rate": 1.141,
+          "kind": "idle",
+          "out0": 1.25,
+          "out1": 2.389
+        },
+        {
+          "src0": 3.95,
+          "src1": 7.75,
+          "rate": 1,
+          "kind": "active",
+          "out0": 2.389,
+          "out1": 6.189
+        },
+        {
+          "src0": 7.75,
+          "src1": 9.55,
+          "rate": 1.141,
+          "kind": "idle",
+          "out0": 6.189,
+          "out1": 7.767
+        },
+        {
+          "src0": 9.55,
+          "src1": 12.35,
+          "rate": 1,
+          "kind": "active",
+          "out0": 7.767,
+          "out1": 10.567
+        },
+        {
+          "src0": 12.35,
+          "src1": 13.017,
+          "rate": 1.141,
+          "kind": "idle",
+          "out0": 10.567,
+          "out1": 11.151
+        },
+        {
+          "src0": 13.017,
+          "src1": 13.467,
+          "rate": 1,
+          "kind": "active",
+          "out0": 11.151,
+          "out1": 11.601
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "box": null,
+          "until": 0.9
+        },
+        {
+          "t": 2.589,
+          "box": null,
+          "until": 3.439
+        },
+        {
+          "t": 3.789,
+          "box": [
+            0.4375,
+            0.05,
+            0.474,
+            0.3917
+          ],
+          "until": 5.839
+        },
+        {
+          "t": 6.939,
+          "box": null,
+          "until": 8.717
+        },
+        {
+          "t": 8.567,
+          "box": null,
+          "until": 10.217
+        }
+      ]
+    },
+    "callouts": [
+      {
+        "at": 0.8,
+        "text": "Find any client in seconds"
+      },
+      {
+        "at": 5.039,
+        "text": "Send the invoice in one click"
+      },
+      {
+        "at": 8.817,
+        "text": "Reminders go out on schedule"
+      }
+    ],
+    "benefitLine": "Get paid without the chasing.",
+    "benefitAccent": []
+  },
+  "cta": {
+    "text": "Try it free",
+    "url": "ledgerly.app"
+  },
+  "durationSeconds": 18,
+  "aspectRatio": "9:16",
+  "voice": {
+    "mode": "none",
+    "language": "en"
+  },
+  "assets": [
+    {
+      "type": "video",
+      "role": "screen",
+      "path": "assets/demo/.derived/ledgerly-screen.norm.mp4",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "type": "image",
+      "role": "poster",
+      "path": "assets/demo/.derived/.derived/ledgerly-screen.norm.poster.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "type": "image",
+      "role": "endFrame",
+      "path": "assets/demo/.derived/.derived/ledgerly-screen.norm.end.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "bright",
+    "seed": 11
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}
