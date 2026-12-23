@@ -15,6 +15,10 @@
 | Publish without busywork | Upload pack: video, thumbnail, SRT captions, post copy, manifest |
 | Learn from results | Import a CSV from any ad platform → winners, by format, by hook angle, "make variations" |
 | Protect privacy | Blur regions (emails, customer names) that follow the zoom |
+| Record without other tools | In-app screen recorder (window, tab or screen) straight into the wizard |
+| Narrate | Local voice-over reading the hook, each step label at its moment, and the CTA (+ SRT captions) |
+| Feel professional | Click ripples at detected action points, smart zoom, fast-forward chip |
+| Website hero | Silent hero loop of the demo in every upload pack |
 | Stay honest | Every on-screen claim is one the user typed; no invented stats, testimonials or results |
 
 ## Retention design
@@ -29,7 +33,9 @@ Churn in creative tools happens when the first video takes too long, when there'
 6. **Results close the loop.** CSV import works with any platform's export and matches rows to videos by the pack file names. Winners get a "make variations" button. This is the moment the tool proves its value in the customer's own numbers.
 7. **Next best actions.** The home screen ranks one to five concrete actions (finish setup, refresh a stale ad, hit the goal, iterate on a winner), so there is always an obvious next click.
 8. **Plan design that doesn't punish exploring.** Previews are unlimited. Limits apply to final renders, brand kits and variants, which are value metrics that grow with success. The free watermark is small and placed outside the safe zone.
-9. **White-label and API for agencies and platforms.** Embedding makes the product part of someone else's workflow, which is the strongest retention there is.
+9. **Refreshes that prepare themselves.** When a published video is due, the server makes the remix and renders previews overnight; the home screen says "fresh variants are ready to review". The customer comes back to finished work, not a chore.
+10. **Creative-fatigue alerts.** Each results import is kept; when an ad's CTR falls 25%+ between imports, it's flagged with a one-click refresh, using only the customer's own numbers.
+11. **White-label and API for agencies and platforms.** Embedding makes the product part of someone else's workflow, which is the strongest retention there is.
 
 **Metrics to watch:**
 - activation: first final render within 24 h
@@ -41,7 +47,8 @@ Churn in creative tools happens when the first video takes too long, when there'
 
 ## Next ideas (roadmap, in priority order)
 
-1. **Click & keystroke capture companion**: a tiny recorder (browser extension / desktop) that logs click positions and keystrokes alongside the video, giving exact click ripples, cursor smoothing and zoom targets instead of inferred ones.
+1. ~~Voice-over from the step labels~~ (done), ~~scheduled refresh packs~~ (done), ~~landing-page hero export~~ (done), ~~creative-fatigue alerts~~ (done), ~~click ripples~~ (done, inferred from the recording).
+2. **Click & keystroke capture companion**: a tiny recorder (browser extension / desktop) that logs click positions and keystrokes alongside the video, giving exact click ripples, cursor smoothing and zoom targets instead of inferred ones.
 2. **Auto chapters & callout suggestions**: OCR the frames at each action (local Tesseract) to propose step labels ("Clicked *Send invoice*") that the user approves.
 3. **Voice-over from the step labels**: local TTS narration timed to the callouts; translations for multilingual sets.
 4. **Scheduled refresh packs**: on the refresh date, pre-render the remix overnight so it's waiting in the morning.

@@ -83,6 +83,8 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
     const speech = narration.reduce((a, n) => a + n.dur, 0);
     log(`  narration: ${speech.toFixed(1)} s of speech in ${brief.durationSeconds} s, voice ends at ${(narration.at(-1).start + narration.at(-1).dur).toFixed(2)} s`);
   }
+  const voiceEnd = narration.length ? Math.max(...narration.map((n) => n.start + n.dur)) : 0;
+  if (voiceEnd > brief.durationSeconds - 0.2) throw new Error(`narration ends at ${voiceEnd.toFixed(2)} s but the ad is ${brief.durationSeconds} s: shorten the script, slow fewer lines into one scene, or raise durationSeconds`);
   if (narration.length) rights.push({ role: "narration", projectPath: "assets/audio/", rights: brief.voice.mode === "kokoro" ? "generated locally with Kokoro-82M (Apache-2.0 weights)" : "supplied by user" });
   let musicFile = null;
   if (brief.audio.music === "generate") {

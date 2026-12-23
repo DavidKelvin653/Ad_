@@ -77,3 +77,27 @@ test("screenBriefs builds a valid brief per aspect from screenshots, callouts be
     assert.ok(b.verifiedClaims.includes("Send invoices in one click"));
   }
 });
+
+test("click points: the last change of a small local action becomes a ripple point near the pointer tip", () => {
+  const samples = [];
+  for (let i = 1; i <= 30; i++) {
+    const t = i / 10;
+    samples.push(t < 1.5 ? { t, activity: 0.0004, box: [0.2 + t * 0.4, 0.5 - t * 0.3, 0.03, 0.05] } : { t, activity: 0, box: null });
+  }
+  const a = { w: 1600, h: 1000, duration: 3, fps: 10, cuts: [], idle: [], samples };
+  const keys = directCamera(a, planEdit(a, { trimStart: false }));
+  const pts = keys.flatMap((k) => [k.point, ...(k.points || [])].filter(Boolean));
+  assert.ok(pts.length >= 1);
+  const [x, y] = pts.at(-1);
+  assert.ok(Math.abs(x - (0.2 + 1.4 * 0.4 + 0.03 * 0.35)) < 0.02 && Math.abs(y - (0.5 - 1.4 * 0.3 + 0.05 * 0.3)) < 0.02, `point ${x},${y}`);
+});
+
+test("narrate builds a fixed-timing voice script from the hook, the step labels and the CTA", () => {
+  const { briefs } = screenBriefs({ input: "assets/demo/ledgerly-dashboard.png", name: "Ledgerly", id: "t-vo", url: "ledgerly.app", aspects: ["16:9"], headline: ["Invoices that", "chase themselves."], callouts: [{ at: 1, text: "See what is outstanding" }], narrate: { voiceId: "am_michael" } });
+  const v = briefs[0].voice;
+  assert.equal(v.mode, "kokoro");
+  assert.equal(v.timing, "fixed");
+  assert.deepEqual(v.script.map((l) => l.scene), ["intro", "demo", "cta"]);
+  assert.match(v.script.at(-1).text, /ledgerly dot app/);
+  assert.match(v.script.at(-1).caption, /ledgerly\.app/);
+});

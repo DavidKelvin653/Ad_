@@ -50,7 +50,7 @@ function serveFile(res, abs, rootDir, req) {
   res.writeHead(200, { "content-type": type, "content-length": size, "accept-ranges": "bytes", ...(req.url.includes("download=1") ? { "content-disposition": `attachment; filename="${path.basename(real)}"` } : {}) });
   fs.createReadStream(real).pipe(res);
 }
-const state = () => ({ brandKits: store.read("brandKits"), projects: store.read("projects"), events: store.read("events"), performance: store.read("performance"), settings: store.read("settings") });
+const state = () => ({ brandKits: store.read("brandKits"), projects: store.read("projects"), events: store.read("events"), performance: store.read("performance"), performanceHistory: store.read("performanceHistory"), settings: store.read("settings") });
 
 // ───────────── project → briefs ─────────────
 function buildBriefs(project) {
@@ -63,6 +63,7 @@ function buildBriefs(project) {
     callouts: o.callouts, benefitLine: o.benefitLine || kit.tagline, cta: o.cta || kit.cta, aspects: o.aspects, durations: o.durations,
     frame: o.frame, background: o.background, redact: o.redact, kicker: kit.name,
     disclosure: kit.disclosure?.text ? kit.disclosure : undefined, mood: o.mood, claims: kit.claims || [],
+    narrate: o.narrate ? { voiceId: o.narrate } : undefined,
   });
   return { briefs, analysis, colors };
 }
@@ -101,6 +102,55 @@ async function pump() {
 store.update("jobs", (js) => js.map((j) => (j.status === "running" ? { ...j, status: "queued" } : j)));
 setImmediate(pump);
 
+// remix: a new project from an existing one (fresh hooks, other formats/lengths, other look)
+function createRemix(src, b = {}, extra = {}) {
+  const o = structuredClone(src.options);
+  for (const k of ["hooks", "aspects", "durations", "background", "frame", "narrate"]) if (b[k] !== undefined) o[k] = b[k];
+  const name = b.name || `${src.name} (remix)`;
+  const slug = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28);
+  const project = { ...structuredClone(src), id: store.newId("prj"), name, slug: `${slug}-${Date.now().toString(36).slice(-4)}`, parentId: src.id, options: o, renders: {}, publishedAt: null, seenAt: null, refreshDraftId: null, autoRefreshOf: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), ...extra };
+  const { briefs } = buildBriefs(project);
+  project.briefIds = briefs.map((x) => x.projectId);
+  project.briefMeta = Object.fromEntries(briefs.map((x) => [x.projectId, { aspect: x.aspectRatio, duration: x.durationSeconds, hook: x.hook, angle: o.hooks[(x.variant?.hook || 1) - 1]?.angle || null }]));
+  store.update("projects", (ps) => [...ps, project]);
+  store.track("remix", { projectId: project.id, from: src.id, auto: !!extra.autoRefreshOf });
+  return project;
+}
+function queueRender(project, quality = "preview") {
+  const { briefs } = buildBriefs(project);
+  const plan = applyPlan(briefs, { license: store.read("license"), usage: store.read("usage"), quality });
+  if (!plan.ok) throw Object.assign(new Error(plan.reason), { status: 402 });
+  const job = { id: store.newId("job"), projectId: project.id, quality, status: "queued", briefs: plan.briefs, createdAt: new Date().toISOString() };
+  store.update("jobs", (js) => [...js.slice(-200), job]);
+  setImmediate(pump);
+  return { job, remaining: plan.remaining };
+}
+/**
+ * Auto-refresh: when a published video reaches the refresh cadence, prepare fresh variants (new hooks from
+ * the formula library when the project kept its hook inputs, otherwise a 15 s cut / another look) and
+ * render their previews, so they are waiting the next time the customer opens the studio.
+ */
+export function autoRefresh(now = new Date()) {
+  const settings = store.read("settings");
+  if (settings.autoRefresh === false) return [];
+  const made = [];
+  const st = state();
+  for (const due of dashboard(st, now).refresh) {
+    const src = st.projects.find((p) => p.id === due.id);
+    if (!src || src.refreshDraftId || st.projects.some((p) => p.autoRefreshOf === src.id)) continue;
+    const used = new Set((src.options.hooks || []).map((h) => h.id).filter(Boolean));
+    const fresh = src.hookSlots ? suggestHooks(src.hookSlots, { limit: 10 }).filter((h) => !used.has(h.id)).slice(0, Math.min(2, entitlementsFor(store.read("license")).variantsPerRender)) : [];
+    const change = fresh.length ? { hooks: fresh } : (src.options.durations || []).includes(15) ? { background: src.options.background === "light" ? "mesh" : "light" } : { durations: [15] };
+    try {
+      const remix = createRemix(src, { ...change, name: `${src.name} — refresh ${now.toISOString().slice(0, 10)}` }, { autoRefreshOf: src.id });
+      store.update("projects", (ps) => ps.map((x) => (x.id === src.id ? { ...x, refreshDraftId: remix.id } : x)));
+      queueRender(remix, "preview");
+      made.push(remix.id);
+    } catch (e) { console.error(`auto-refresh ${src.id}: ${e.message}`); }
+  }
+  return made;
+}
+
 // ───────────── routes ─────────────
 const routes = [];
 const on = (method, pattern, fn) => routes.push({ method, re: new RegExp("^" + pattern.replace(/:(\w+)/g, "(?<$1>[^/]+)") + "$"), fn });
@@ -114,7 +164,7 @@ on("GET", "/api/config", (req, res) => {
 on("GET", "/api/dashboard", (req, res) => send(res, 200, dashboard(state())));
 on("PUT", "/api/settings", async (req, res) => {
   const b = await json(req);
-  const allowed = ["weeklyGoal", "refreshDays", "productName", "onboardingDismissed"];
+  const allowed = ["weeklyGoal", "refreshDays", "productName", "onboardingDismissed", "autoRefresh"];
   send(res, 200, store.update("settings", (s) => ({ ...s, ...Object.fromEntries(Object.entries(b).filter(([k]) => allowed.includes(k))) })));
 });
 
@@ -169,7 +219,7 @@ on("POST", "/api/projects", async (req, res) => {
   if (!b.name || !Array.isArray(b.inputs) || !b.inputs.length) return fail(res, 400, "name and inputs (uploaded file paths) are required");
   for (const i of b.inputs) if (!String(i).startsWith("assets/")) return fail(res, 400, "inputs must be uploaded files (assets/...)");
   const slug = String(b.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28) || "video";
-  const project = { id: store.newId("prj"), name: String(b.name).slice(0, 80), slug: `${slug}-${Date.now().toString(36).slice(-4)}`, brandKitId: b.brandKitId || null, inputs: b.inputs, parentId: b.parentId || null, options: { hooks: b.hooks || [], callouts: b.callouts || [], aspects: b.aspects || ["9:16", "16:9"], durations: b.durations || [20], cta: b.cta, benefitLine: b.benefitLine, frame: b.frame, background: b.background, redact: b.redact || [], mood: b.mood }, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), renders: {} };
+  const project = { id: store.newId("prj"), name: String(b.name).slice(0, 80), slug: `${slug}-${Date.now().toString(36).slice(-4)}`, brandKitId: b.brandKitId || null, inputs: b.inputs, parentId: b.parentId || null, options: { hooks: b.hooks || [], callouts: b.callouts || [], aspects: b.aspects || ["9:16", "16:9"], durations: b.durations || [20], cta: b.cta, benefitLine: b.benefitLine, frame: b.frame, background: b.background, redact: b.redact || [], mood: b.mood, narrate: typeof b.narrate === "string" && /^[a-z]{2}_[a-z]+$/.test(b.narrate) ? b.narrate : null }, hookSlots: b.hookSlots && typeof b.hookSlots === "object" ? Object.fromEntries(Object.entries(b.hookSlots).filter(([k, v]) => ["product", "pain", "outcome", "action", "audience"].includes(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 120)])) : null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), renders: {} };
   try {
     const { briefs, analysis, colors } = buildBriefs(project);
     project.briefIds = briefs.map((x) => x.projectId);
@@ -186,39 +236,19 @@ on("POST", "/api/projects/:id/render", async (req, res, q, p) => {
   const quality = b.quality === "final" ? "final" : "preview";
   const project = store.read("projects").find((x) => x.id === p.id);
   if (!project) return fail(res, 404, "no such project");
-  let { briefs } = buildBriefs(project);
-  if (Array.isArray(b.only) && b.only.length) briefs = briefs.filter((x) => b.only.includes(x.projectId));
-  const plan = applyPlan(briefs, { license: store.read("license"), usage: store.read("usage"), quality });
-  if (!plan.ok) return fail(res, 402, plan.reason, { upgrade: true });
-  for (const x of plan.briefs) validateBrief(structuredClone(x));
-  const job = { id: store.newId("job"), projectId: project.id, quality, status: "queued", briefs: plan.briefs, createdAt: new Date().toISOString() };
-  store.update("jobs", (js) => [...js.slice(-200), job]);
-  setImmediate(pump);
-  send(res, 202, { id: job.id, status: job.status, count: plan.briefs.length, remaining: plan.remaining });
+  try {
+    const { job, remaining } = queueRender(project, quality);
+    send(res, 202, { id: job.id, status: job.status, count: job.briefs.length, remaining });
+  } catch (e) { fail(res, e.status || 400, e.message, e.status === 402 ? { upgrade: true } : {}); }
 });
 // remix: a new project from an existing one (fresh hooks, other formats/lengths, other look)
 on("POST", "/api/projects/:id/remix", async (req, res, q, p) => {
   const b = await json(req);
   const src = store.read("projects").find((x) => x.id === p.id);
   if (!src) return fail(res, 404, "no such project");
-  const o = structuredClone(src.options);
-  if (b.hooks) o.hooks = b.hooks;
-  if (b.aspects) o.aspects = b.aspects;
-  if (b.durations) o.durations = b.durations;
-  if (b.background) o.background = b.background;
-  if (b.frame) o.frame = b.frame;
-  const req2 = { name: b.name || `${src.name} (remix)`, inputs: src.inputs, brandKitId: src.brandKitId, parentId: src.id, ...o };
-  const slug = String(req2.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28);
-  const project = { ...structuredClone(src), id: store.newId("prj"), name: req2.name, slug: `${slug}-${Date.now().toString(36).slice(-4)}`, parentId: src.id, options: o, renders: {}, publishedAt: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-  try {
-    const { briefs } = buildBriefs(project);
-    project.briefIds = briefs.map((x) => x.projectId);
-    project.briefMeta = Object.fromEntries(briefs.map((x) => [x.projectId, { aspect: x.aspectRatio, duration: x.durationSeconds, hook: x.hook, angle: o.hooks[(x.variant?.hook || 1) - 1]?.angle || null }]));
-  } catch (e) { return fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
-  store.update("projects", (ps) => [...ps, project]);
-  store.track("remix", { projectId: project.id, from: src.id });
-  send(res, 201, project);
+  try { send(res, 201, createRemix(src, b)); } catch (e) { fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
 });
+on("POST", "/api/projects/:id/seen", (req, res, q, p) => { store.update("projects", (ps) => ps.map((x) => (x.id === p.id && !x.seenAt ? { ...x, seenAt: new Date().toISOString() } : x))); send(res, 200, { ok: true }); });
 on("POST", "/api/projects/:id/publish", async (req, res, q, p) => {
   const b = await json(req);
   let found = null;
@@ -242,7 +272,9 @@ on("POST", "/api/performance", async (req, res) => {
   let rows;
   try { rows = parsePerformanceCsv(text); } catch (e) { return fail(res, 400, e.message); }
   if (!rows.length) return fail(res, 400, "no rows found");
-  store.write("performance", rows.map((r) => ({ ...r, importedAt: new Date().toISOString() })));
+  const importedAt = new Date().toISOString();
+  store.write("performance", rows.map((r) => ({ ...r, importedAt })));
+  store.update("performanceHistory", (h) => [...h, { importedAt, rows }].slice(-24));
   store.track("performance", { rows: rows.length });
   send(res, 200, insights({ performance: rows, projects: store.read("projects") }));
 });
@@ -289,6 +321,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  setTimeout(autoRefresh, 5000).unref();
+  setInterval(autoRefresh, 30 * 60 * 1000).unref();
   server.listen(PORT, HOST, () => console.log(`Studio ${VERSION} on http://${HOST}:${PORT}  (workspace ${ROOT})${TOKEN ? "  API token required" : ""}`));
 }
 export { server };

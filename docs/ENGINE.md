@@ -8,6 +8,12 @@ Three ways to use it, from lowest to highest level:
 | **REST server** | any language, a separate render box, or a team server | `npm run studio` (`server/index.mjs`) |
 | **Standalone app** | people use it directly (white-label it) | `http://127.0.0.1:4317` (`app/`) |
 
+Projects created through the API also accept `narrate` (a Kokoro voice id such as `af_heart`, `am_michael`, `bf_emma`, `bm_george`) and `hookSlots` (`{product, pain, outcome, action, audience}`, used to write fresh hooks for automatic refreshes).
+
+**Auto-refresh:** the server checks every 30 minutes (and 5 s after start). When a published project reaches the refresh cadence, it creates a linked remix (new hooks from the saved hook inputs, otherwise a 15 s cut or another look) and renders its previews, so they're waiting for review. Turn it off with `autoRefresh: false`.
+
+Upload packs also contain a silent **hero loop** (`*-hero-loop.mp4`, the demo section only) for landing pages.
+
 Everything runs locally: FFmpeg + headless Chrome (HyperFrames) on CPU, no paid or hosted generation services, no telemetry.
 
 ## Workspace
@@ -36,6 +42,8 @@ const { briefs, analysis, colors } = screenBriefs({
   callouts: [{ at: 6.6, text: "Send the invoice in one click" }], // seconds into the ORIGINAL recording
   aspects: ["9:16", "16:9"], durations: [15, 30],
   redact: [[290, 10, 340, 50]],                          // source pixels (or 0–1 fractions): blurred, follows the zoom
+  narrate: { voiceId: "am_michael" },                    // local voice-over: hook, each step label at its moment, CTA
+  // ripples: true (default) — click ripples where each action lands, detected from the recording
 });
 
 // 2. Render + QC (+ upload pack: named video, thumbnail, SRT, post copy, manifest)
@@ -63,7 +71,7 @@ With `ACS_API_TOKEN` set, every `/api` call needs `Authorization: Bearer <token>
 | `GET /api/health` | | `{ok, version, workspace}` |
 | `GET /api/config` | | product name, current plan + usage, all plans, templates, hook formulas, settings |
 | `GET /api/dashboard` | | onboarding, weekly goal + streak, refresh queue, insights, next best actions, recent projects |
-| `PUT /api/settings` | `{weeklyGoal, refreshDays, productName, onboardingDismissed}` | settings |
+| `PUT /api/settings` | `{weeklyGoal, refreshDays, productName, onboardingDismissed, autoRefresh}` | settings |
 | `POST /api/uploads?name=file.mp4` | raw file bytes | `{path, kind, w, h, duration, idleSeconds \| palette}` |
 | `GET/POST /api/brand-kits`, `PUT/DELETE /api/brand-kits/:id` | `{name, url, colors[4], cta, tagline, logo, disclosure{text,tag}, claims[]}` | kit(s) (402 when over plan) |
 | `POST /api/hooks/suggest` | `{product, pain, outcome, action, audience}` | `[{id, angle, lines, accent}]` |
@@ -71,9 +79,10 @@ With `ACS_API_TOKEN` set, every `/api` call needs `Authorization: Bearer <token>
 | `POST /api/projects/:id/render` | `{quality: "preview"\|"final", only?: [briefId]}` | `202 {id, count, remaining}` (402 over plan) |
 | `POST /api/projects/:id/remix` | `{hooks?, aspects?, durations?, background?, frame?, name?}` | new linked project |
 | `POST /api/projects/:id/publish` | `{date?}` | starts its refresh clock |
+| `POST /api/projects/:id/seen` | | marks an auto-prepared refresh as reviewed |
 | `POST /api/packs/:briefId?quality=final` | | upload pack files |
 | `GET /api/jobs`, `GET /api/jobs/:id` | | status, progress `{index,total,projectId,step}`, results |
-| `POST /api/performance` | CSV text (Meta/TikTok/Google exports work) | insights: winners, by format, by hook angle, totals |
+| `POST /api/performance` | CSV text (Meta/TikTok/Google exports work) | insights: winners, by format, by hook angle, totals; each import is kept (last 24) for fatigue detection |
 | `GET /api/performance` | | insights from the last import |
 | `POST /api/produce` | `{brief, quality}` | `202 {id}`: any template, your own brief |
 | `GET /files/outputs/…`, `/files/assets/user/uploads/…` | | videos (range requests), posters, packs |

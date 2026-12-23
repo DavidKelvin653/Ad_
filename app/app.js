@@ -67,6 +67,8 @@ async function home() {
 }
 function actionButton(a) {
   if (a.kind === "onboarding") return `<button class="btn sm" data-go="${{ brand: "#/kits", upload: "#/create", first: "#/create", pack: "#/library", variants: "#/create", results: "#/results" }[a.key] || "#/create"}">Do it</button>`;
+  if (a.kind === "ready") return `<button class="btn sm" data-go="#/project/${esc(a.projectId)}">Review</button>`;
+  if (a.kind === "fatigue") return a.projectId ? `<button class="btn sm" data-remix="${esc(a.projectId)}">Refresh</button>` : `<button class="btn sm" data-go="#/results">See results</button>`;
   if (a.kind === "refresh" || a.kind === "winner") return `<button class="btn sm" data-remix="${esc(a.projectId)}">Make variants</button>`;
   return `<button class="btn sm" data-go="#/create">New video</button>`;
 }
@@ -84,7 +86,8 @@ function projectGrid(list) {
 function wireProjectGrid() { view.querySelectorAll("[data-open]").forEach((c) => (c.onclick = () => (location.hash = `#/project/${c.dataset.open}`))); }
 
 // ───────────────── CREATE (wizard) ─────────────────
-const draft = { step: 1, uploads: [], kitId: null, hooks: [], callouts: [], aspects: ["9:16", "16:9"], durations: [20], background: "mesh", frame: "", cta: "", benefitLine: "", name: "" };
+const draft = { step: 1, uploads: [], kitId: null, hooks: [], callouts: [], aspects: ["9:16", "16:9"], durations: [20], background: "mesh", frame: "", cta: "", benefitLine: "", name: "", narrate: "", slots: {} };
+const VOICES = [["", "No voice"], ["af_heart", "Warm (US, female)"], ["am_michael", "Calm (US, male)"], ["bf_emma", "Clear (UK, female)"], ["bm_george", "Assured (UK, male)"]];
 async function create() {
   const kits = await api("/api/brand-kits");
   if (!draft.kitId && kits[0]) draft.kitId = kits[0].id;
@@ -92,6 +95,7 @@ async function create() {
   const s = draft.step;
   let inner = "";
   if (s === 1) inner = `
+      <div class="row" style="margin-bottom:14px"><button class="btn" id="rec-btn">● Record my screen</button><span class="muted small" id="rec-state">Records a window, tab or your whole screen right here (nothing leaves this machine).</span></div>
       <div class="drop" id="drop"><div style="font-size:34px">⬆</div><h3>Drop a screen recording or screenshots</h3><div class="muted small">MP4, WebM, MOV, MKV, GIF · PNG, JPG, WebP — kept on this machine</div><input type="file" id="file" multiple accept="video/*,image/png,image/jpeg,image/webp,.gif,.mkv" hidden></div>
       <div id="up-list" style="margin-top:14px">${draft.uploads.map((u) => `<div class="action"><span class="k">${u.kind === "video" ? "▶" : "▣"}</span><span style="flex:1"><b>${esc(u.name)}</b><div class="muted small">${u.w}×${u.h}${u.duration ? ` · ${u.duration}s · ${u.idleSeconds}s of dead air we'll cut or fast-forward` : ""}</div></span>${u.palette ? u.palette.map((c) => `<span class="sw" style="background:${esc(c)}"></span>`).join("") : ""}</div>`).join("")}</div>`;
   if (s === 2) inner = `
@@ -101,11 +105,11 @@ async function create() {
       <div class="grid g2"><div>
         <label>Video name</label><input id="vname" value="${esc(draft.name)}" placeholder="e.g. Invoice chasing demo">
         <h3 style="margin-top:18px">Hook ideas</h3><div class="muted small">Fill in what's true for your product; we suggest openings. Pick up to ${CONFIG.plan.variantsPerRender} to test against each other.</div>
-        <label>Product</label><input id="h-product" placeholder="Ledgerly">
-        <label>The painful task</label><input id="h-pain" placeholder="chasing invoices">
-        <label>The outcome</label><input id="h-outcome" placeholder="getting paid on time">
-        <label>What the demo shows</label><input id="h-action" placeholder="Send an invoice in one click">
-        <label>Who it's for</label><input id="h-audience" placeholder="a freelancer">
+        <label>Product</label><input id="h-product" value="${esc(draft.slots.product || "")}" placeholder="Ledgerly">
+        <label>The painful task</label><input id="h-pain" value="${esc(draft.slots.pain || "")}" placeholder="chasing invoices">
+        <label>The outcome</label><input id="h-outcome" value="${esc(draft.slots.outcome || "")}" placeholder="getting paid on time">
+        <label>What the demo shows</label><input id="h-action" value="${esc(draft.slots.action || "")}" placeholder="Send an invoice in one click">
+        <label>Who it's for</label><input id="h-audience" value="${esc(draft.slots.audience || "")}" placeholder="a freelancer">
         <button class="btn ghost" id="suggest" style="margin-top:12px">Suggest hooks</button>
         <div id="sugg" class="chips" style="margin-top:12px"></div>
       </div><div>
@@ -124,6 +128,7 @@ async function create() {
       <label>Formats</label><div class="chips">${CONFIG.aspects.map((a) => `<button class="chip ${draft.aspects.includes(a) ? "on" : ""}" data-asp="${a}">${a} <span class="muted small">${use[a]}</span></button>`).join("")}</div>
       <label>Length</label><div class="chips">${[15, 20, 30, 45].map((d) => `<button class="chip ${draft.durations.includes(d) ? "on" : ""}" data-dur="${d}">${d}s</button>`).join("")}</div>
       <label>Background</label><div class="chips">${["mesh", "dark", "light"].map((b) => `<button class="chip ${draft.background === b ? "on" : ""}" data-bg="${b}">${b}</button>`).join("")}</div>
+      <label>Voice-over <span class="muted small">(reads your hook, step labels and CTA; made on this machine)</span></label><div class="chips">${VOICES.map(([v, l]) => `<button class="chip ${draft.narrate === v ? "on" : ""}" data-voice="${v}">${l}</button>`).join("")}</div>
       <label>Frame</label><div class="chips">${[["", "auto"], ["browser", "browser"], ["window", "window"], ["phone", "phone"], ["none", "none"]].map(([v, l]) => `<button class="chip ${draft.frame === v ? "on" : ""}" data-frame="${v}">${l}</button>`).join("")}</div>
       <div class="notice info" style="margin-top:18px">This makes <b>${count} video${count === 1 ? "" : "s"}</b> (${draft.aspects.length} format${draft.aspects.length === 1 ? "" : "s"} × ${draft.durations.length} length${draft.durations.length === 1 ? "" : "s"} × ${Math.max(1, draft.hooks.length)} hook${draft.hooks.length > 1 ? "s" : ""}). Previews are free and unlimited; final renders count toward your plan.</div>`;
   }
@@ -168,6 +173,7 @@ function wireCreate(kits) {
   if (sg) {
     sg.onclick = async () => {
       const slots = Object.fromEntries(["product", "pain", "outcome", "action", "audience"].map((k) => [k, $(`#h-${k}`).value]));
+      draft.slots = slots;
       const list = await post("/api/hooks/suggest", slots);
       $("#sugg").innerHTML = list.length ? list.map((h, i) => `<button class="chip" data-sg="${i}" title="${esc(h.angle)}">${esc(h.lines.join(" "))}</button>`).join("") : `<span class="muted small">Fill in a couple of the fields above first.</span>`;
       $("#sugg").querySelectorAll("[data-sg]").forEach((b) => (b.onclick = () => {
@@ -186,7 +192,9 @@ function wireCreate(kits) {
     else draft[key] = v;
     create();
   }));
-  toggle("asp", "aspects", true); toggle("dur", "durations", true, Number); toggle("bg", "background", false); toggle("frame", "frame", false);
+  toggle("asp", "aspects", true); toggle("dur", "durations", true, Number); toggle("bg", "background", false); toggle("frame", "frame", false); toggle("voice", "narrate", false);
+  const rec = $("#rec-btn");
+  if (rec) rec.onclick = () => recordScreen(rec);
   $("#next").onclick = async () => {
     const s = draft.step;
     if (s === 1 && !draft.uploads.length) return toast("Upload a recording or screenshots first");
@@ -196,9 +204,9 @@ function wireCreate(kits) {
       if (!draft.aspects.length || !draft.durations.length) return toast("Pick at least one format and one length");
       $("#next").disabled = true; $("#next").textContent = "Creating…";
       try {
-        const p = await post("/api/projects", { name: draft.name, inputs: draft.uploads.map((u) => u.path), brandKitId: draft.kitId, hooks: draft.hooks, callouts: draft.callouts, aspects: draft.aspects, durations: draft.durations, background: draft.background, frame: draft.frame || undefined, benefitLine: draft.benefitLine || undefined });
+        const p = await post("/api/projects", { name: draft.name, inputs: draft.uploads.map((u) => u.path), brandKitId: draft.kitId, hooks: draft.hooks, callouts: draft.callouts, aspects: draft.aspects, durations: draft.durations, background: draft.background, frame: draft.frame || undefined, benefitLine: draft.benefitLine || undefined, narrate: draft.narrate || undefined, hookSlots: draft.slots });
         await post(`/api/projects/${p.id}/render`, { quality: "preview" });
-        Object.assign(draft, { step: 1, uploads: [], hooks: [], callouts: [], name: "", benefitLine: "" });
+        Object.assign(draft, { step: 1, uploads: [], hooks: [], callouts: [], name: "", benefitLine: "", slots: {} });
         toast("Previews are rendering…");
         location.hash = `#/project/${p.id}`;
       } catch (e) { toast(e.message); $("#next").disabled = false; $("#next").textContent = "Create & preview"; }
@@ -206,6 +214,31 @@ function wireCreate(kits) {
     }
     draft.step++; create();
   };
+}
+// in-app screen recorder: getDisplayMedia → MediaRecorder (WebM) → the same upload path as a dropped file
+async function recordScreen(btn) {
+  if (recordScreen.rec) { recordScreen.rec.stop(); return; }
+  if (!navigator.mediaDevices?.getDisplayMedia) return toast("This browser can't record the screen; use Chrome, Edge or Firefox, or drop a file");
+  let stream;
+  try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false, preferCurrentTab: false, selfBrowserSurface: "include" }); }
+  catch { return toast("Screen recording was cancelled"); }
+  const type = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+  const rec = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {});
+  const chunks = [], t0 = Date.now();
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const tick = setInterval(() => { const st = $("#rec-state"); if (st) st.textContent = `Recording… ${Math.round((Date.now() - t0) / 1000)} s (click Stop when you're done)`; }, 500);
+  rec.onstop = async () => {
+    clearInterval(tick);
+    stream.getTracks().forEach((t) => t.stop());
+    recordScreen.rec = null;
+    const blob = new Blob(chunks, { type: "video/webm" });
+    if (blob.size < 1000) return toast("The recording was empty");
+    await upload([new File([blob], `screen-recording-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.webm`, { type: "video/webm" })]);
+  };
+  stream.getVideoTracks()[0].addEventListener("ended", () => rec.state !== "inactive" && rec.stop()); // the browser's own "Stop sharing"
+  rec.start(1000);
+  recordScreen.rec = rec;
+  btn.textContent = "■ Stop recording";
 }
 async function upload(files) {
   for (const f of files) {
@@ -221,11 +254,12 @@ let pollTimer = null;
 async function project(id) {
   clearTimeout(pollTimer);
   const [p, jobs] = await Promise.all([api(`/api/projects/${id}`), api("/api/jobs")]);
+  if (p.autoRefreshOf && !p.seenAt) post(`/api/projects/${id}/seen`).catch(() => {});
   const active = jobs.find((j) => j.projectId === id && (j.status === "queued" || j.status === "running"));
   const failed = jobs.find((j) => j.projectId === id && j.status === "failed");
   const free = CONFIG.plan.watermark;
   view.innerHTML = `
-    <div class="row between wrap"><div><h1>${esc(p.name)}</h1><p class="sub">${(p.briefIds || []).length} videos · ${p.analysis?.duration ? `recording ${p.analysis.duration.toFixed(1)}s → edited ${p.analysis.editedDuration?.toFixed(1)}s, ${p.analysis.cameraMoves} smart-zoom moves` : `${p.analysis?.screenshots || ""} screenshots`}${p.parentId ? ` · remix of <a href="#/project/${esc(p.parentId)}">original</a>` : ""}</p></div>
+    <div class="row between wrap"><div><h1>${esc(p.name)}</h1><p class="sub">${(p.briefIds || []).length} videos · ${p.analysis?.duration ? `recording ${p.analysis.duration.toFixed(1)}s → edited ${p.analysis.editedDuration?.toFixed(1)}s, ${p.analysis.cameraMoves} smart-zoom moves` : `${p.analysis?.screenshots || ""} screenshots`}${p.parentId ? ` · ${p.autoRefreshOf ? "auto-refresh" : "remix"} of <a href="#/project/${esc(p.parentId)}">original</a>` : ""}${p.options?.narrate ? " · voice-over" : ""}</p></div>
       <div class="row wrap"><button class="btn line" id="remix">Remix</button>${p.publishedAt ? `<span class="pill ok">published ${ago(p.publishedAt)}</span>` : `<button class="btn line" id="publish">Mark as published</button>`}<button class="btn" id="final" ${active ? "disabled" : ""}>Render final</button></div></div>
     ${active ? `<div class="notice info">Rendering ${esc(active.quality)} · ${active.progress ? `video ${active.progress.index + 1} of ${active.progress.total}: ${esc(active.progress.step)}` : "queued"}…</div>` : ""}
     ${failed && !active ? `<div class="notice">Last render failed: ${esc(failed.error)}</div>` : ""}
@@ -310,8 +344,9 @@ async function plan() {
       <div><label>Weekly video goal</label><input type="number" id="s-goal" min="1" max="50" value="${CONFIG.settings.weeklyGoal}"></div>
       <div><label>Refresh published ads after (days)</label><input type="number" id="s-refresh" min="3" max="90" value="${CONFIG.settings.refreshDays}"></div>
       <div><label>Product name (white label)</label><input id="s-name" value="${esc(CONFIG.settings.productName)}"></div></div>
+      <label class="row" style="gap:8px;margin-top:14px;font-weight:600"><input type="checkbox" id="s-auto" style="width:auto" ${CONFIG.settings.autoRefresh !== false ? "checked" : ""}> Prepare fresh variants automatically when a published video is due for a refresh</label>
       <button class="btn" id="s-save" style="margin-top:14px">Save settings</button></div>`;
-  $("#s-save").onclick = async () => { await api("/api/settings", { method: "PUT", body: JSON.stringify({ weeklyGoal: Number($("#s-goal").value), refreshDays: Number($("#s-refresh").value), productName: $("#s-name").value.trim() || "Studio" }) }); await loadConfig(); toast("Saved"); };
+  $("#s-save").onclick = async () => { await api("/api/settings", { method: "PUT", body: JSON.stringify({ weeklyGoal: Number($("#s-goal").value), refreshDays: Number($("#s-refresh").value), productName: $("#s-name").value.trim() || "Studio", autoRefresh: $("#s-auto").checked }) }); await loadConfig(); toast("Saved"); };
 }
 
 // ───────────────── router ─────────────────

@@ -1,0 +1,72 @@
+{
+  "durationSeconds": 20,
+  "fps": 30,
+  "scenes": {
+    "intro": {
+      "start": 0,
+      "dur": 2.5667,
+      "end": 2.566666666666667,
+      "label": "Intro"
+    },
+    "demo": {
+      "start": 2.566666666666667,
+      "dur": 13.4333,
+      "end": 16,
+      "label": "Screen demo"
+    },
+    "cta": {
+      "start": 16,
+      "dur": 4,
+      "end": 20,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.25,
+      "dur": 1.92,
+      "text": "Invoices that chase themselves.",
+      "caption": "Invoices that chase themselves.",
+      "scene": "intro",
+      "offset": 0.25,
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 3.467,
+      "dur": 1.813,
+      "text": "Find any client in seconds.",
+      "caption": "Find any client in seconds.",
+      "scene": "demo",
+      "offset": 0.9,
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 7.867,
+      "dur": 1.92,
+      "text": "Send the invoice in one click.",
+      "caption": "Send the invoice in one click.",
+      "scene": "demo",
+      "offset": 5.3,
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 11.867,
+      "dur": 2.069,
+      "text": "Reminders go out on schedule.",
+      "caption": "Reminders go out on schedule.",
+      "scene": "demo",
+      "offset": 9.3,
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 16.3,
+      "dur": 2.219,
+      "text": "Try it free at ledgerly dot app.",
+      "caption": "Try it free at ledgerly.app.",
+      "scene": "cta",
+      "offset": 0.3,
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}

@@ -129,6 +129,21 @@ export function screenBriefs(o) {
     return { at: +at.toFixed(3), text: String(k.text) };
   }).sort((p, q) => p.at - q.at);
 
+  // spoken form of a URL/brand for TTS: "ledgerly.app" -> "ledgerly dot app"
+  const spoken = (t) => String(t).replace(/([a-z0-9])\.([a-z]{2,})/gi, "$1 dot $2").replace(/\bio\b/gi, "I O");
+  // auto voice-over: the hook, each step label at its moment, then the end-card line and CTA (all the user's words)
+  const narrationFor = (hk, callouts) => {
+    if (!o.narrate) return o.voice || { mode: "none" };
+    const cta = `${o.cta || "Try it free"}${o.url ? ` at ${o.url}` : ""}.`; // the end-card line is on screen; the voice says the CTA
+    const line = (scene, caption, offset) => ({ scene, caption, text: spoken(caption), ...(offset != null ? { offset: +offset.toFixed(2) } : {}) });
+    return {
+      mode: "kokoro", language: "en", voiceId: o.narrate.voiceId || "af_heart", speed: o.narrate.speed || 1, captions: o.narrate.captions !== false, timing: "fixed",
+      script: [line("intro", hk.lines.join(" "), 0.25), ...callouts.map((k) => line("demo", k.text.replace(/[.!?]?$/, "."), Math.max(0.15, k.at + 0.1))), line("cta", cta, 0.3)],
+    };
+  };
+  // click ripples: the centre of each small, local action the camera zooms to (where a click or keypress landed)
+  const ripplesFor = (demo) => demo.kind !== "video" ? [] : (demo.camera || []).flatMap((k) => [k.point, ...(k.points || [])].filter(Boolean)).map(([x, y, t]) => ({ t: +Math.max(0, t - 0.15).toFixed(3), x, y })).sort((p, q) => p.t - q.t);
+
   const briefs = [];
   hooks.forEach((hk, hi) => durations.forEach((duration) => aspects.forEach((asp) => {
     const demo = demos[duration];
@@ -149,14 +164,14 @@ export function screenBriefs(o) {
         hookLines: hk.lines, hookAccent: hk.accent || [],
         kicker: o.kicker || o.name, domain: o.domain || o.url || "",
         frame: o.frame, background: o.background || "mesh",
-        demo, callouts, redact,
+        demo, callouts, redact, ripples: o.ripples === false ? [] : ripplesFor(demo),
         benefitLine: o.benefitLine || hk.lines.join(" ") || `Try ${o.name}`, benefitAccent: o.benefitAccent || [],
       },
       cta: { text: o.cta || "Try it free", url: o.url || null },
       durationSeconds: duration,
       aspectRatio: asp,
-      captionStyle: o.captionHighlight ? { highlight: o.captionHighlight } : undefined,
-      voice: o.voice || { mode: "none" },
+      captionStyle: { highlight: o.captionHighlight || colors[3] || colors[2] },
+      voice: narrationFor(hk, callouts),
       assets,
       audio: { music: o.music === false ? "none" : "generate", mood: o.mood || "bright", seed: (o.seed ?? 11) + hi },
       render: { quality: "final", fps: 30, allowPaidServices: false, ...(o.watermark ? { watermark: o.watermark } : {}) },

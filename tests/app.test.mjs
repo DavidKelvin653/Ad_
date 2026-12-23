@@ -102,3 +102,16 @@ test("REST API in an isolated workspace: health, brand kit plan limit, hooks, au
     fs.rmSync(ws, { recursive: true, force: true });
   }
 });
+
+import { fatigue } from "../engine/retention.mjs";
+test("creative fatigue flags ads whose CTR fell 25%+ between the last two imports", () => {
+  const h = [
+    { importedAt: "2026-12-01", rows: [{ ad: "demo-9x16", impressions: 10000, clicks: 300 }, { ad: "steady", impressions: 5000, clicks: 100 }] },
+    { importedAt: "2026-12-15", rows: [{ ad: "demo-9x16", impressions: 9000, clicks: 160 }, { ad: "steady", impressions: 5000, clicks: 95 }] },
+  ];
+  const f = fatigue({ performanceHistory: h, projects: [{ id: "p1", briefIds: ["demo-9x16"] }] });
+  assert.equal(f.length, 1);
+  assert.equal(f[0].projectId, "p1");
+  assert.ok(f[0].change < -0.25);
+  assert.deepEqual(fatigue({ performanceHistory: h.slice(0, 1) }), []);
+});

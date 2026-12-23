@@ -82,11 +82,29 @@ export function insights({ performance, projects, minImpressions = 500 }) {
   return { rows, winners, byAspect: by("aspect"), byAngle: by("angle"), totals, minImpressions, matched: rows.filter((r) => r.projectId).length };
 }
 
+/**
+ * Creative fatigue: ads whose CTR fell by `drop` or more between the last two imports (both with enough
+ * impressions to mean something). Computed only from the user's own imports.
+ */
+export function fatigue({ performanceHistory = [], projects = [], minImpressions = 500, drop = 0.25 }) {
+  if (performanceHistory.length < 2) return [];
+  const [prev, last] = performanceHistory.slice(-2);
+  const ctrs = (rows) => Object.fromEntries(rows.filter((r) => r.impressions >= minImpressions).map((r) => [r.ad, r.clicks / r.impressions]));
+  const a = ctrs(prev.rows), b = ctrs(last.rows);
+  return Object.keys(b).filter((ad) => a[ad] > 0 && (a[ad] - b[ad]) / a[ad] >= drop).map((ad) => {
+    const name = ad.toLowerCase();
+    const proj = projects.find((p) => (p.briefIds || []).some((id) => name.includes(id)) || name.includes(p.id));
+    return { ad, before: a[ad], after: b[ad], change: (b[ad] - a[ad]) / a[ad], projectId: proj?.id || null, since: prev.importedAt };
+  }).sort((x, y) => x.change - y.change);
+}
+
 export function nextActions(state, now = new Date()) {
   const acts = [];
   const ob = onboarding(state).find((s) => !s.done);
   if (ob && !state.settings.onboardingDismissed) acts.push({ kind: "onboarding", label: ob.label, key: ob.key });
-  for (const r of refreshQueue({ ...state, now }).slice(0, 3)) acts.push({ kind: "refresh", label: `"${r.name}" has run ${r.ageDays} days: make fresh variants`, projectId: r.id });
+  for (const r of (state.projects || []).filter((p) => p.autoRefreshOf && !p.seenAt && !p.archived).slice(0, 2)) acts.push({ kind: "ready", label: `Fresh variants of "${r.name.replace(/ — refresh.*$/, "")}" ${r.renders && Object.keys(r.renders).length ? "are ready to review" : "are being prepared"}`, projectId: r.id });
+  for (const f of fatigue(state).slice(0, 2)) acts.push({ kind: "fatigue", label: `CTR on "${f.ad}" fell ${Math.round(-100 * f.change)}% since your last import: refresh it`, projectId: f.projectId });
+  for (const r of refreshQueue({ ...state, now }).filter((r) => !(state.projects || []).some((p) => p.autoRefreshOf === r.id)).slice(0, 3)) acts.push({ kind: "refresh", label: `"${r.name}" has run ${r.ageDays} days: make fresh variants`, projectId: r.id });
   const wk = weekly({ ...state, now });
   if (wk.thisWeek < wk.goal) acts.push({ kind: "goal", label: `${wk.goal - wk.thisWeek} more video${wk.goal - wk.thisWeek === 1 ? "" : "s"} to hit this week's goal${wk.streakWeeks ? ` and keep your ${wk.streakWeeks}-week streak` : ""}` });
   const ins = state.performance.length ? insights(state) : null;
@@ -100,6 +118,7 @@ export function dashboard(state, now = new Date()) {
     week: weekly({ ...state, now }),
     refresh: refreshQueue({ ...state, now }),
     insights: state.performance.length ? insights(state) : null,
+    fatigue: fatigue(state),
     next: nextActions(state, now),
     recent: [...state.projects].sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "")).slice(0, 6),
   };

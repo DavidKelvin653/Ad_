@@ -12,9 +12,10 @@ const DEFAULTS = {
   projects: [],
   jobs: [],
   performance: [],
+  performanceHistory: [],
   usage: {},
   license: { plan: "free" },
-  settings: { weeklyGoal: 3, refreshDays: 14, productName: "Studio", onboardingDismissed: false },
+  settings: { weeklyGoal: 3, refreshDays: 14, productName: "Studio", onboardingDismissed: false, autoRefresh: true },
   events: [],
 };
 

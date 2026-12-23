@@ -140,11 +140,16 @@ export function directCamera(a, edl, { minHold = 1.2, gap = 0.7, quiet = 0.00012
     const x1 = Math.max(...bs.map((b) => b[0] + b[2])), y1 = Math.max(...bs.map((b) => b[1] + b[3]));
     return [x0, y0, x1 - x0, y1 - y0];
   };
-  for (const e of evs) e.box = union(e.pts.filter((p) => p.out >= e.t1 - 0.8).map((p) => p.box));
+  for (const e of evs) {
+    e.box = union(e.pts.filter((p) => p.out >= e.t1 - 0.8).map((p) => p.box));
+    // the point where the change settles (a click target, a typed field): only when small and precise
+    const tail = e.pts.at(-1).box; // the last change before the screen settles = where the pointer stopped
+    if (tail[2] * tail[3] < 0.012 && tail[2] < 0.18 && tail[3] < 0.18) e.point = [+(tail[0] + tail[2] * 0.35).toFixed(4), +(tail[1] + tail[3] * 0.3).toFixed(4), +e.t1.toFixed(3)]; // pointer tips sit top-left of their glyph
+  }
   const keys = [{ t: 0, box: null }];
   const area = (b) => (b ? b[2] * b[3] : 1);
   evs.forEach((e, i) => {
-    const k = { t: +Math.max(0, e.t0 - 0.25).toFixed(3), box: e.wide ? null : e.box.map((v) => +v.toFixed(4)), until: +e.t1.toFixed(3) };
+    const k = { t: +Math.max(0, e.t0 - 0.25).toFixed(3), box: e.wide ? null : e.box.map((v) => +v.toFixed(4)), until: +e.t1.toFixed(3), ...(e.point ? { point: e.point } : {}) };
     const last = keys.at(-1);
     if (k.t - last.t < minHold && !(last.t === 0 && !last.box && k.t >= 0.4)) {
       // too soon after the previous move: keep one framing that contains both
@@ -152,6 +157,7 @@ export function directCamera(a, edl, { minHold = 1.2, gap = 0.7, quiet = 0.00012
       else if (!k.box || !last.box) { if (last.t > 0) last.box = null; }
       else if (area(k.box) > area(last.box)) last.box = k.box;
       last.until = Math.max(last.until || 0, k.until);
+      if (k.point) (last.points ||= []).push(k.point);
       return;
     }
     keys.push(k);

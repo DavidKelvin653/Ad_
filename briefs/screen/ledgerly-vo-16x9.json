@@ -1,0 +1,302 @@
+{
+  "projectId": "ledgerly-vo-16x9",
+  "category": "screencast",
+  "affiliate": false,
+  "brand": {
+    "name": "Ledgerly",
+    "colors": [
+      "#0D0B1E",
+      "#F5F5FA",
+      "#5042E5",
+      "#8D84EE"
+    ]
+  },
+  "objective": "Show Ledgerly in action",
+  "audience": "",
+  "hook": "Invoices that chase themselves.",
+  "variant": {
+    "hook": 1,
+    "of": 1
+  },
+  "verifiedClaims": [
+    "Find any client in seconds",
+    "Send the invoice in one click",
+    "Reminders go out on schedule"
+  ],
+  "content": {
+    "hookLines": [
+      "Invoices that",
+      "chase themselves."
+    ],
+    "hookAccent": [
+      "themselves."
+    ],
+    "kicker": "Ledgerly",
+    "domain": "ledgerly.app",
+    "background": "mesh",
+    "demo": {
+      "kind": "video",
+      "screen": "screen",
+      "w": 1600,
+      "h": 1000,
+      "edl": [
+        {
+          "src0": 1.4,
+          "src1": 2.65,
+          "rate": 1,
+          "kind": "active",
+          "out0": 0,
+          "out1": 1.25
+        },
+        {
+          "src0": 2.65,
+          "src1": 3.95,
+          "rate": 1,
+          "kind": "idle",
+          "out0": 1.25,
+          "out1": 2.55
+        },
+        {
+          "src0": 3.95,
+          "src1": 7.75,
+          "rate": 1,
+          "kind": "active",
+          "out0": 2.55,
+          "out1": 6.35
+        },
+        {
+          "src0": 7.75,
+          "src1": 9.55,
+          "rate": 1,
+          "kind": "idle",
+          "out0": 6.35,
+          "out1": 8.15
+        },
+        {
+          "src0": 9.55,
+          "src1": 12.35,
+          "rate": 1,
+          "kind": "active",
+          "out0": 8.15,
+          "out1": 10.95
+        },
+        {
+          "src0": 12.35,
+          "src1": 13.017,
+          "rate": 1,
+          "kind": "idle",
+          "out0": 10.95,
+          "out1": 11.617
+        },
+        {
+          "src0": 13.017,
+          "src1": 13.467,
+          "rate": 1,
+          "kind": "active",
+          "out0": 11.617,
+          "out1": 12.067
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "box": [
+            0.5052,
+            0.0583,
+            0.151,
+            0.4583
+          ],
+          "until": 0.9,
+          "points": [
+            [
+              0.6326,
+              0.0883,
+              0.9
+            ]
+          ]
+        },
+        {
+          "t": 2.75,
+          "box": null,
+          "until": 3.6,
+          "point": [
+            0.1268,
+            0.1625,
+            3.5
+          ]
+        },
+        {
+          "t": 3.95,
+          "box": [
+            0.4375,
+            0.05,
+            0.474,
+            0.3917
+          ],
+          "until": 6,
+          "point": [
+            0.8911,
+            0.06,
+            6
+          ]
+        },
+        {
+          "t": 7.1,
+          "box": null
+        },
+        {
+          "t": 8.35,
+          "box": null,
+          "until": 9.2,
+          "point": [
+            0.1484,
+            0.245,
+            9.1
+          ]
+        },
+        {
+          "t": 9.65,
+          "box": [
+            0.0938,
+            0.2583,
+            0.6615,
+            0.1
+          ],
+          "until": 10.6,
+          "point": [
+            0.7417,
+            0.335,
+            10.6
+          ]
+        },
+        {
+          "t": 11.7,
+          "box": null
+        }
+      ]
+    },
+    "callouts": [
+      {
+        "at": 0.8,
+        "text": "Find any client in seconds"
+      },
+      {
+        "at": 5.2,
+        "text": "Send the invoice in one click"
+      },
+      {
+        "at": 9.2,
+        "text": "Reminders go out on schedule"
+      }
+    ],
+    "redact": [],
+    "ripples": [
+      {
+        "t": 0.75,
+        "x": 0.6326,
+        "y": 0.0883
+      },
+      {
+        "t": 3.35,
+        "x": 0.1268,
+        "y": 0.1625
+      },
+      {
+        "t": 5.85,
+        "x": 0.8911,
+        "y": 0.06
+      },
+      {
+        "t": 8.95,
+        "x": 0.1484,
+        "y": 0.245
+      },
+      {
+        "t": 10.45,
+        "x": 0.7417,
+        "y": 0.335
+      }
+    ],
+    "benefitLine": "Get paid without the chasing.",
+    "benefitAccent": []
+  },
+  "cta": {
+    "text": "Try it free",
+    "url": "ledgerly.app"
+  },
+  "durationSeconds": 20,
+  "aspectRatio": "16:9",
+  "captionStyle": {
+    "highlight": "#8D84EE"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "am_michael",
+    "speed": 1,
+    "captions": true,
+    "timing": "fixed",
+    "script": [
+      {
+        "scene": "intro",
+        "caption": "Invoices that chase themselves.",
+        "text": "Invoices that chase themselves.",
+        "offset": 0.25
+      },
+      {
+        "scene": "demo",
+        "caption": "Find any client in seconds.",
+        "text": "Find any client in seconds.",
+        "offset": 0.9
+      },
+      {
+        "scene": "demo",
+        "caption": "Send the invoice in one click.",
+        "text": "Send the invoice in one click.",
+        "offset": 5.3
+      },
+      {
+        "scene": "demo",
+        "caption": "Reminders go out on schedule.",
+        "text": "Reminders go out on schedule.",
+        "offset": 9.3
+      },
+      {
+        "scene": "cta",
+        "caption": "Try it free at ledgerly.app.",
+        "text": "Try it free at ledgerly dot app.",
+        "offset": 0.3
+      }
+    ]
+  },
+  "assets": [
+    {
+      "type": "video",
+      "role": "screen",
+      "path": "assets/demo/.derived/ledgerly-screen.norm.mp4",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "type": "image",
+      "role": "poster",
+      "path": "assets/demo/.derived/.derived/ledgerly-screen.norm.poster.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "type": "image",
+      "role": "endFrame",
+      "path": "assets/demo/.derived/.derived/ledgerly-screen.norm.end.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    }
+  ],
+  "audio": {
+    "music": "generate",
+    "mood": "bright",
+    "seed": 11
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

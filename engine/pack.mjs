@@ -34,6 +34,11 @@ export function exportPack(projectId, { quality = "final" } = {}) {
   const first = Object.values(tl.scenes)[0];
   const at = Math.max(0.2, Math.min(first.end - 0.25, tl.durationSeconds - 0.5));
   ffmpeg(["-ss", at.toFixed(2), "-i", video, "-frames:v", "1", "-q:v", "2", (files.thumbnail = path.join(pack, `${base}-thumbnail.jpg`))]);
+  // website hero loop: the screen-demo section only, silent, for landing pages (<video autoplay muted loop>)
+  if (tl.scenes.demo) {
+    const d = tl.scenes.demo;
+    ffmpeg(["-ss", (d.start + 0.9).toFixed(2), "-t", Math.max(2, d.dur - 1.2).toFixed(2), "-i", video, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", "-movflags", "+faststart", (files.heroLoop = path.join(pack, `${base}-hero-loop.mp4`))]);
+  }
   const srt = writeSrt(pdir, path.join(pack, `${base}.srt`));
   if (srt) files.captions = srt;
   const place = PLACEMENTS[brief.aspectRatio];

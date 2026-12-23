@@ -193,6 +193,7 @@ export function validateBrief(b) {
     if (dm.kind === "images") {
       need(Array.isArray(dm.slides) && dm.slides.length >= 1 && dm.slides.every((sl) => sl.screen && b._media[sl.screen]), "content.demo.slides: 1+ items, each with a screen (image asset role)");
     }
+    for (const [i, r] of (c.ripples || []).entries()) need(Number.isFinite(r.t) && r.x >= 0 && r.x <= 1 && r.y >= 0 && r.y <= 1, `content.ripples[${i}]: {t, x, y} with x/y 0-1`);
     for (const [i, r] of (c.redact || []).entries()) need(Array.isArray(r) && r.length === 4 && r.every((v) => v >= 0 && v <= 1), `content.redact[${i}]: [x, y, w, h] as 0-1 of the source frame`);
     for (const [i, k] of (c.callouts || []).entries()) need(Number.isFinite(k.at) && k.at >= 0 && typeof k.text === "string" && k.text.trim(), `content.callouts[${i}]: {at (seconds into the demo), text}`);
   }

@@ -20,7 +20,7 @@ const { values: v } = parseArgs({
     callouts: { type: "string" }, cta: { type: "string" }, aspects: { type: "string" }, duration: { type: "string" },
     frame: { type: "string" }, background: { type: "string" }, colors: { type: "string" }, disclosure: { type: "string" },
     hooks: { type: "string" }, durations: { type: "string" }, redact: { type: "string" }, watermark: { type: "string" },
-    pack: { type: "boolean", default: false },
+    pack: { type: "boolean", default: false }, narrate: { type: "string" }, "no-ripples": { type: "boolean", default: false },
     quality: { type: "string", default: "preview" }, "create-only": { type: "boolean", default: false },
   },
 });
@@ -41,6 +41,9 @@ const { briefs, analysis, colors } = screenBriefs({
   durations: v.durations?.split(",").map(Number),
   redact: v.redact ? v.redact.split(";").map((b) => b.split(",").map(Number)) : undefined,
   watermark: v.watermark,
+  // --narrate af_heart  → local voice-over (Kokoro) reading the hook, the step labels and the CTA
+  narrate: v.narrate ? { voiceId: v.narrate === "true" ? "af_heart" : v.narrate } : undefined,
+  ripples: !v["no-ripples"],
 });
 console.log(`• analysed ${analysis.source}: ${JSON.stringify(analysis)}`);
 console.log(`• palette ${colors.join(" ")}`);

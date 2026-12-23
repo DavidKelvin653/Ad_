@@ -110,6 +110,8 @@ Input: one screen recording (`.mp4 .webm .mov .mkv .gif`) or screenshots (a fold
 5. **Brand palette** from the pixels (your product's accent colour drives the background, buttons and captions), unless you pass `--colors`.
 6. **Template `screencast`**: animated mesh background, browser/window/phone frame that rises in tilted, numbered callouts (times are seconds into *your* recording, or the screenshot number), captions, end card; one brief per aspect in `briefs/screen/`, then render, QC and a `captions.srt` sidecar when there is narration.
 
+Extras: `--narrate am_michael` (local voice-over: hook, step labels at their moments, CTA; adds `captions.srt`), click ripples at detected action points (on by default; `--no-ripples`), `--redact "x,y,w,h"` (blur that follows the zoom), `--hooks "A|B ;; C|D"` and `--durations 15,30` (variant sets), `--pack` (upload pack with thumbnail, SRT, post copy and a silent website hero loop).
+
 Callout texts are on-screen claims: the command adds them to `verifiedClaims` because you typed them. Only describe what the recording shows.
 Demo input: `npm run assets:screen` records a real screen capture of the fictional Ledgerly demo app (`assets/demo/ledgerly-screen.mp4`).
 
