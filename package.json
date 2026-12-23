@@ -14,7 +14,8 @@
     "test:smoke": "node scripts/smoke.mjs",
     "campaign": "node scripts/campaign.mjs",
     "screen": "node scripts/from-screen.mjs",
-    "assets:screen": "node scripts/record-demo-screen.mjs"
+    "assets:screen": "node scripts/record-demo-screen.mjs",
+    "studio": "node server/index.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {
@@ -32,5 +33,10 @@
   "type": "module",
   "engines": {
     "node": ">=22.19.0"
+  },
+  "exports": {
+    ".": "./engine/index.mjs",
+    "./engine": "./engine/index.mjs",
+    "./server": "./server/index.mjs"
   }
 }

@@ -7,12 +7,12 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { parseArgs } from "node:util";
-import { ROOT } from "./lib/brief.mjs";
+import { ROOT, PKG_ROOT } from "./lib/brief.mjs";
 import { hyperframesCli, hyperframesStream } from "./lib/hf.mjs";
 import { probe, ffmpeg, run } from "../adapters/media/ffmpeg.mjs";
 
 function versions() {
-  const pkg = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, "node_modules", p, "package.json"), "utf8")).version;
+  const pkg = (p) => JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "node_modules", p, "package.json"), "utf8")).version;
   let ff = "unknown";
   try {
     ff = run("ffmpeg", ["-version"]).stdout.split("\n")[0];

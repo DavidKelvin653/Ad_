@@ -5,7 +5,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ASPECTS } from "../../templates/shared/base.mjs";
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+// PKG_ROOT: where the engine's code and node_modules live. ROOT: the workspace (assets/, projects/,
+// outputs/, briefs/). They are the same folder unless an embedding app sets ACS_WORKSPACE.
+export const PKG_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+export const ROOT = process.env.ACS_WORKSPACE ? path.resolve(process.env.ACS_WORKSPACE) : PKG_ROOT;
 export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic", "story", "screencast"];
 export const MEDIA_TYPES = {
   image: [".png", ".jpg", ".jpeg", ".webp", ".svg"],
@@ -91,6 +94,7 @@ export function validateBrief(b) {
   b.render = { quality: "preview", fps: 30, allowPaidServices: false, ...(b.render || {}) };
   need([24, 25, 30].includes(b.render.fps), "render.fps must be 24, 25 or 30");
   need(["preview", "final"].includes(b.render.quality), "render.quality must be preview or final");
+  need(b.render.watermark == null || (typeof b.render.watermark === "string" && b.render.watermark.length <= 40), "render.watermark must be a short string");
   need(b.render.allowPaidServices === false, "render.allowPaidServices must be false: the core workflow never calls paid services");
   b.voice = { mode: "none", language: "en", ...(b.voice || {}) };
   need(["none", "kokoro", "file"].includes(b.voice.mode), "voice.mode must be none, kokoro or file");
@@ -189,6 +193,7 @@ export function validateBrief(b) {
     if (dm.kind === "images") {
       need(Array.isArray(dm.slides) && dm.slides.length >= 1 && dm.slides.every((sl) => sl.screen && b._media[sl.screen]), "content.demo.slides: 1+ items, each with a screen (image asset role)");
     }
+    for (const [i, r] of (c.redact || []).entries()) need(Array.isArray(r) && r.length === 4 && r.every((v) => v >= 0 && v <= 1), `content.redact[${i}]: [x, y, w, h] as 0-1 of the source frame`);
     for (const [i, k] of (c.callouts || []).entries()) need(Number.isFinite(k.at) && k.at >= 0 && typeof k.text === "string" && k.text.trim(), `content.callouts[${i}]: {at (seconds into the demo), text}`);
   }
   if (b.category === "story") {

@@ -2,13 +2,13 @@
 // 5-second render smoke test of tests/smoke (animated title + logo mark) -> outputs/smoke/smoke.mp4
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT } from "./lib/brief.mjs";
+import { ROOT, PKG_ROOT } from "./lib/brief.mjs";
 import { hyperframesStream } from "./lib/hf.mjs";
 import { probe } from "../adapters/media/ffmpeg.mjs";
 
 const dir = path.join(ROOT, "tests/smoke");
 fs.mkdirSync(path.join(dir, "assets/vendor"), { recursive: true });
-fs.copyFileSync(path.join(ROOT, "node_modules/gsap/dist/gsap.min.js"), path.join(dir, "assets/vendor/gsap.min.js"));
+fs.copyFileSync(path.join(PKG_ROOT, "node_modules/gsap/dist/gsap.min.js"), path.join(dir, "assets/vendor/gsap.min.js"));
 const out = path.join(ROOT, "outputs/smoke/smoke.mp4");
 fs.mkdirSync(path.dirname(out), { recursive: true });
 const t0 = Date.now();

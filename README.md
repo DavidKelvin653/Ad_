@@ -84,6 +84,14 @@ In 9:16, text stays inside the platform safe zone (clear of the top bar, caption
 - `captionStyle.enabled` adds animated word-by-word captions from the narration (or from `caption` per script line, so the spoken and written forms can differ, e.g. "System dot I O" spoken, "Systeme.io" shown).
 - With `voice.mode: "kokoro"`, scene lengths follow the measured narration (each scene is at least as long as its line); creation stops if the voice would end after the video. Set `voice.timing: "fixed"` to keep the template's own scene lengths.
 
+## Studio app & engine
+
+```bash
+npm run studio        # the standalone app + REST API on http://127.0.0.1:4317
+```
+
+A web app for the whole flow (upload → brand kit → hooks → formats → previews → final renders → upload packs), with a home dashboard (next best actions, weekly goal and streak, onboarding, refresh reminders), a library with remix lineage, brand kits, results import with winners, and plans. The engine is importable (`ai-commercial-studio/engine`) and the server exposes it as a REST API: see [docs/ENGINE.md](docs/ENGINE.md). Product and retention design: [docs/PRODUCT.md](docs/PRODUCT.md).
+
 ## Screen recordings & screenshots → motion graphics
 
 ```bash

@@ -2,12 +2,12 @@
 import path from "node:path";
 import fs from "node:fs";
 import { spawnSync, spawn } from "node:child_process";
-import { ROOT } from "./brief.mjs";
+import { ROOT, PKG_ROOT } from "./brief.mjs";
 
-export const HF_BIN = path.join(ROOT, "node_modules", "hyperframes", "bin", "hyperframes.mjs");
+export const HF_BIN = path.join(PKG_ROOT, "node_modules", "hyperframes", "bin", "hyperframes.mjs");
 
 // Optional isolated Python for Kokoro narration (created by: python -m venv .venv-voice).
-export const VOICE_PYTHON = [path.join(ROOT, ".venv-voice", "bin", "python"), path.join(ROOT, ".venv-voice", "Scripts", "python.exe")].find((p) => fs.existsSync(p));
+export const VOICE_PYTHON = [path.join(PKG_ROOT, ".venv-voice", "bin", "python"), path.join(PKG_ROOT, ".venv-voice", "Scripts", "python.exe")].find((p) => fs.existsSync(p));
 
 export const HF_ENV = {
   ...process.env,

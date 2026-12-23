@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { loadBrief, BriefError, ROOT } from "./lib/brief.mjs";
+import { loadBrief, BriefError, ROOT, PKG_ROOT } from "./lib/brief.mjs";
 import { FONT_FILES, ASPECTS, setSceneOverrides } from "../templates/shared/base.mjs";
 import { synthesize, writeWav } from "../adapters/audio/synth.mjs";
 import { mixSoundtrack, durationOf, probe } from "../adapters/media/ffmpeg.mjs";
@@ -46,8 +46,8 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
 
   // Project skeleton + vendored runtime (GSAP and fonts are local: no CDN at render time)
   for (const sub of ["assets/vendor", "assets/fonts", "assets/media", "assets/audio"]) fs.mkdirSync(path.join(dir, sub), { recursive: true });
-  fs.copyFileSync(path.join(ROOT, "node_modules/gsap/dist/gsap.min.js"), path.join(dir, "assets/vendor/gsap.min.js"));
-  for (const f of FONT_FILES) fs.copyFileSync(path.join(ROOT, "node_modules/@fontsource", f.pkg, "files", f.file), path.join(dir, "assets/fonts", f.file));
+  fs.copyFileSync(path.join(PKG_ROOT, "node_modules/gsap/dist/gsap.min.js"), path.join(dir, "assets/vendor/gsap.min.js"));
+  for (const f of FONT_FILES) fs.copyFileSync(path.join(PKG_ROOT, "node_modules/@fontsource", f.pkg, "files", f.file), path.join(dir, "assets/fonts", f.file));
 
   // Copy media into the project; templates reference project-relative paths only.
   const media = {};

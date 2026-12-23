@@ -1,0 +1,87 @@
+# Engine & API — embedding the studio in your app
+
+Three ways to use it, from lowest to highest level:
+
+| Layer | Use it when | Entry point |
+|---|---|---|
+| **Node library** | your backend is Node and you want direct calls | `import { … } from "ai-commercial-studio/engine"` |
+| **REST server** | any language, a separate render box, or a team server | `npm run studio` (`server/index.mjs`) |
+| **Standalone app** | people use it directly (white-label it) | `http://127.0.0.1:4317` (`app/`) |
+
+Everything runs locally: FFmpeg + headless Chrome (HyperFrames) on CPU, no paid or hosted generation services, no telemetry.
+
+## Workspace
+
+Code and data are separate. Data (inputs, compositions, renders, app data) lives in the **workspace**:
+
+```
+<workspace>/assets/user/…      inputs (uploads land in assets/user/uploads/YYYY-MM/)
+<workspace>/projects/<id>/     generated HyperFrames compositions (editable)
+<workspace>/outputs/<id>/      ad.mp4 / preview.mp4, QC report, contact sheet, pack/
+<workspace>/studio-data/       app data: brand kits, projects, jobs, results, usage, license, settings
+```
+
+By default the workspace is the package folder. Set `ACS_WORKSPACE=/path` (before the engine is imported / the server starts) to keep each customer, tenant or test in its own folder.
+
+## Node library
+
+```js
+import { screenBriefs, produce, exportPack, suggestHooks, analyzeVideo } from "ai-commercial-studio/engine";
+
+// 1. Screen recording (or screenshots) → one brief per format/length/hook variant
+const { briefs, analysis, colors } = screenBriefs({
+  input: "assets/user/uploads/2026-12/demo.mp4",        // or a folder / list of screenshots
+  name: "Acme", url: "acme.com",
+  hooks: suggestHooks({ pain: "chasing invoices", outcome: "getting paid on time" }).slice(0, 2),
+  callouts: [{ at: 6.6, text: "Send the invoice in one click" }], // seconds into the ORIGINAL recording
+  aspects: ["9:16", "16:9"], durations: [15, 30],
+  redact: [[290, 10, 340, 50]],                          // source pixels (or 0–1 fractions): blurred, follows the zoom
+});
+
+// 2. Render + QC (+ upload pack: named video, thumbnail, SRT, post copy, manifest)
+for (const b of briefs) {
+  const r = await produce(b, { quality: "final", pack: true, onProgress: (e) => console.log(e.step, e.projectId) });
+  console.log(r.pass, r.video, r.pack);
+}
+```
+
+Other exports: `analyzeVideo`, `analyzeImage`, `planEdit`, `directCamera`, `brandPalette`, `srcToOut` (analysis); `createAd`, `renderAd`, `verifyAd`, `validateBrief`, `loadBrief` (pipeline steps); `exportPack`, `PLACEMENTS`; `suggestHooks`, `FORMULAS`; `PLANS`, `entitlementsFor`, `applyPlan`; `TEMPLATES`, `ASPECTS`, `CATEGORIES`, `VERSION`.
+
+Any template can be driven with a hand-written brief (see `briefs/*.example.json`); `produce()` validates it first and lists every problem.
+
+## REST server
+
+```bash
+npm run studio                                    # http://127.0.0.1:4317, local only
+ACS_HOST=0.0.0.0 ACS_PORT=8080 ACS_API_TOKEN=… ACS_WORKSPACE=/data/tenant-a npm run studio
+```
+
+With `ACS_API_TOKEN` set, every `/api` call needs `Authorization: Bearer <token>`. Uploads are capped by `ACS_MAX_UPLOAD_MB` (default 500). Renders run one at a time in a persistent queue (`studio-data/jobs.json`); a restart resumes queued work.
+
+| Method & path | Body | Returns |
+|---|---|---|
+| `GET /api/health` | | `{ok, version, workspace}` |
+| `GET /api/config` | | product name, current plan + usage, all plans, templates, hook formulas, settings |
+| `GET /api/dashboard` | | onboarding, weekly goal + streak, refresh queue, insights, next best actions, recent projects |
+| `PUT /api/settings` | `{weeklyGoal, refreshDays, productName, onboardingDismissed}` | settings |
+| `POST /api/uploads?name=file.mp4` | raw file bytes | `{path, kind, w, h, duration, idleSeconds \| palette}` |
+| `GET/POST /api/brand-kits`, `PUT/DELETE /api/brand-kits/:id` | `{name, url, colors[4], cta, tagline, logo, disclosure{text,tag}, claims[]}` | kit(s) (402 when over plan) |
+| `POST /api/hooks/suggest` | `{product, pain, outcome, action, audience}` | `[{id, angle, lines, accent}]` |
+| `GET/POST /api/projects`, `GET/DELETE /api/projects/:id` | `{name, inputs[], brandKitId, hooks[], callouts[], aspects[], durations[], background, frame, redact[], benefitLine, cta}` | project (with `briefIds`, analysis, palette) |
+| `POST /api/projects/:id/render` | `{quality: "preview"\|"final", only?: [briefId]}` | `202 {id, count, remaining}` (402 over plan) |
+| `POST /api/projects/:id/remix` | `{hooks?, aspects?, durations?, background?, frame?, name?}` | new linked project |
+| `POST /api/projects/:id/publish` | `{date?}` | starts its refresh clock |
+| `POST /api/packs/:briefId?quality=final` | | upload pack files |
+| `GET /api/jobs`, `GET /api/jobs/:id` | | status, progress `{index,total,projectId,step}`, results |
+| `POST /api/performance` | CSV text (Meta/TikTok/Google exports work) | insights: winners, by format, by hook angle, totals |
+| `GET /api/performance` | | insights from the last import |
+| `POST /api/produce` | `{brief, quality}` | `202 {id}`: any template, your own brief |
+| `GET /files/outputs/…`, `/files/assets/user/uploads/…` | | videos (range requests), posters, packs |
+
+## Plans and licensing (commercial edition)
+
+`engine/plans.mjs` holds the plan table (Free, Creator, Pro, Team): final renders per month, watermark, brand kits, hook variants and formats per render, seats. The server reads the active plan from `studio-data/license.json` (`{"plan": "pro"}`); your billing system or licence server writes that file (or call `applyPlan()` yourself). There is no payment code in the engine. Previews are always unlimited.
+
+## White-label
+
+`PUT /api/settings {"productName": "YourBrand Video"}` renames the app; the watermark text is in `PLANS.free.watermark`. The app is plain HTML/CSS/JS in `app/` with no build step.

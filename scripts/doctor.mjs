@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { run } from "../adapters/media/ffmpeg.mjs";
 import { hyperframesCli } from "./lib/hf.mjs";
-import { ROOT } from "./lib/brief.mjs";
+import { ROOT, PKG_ROOT } from "./lib/brief.mjs";
 import { kokoroAvailable } from "../adapters/voice/voice.mjs";
 
 const rows = [];
@@ -26,14 +26,14 @@ check("Node.js >= 22.19", true, () => {
 });
 check("ffmpeg", true, () => ver("ffmpeg"));
 check("ffprobe", true, () => ver("ffprobe"));
-check("HyperFrames CLI (pinned)", true, () => JSON.parse(fs.readFileSync(path.join(ROOT, "node_modules/hyperframes/package.json"))).version);
+check("HyperFrames CLI (pinned)", true, () => JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "node_modules/hyperframes/package.json"))).version);
 check("GSAP (vendored into projects)", true, () => {
-  const f = path.join(ROOT, "node_modules/gsap/dist/gsap.min.js");
+  const f = path.join(PKG_ROOT, "node_modules/gsap/dist/gsap.min.js");
   if (!fs.existsSync(f)) throw new Error("missing: run npm ci");
-  return JSON.parse(fs.readFileSync(path.join(ROOT, "node_modules/gsap/package.json"))).version;
+  return JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "node_modules/gsap/package.json"))).version;
 });
 check("Fonts (@fontsource, local)", true, () => {
-  for (const p of ["inter", "space-grotesk", "playfair-display", "manrope"]) if (!fs.existsSync(path.join(ROOT, "node_modules/@fontsource", p))) throw new Error(`missing @fontsource/${p}: run npm ci`);
+  for (const p of ["inter", "space-grotesk", "playfair-display", "manrope"]) if (!fs.existsSync(path.join(PKG_ROOT, "node_modules/@fontsource", p))) throw new Error(`missing @fontsource/${p}: run npm ci`);
   return "inter, space-grotesk, playfair-display, manrope";
 });
 check("HyperFrames doctor (render-ready)", true, () => {
@@ -44,7 +44,7 @@ check("HyperFrames doctor (render-ready)", true, () => {
   return `renderReady${chrome ? ` · ${chrome.detail}` : ""}`;
 });
 check("playwright-core (optional: demo assets / screenshot capture)", false, () => {
-  JSON.parse(fs.readFileSync(path.join(ROOT, "node_modules/playwright-core/package.json")));
+  JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "node_modules/playwright-core/package.json")));
   return "installed (uses the Chrome HyperFrames already found)";
 });
 check("Kokoro TTS (optional narration)", false, () => {

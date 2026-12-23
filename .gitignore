@@ -31,3 +31,14 @@ projects/*/assets/media/screen.*
 projects/*/assets/media/poster.*
 projects/*/assets/media/endFrame.*
 projects/*/assets/media/shot*.*
+
+# studio app data and engine-generated briefs (per workspace)
+studio-data/
+briefs/generated/
+# local test runs of the screen pipeline / studio app
+projects/wizard-test-*/
+projects/invoice-chasing-demo-*/
+projects/ledgerly-red-*/
+projects/ledgerly-var-*/
+briefs/screen/ledgerly-red-*
+briefs/screen/ledgerly-var-*

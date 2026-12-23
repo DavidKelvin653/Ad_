@@ -69,29 +69,36 @@ function frameAt(video, t, name) {
 export function screenBriefs(o) {
   const media = collectScreenMedia(o.input);
   const aspects = o.aspects?.length ? o.aspects : ["16:9", "9:16"];
-  const duration = o.duration || 20;
+  const durations = o.durations?.length ? o.durations.map(Number) : [o.duration || 20];
+  // hook variants for creative testing: [{lines, accent}] (one = no variant suffix)
+  const hooks = o.hooks?.length ? o.hooks : [{ lines: o.headline || [`See ${o.name}`, "in action."], accent: o.hookAccent || [] }];
   const id = o.id || o.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "screen";
   const rights = o.rights || "Screen recording/screenshots supplied by the user";
   const assets = [];
-  let demo, palettes = [], analysis = {};
+  let palettes = [], analysis = {}, srcSize = null;
+  const demos = {}; // per duration: the edit (and camera) is planned for the slot length
 
   if (media.videos.length) {
     const src = media.videos[0];
     const norm = normaliseVideo(src);
     const a = analyzeVideo(norm);
-    const edl = planEdit(a, { target: demoRoom(duration) });
-    const camera = directCamera(a, edl);
-    const poster = frameAt(norm, edl[0]?.src0 ?? 0, "poster");
-    const last = edl.at(-1);
-    const endFrame = frameAt(norm, (last?.src1 ?? a.duration) - 0.05, "end");
+    srcSize = { w: a.w, h: a.h };
+    let poster, endFrame;
+    for (const dur of durations) {
+      const edl = planEdit(a, { target: demoRoom(dur) });
+      demos[dur] = { kind: "video", screen: "screen", w: a.w, h: a.h, edl, camera: directCamera(a, edl) };
+      poster ??= frameAt(norm, edl[0]?.src0 ?? 0, "poster");
+      endFrame ??= frameAt(norm, (edl.at(-1)?.src1 ?? a.duration) - 0.05, "end");
+    }
     palettes.push(analyzeImage(poster).palette, analyzeImage(endFrame).palette);
     assets.push({ type: "video", role: "screen", path: rel(norm), rights }, { type: "image", role: "poster", path: rel(poster), rights }, { type: "image", role: "endFrame", path: rel(endFrame), rights });
-    demo = { kind: "video", screen: "screen", w: a.w, h: a.h, edl, camera };
-    analysis = { source: rel(src), duration: a.duration, idle: a.idle, cuts: a.cuts, editedDuration: last?.out1, segments: edl.length, cameraMoves: camera.length - 1 };
+    const d0 = demos[durations[0]];
+    analysis = { source: rel(src), duration: a.duration, idle: a.idle, cuts: a.cuts, editedDuration: d0.edl.at(-1)?.out1, segments: d0.edl.length, cameraMoves: d0.camera.length - 1 };
   } else {
     const slides = media.images.slice(0, 6).map((f, i) => {
       const an = analyzeImage(f);
       palettes.push(an.palette);
+      srcSize ??= { w: an.w, h: an.h };
       const role = `shot${i + 1}`;
       assets.push({ type: "image", role, path: rel(f), rights });
       // push toward the biggest busy regions, but never tighter than ~30% of the frame
@@ -101,14 +108,16 @@ export function screenBriefs(o) {
       });
       return { screen: role, dur: 1, focus };
     });
-    demo = { kind: "images", slides };
-    analysis = { source: o.input, screenshots: slides.length };
+    for (const dur of durations) demos[dur] = { kind: "images", slides };
+    analysis = { source: String(o.input), screenshots: slides.length };
   }
 
   const colors = o.colors || brandPalette(palettes);
+  // redaction boxes: pixels of the source (x,y,w,h) or 0-1 fractions
+  const redact = (o.redact || []).map((b) => (b.some((v) => v > 1) ? [b[0] / srcSize.w, b[1] / srcSize.h, b[2] / srcSize.w, b[3] / srcSize.h] : b).map((v) => +Math.max(0, Math.min(1, v)).toFixed(4)));
   // callouts are given in the ORIGINAL recording's time (what the user sees when scrubbing their file),
   // or as a screenshot number for slides; both are mapped onto the edited demo here
-  const callouts = (o.callouts || []).map((k) => {
+  const calloutsFor = (demo, duration) => (o.callouts || []).map((k) => {
     let at = Number(k.at);
     if (demo.kind === "video") {
       const segs = demo.edl;
@@ -119,32 +128,40 @@ export function screenBriefs(o) {
     }
     return { at: +at.toFixed(3), text: String(k.text) };
   }).sort((p, q) => p.at - q.at);
-  const briefs = aspects.map((asp) => ({
-    projectId: `${id}-${asp.replace(":", "x")}`.slice(0, 63),
-    category: "screencast",
-    affiliate: !!o.disclosure,
-    ...(o.disclosure ? { disclosure: o.disclosure } : {}),
-    brand: { name: o.name, colors, ...(o.logo ? { logo: o.logo, logoRights: o.logoRights || rights } : {}) },
-    objective: o.objective || `Show ${o.name} in action`,
-    audience: o.audience || "",
-    hook: (o.headline || [`See ${o.name} in action`]).join(" "),
-    verifiedClaims: [...new Set([...(o.claims || []), ...callouts.map((k) => k.text)])],
-    content: {
-      hookLines: o.headline || [`See ${o.name}`, "in action."], hookAccent: o.hookAccent || [],
-      kicker: o.kicker || o.name, domain: o.domain || o.url || "",
-      frame: o.frame, background: o.background || "mesh",
-      demo, callouts,
-      benefitLine: o.benefitLine || o.headline?.join(" ") || `Try ${o.name}`, benefitAccent: o.benefitAccent || [],
-    },
-    cta: { text: o.cta || "Try it free", url: o.url || null },
-    durationSeconds: duration,
-    aspectRatio: asp,
-    captionStyle: o.captionHighlight ? { highlight: o.captionHighlight } : undefined,
-    voice: o.voice || { mode: "none" },
-    assets,
-    audio: { music: o.music === false ? "none" : "generate", mood: o.mood || "bright", seed: o.seed ?? 11 },
-    render: { quality: "final", fps: 30, allowPaidServices: false },
-  }));
+
+  const briefs = [];
+  hooks.forEach((hk, hi) => durations.forEach((duration) => aspects.forEach((asp) => {
+    const demo = demos[duration];
+    const callouts = calloutsFor(demo, duration);
+    const suffix = [hooks.length > 1 ? `h${hi + 1}` : "", durations.length > 1 ? `${duration}s` : "", asp.replace(":", "x")].filter(Boolean).join("-");
+    briefs.push({
+      projectId: `${id}-${suffix}`.slice(0, 63),
+      category: "screencast",
+      affiliate: !!o.disclosure,
+      ...(o.disclosure ? { disclosure: o.disclosure } : {}),
+      brand: { name: o.name, colors, ...(o.logo ? { logo: o.logo, logoRights: o.logoRights || rights } : {}) },
+      objective: o.objective || `Show ${o.name} in action`,
+      audience: o.audience || "",
+      hook: hk.lines.join(" "),
+      variant: { hook: hi + 1, of: hooks.length },
+      verifiedClaims: [...new Set([...(o.claims || []), ...callouts.map((k) => k.text)])],
+      content: {
+        hookLines: hk.lines, hookAccent: hk.accent || [],
+        kicker: o.kicker || o.name, domain: o.domain || o.url || "",
+        frame: o.frame, background: o.background || "mesh",
+        demo, callouts, redact,
+        benefitLine: o.benefitLine || hk.lines.join(" ") || `Try ${o.name}`, benefitAccent: o.benefitAccent || [],
+      },
+      cta: { text: o.cta || "Try it free", url: o.url || null },
+      durationSeconds: duration,
+      aspectRatio: asp,
+      captionStyle: o.captionHighlight ? { highlight: o.captionHighlight } : undefined,
+      voice: o.voice || { mode: "none" },
+      assets,
+      audio: { music: o.music === false ? "none" : "generate", mood: o.mood || "bright", seed: (o.seed ?? 11) + hi },
+      render: { quality: "final", fps: 30, allowPaidServices: false, ...(o.watermark ? { watermark: o.watermark } : {}) },
+    });
+  })));
   return { briefs, analysis, colors };
 }
 

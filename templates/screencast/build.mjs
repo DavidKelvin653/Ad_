@@ -99,6 +99,9 @@ export function build(brief, ctx) {
   const poster = ctx.media.poster || (d.kind === "images" ? ctx.media[d.slides[0].screen] : null);
 
   const callouts = (c.callouts || []).filter((k) => k.at < demoEnd - S0 - 0.5);
+  // privacy: blurred patches over source regions (emails, customer names); they live inside the screen,
+  // so they move and scale with every zoom
+  const redact = (c.redact || []).map((b, i) => `<div class="redact" id="rd-${i}" style="left:${(100 * b[0]).toFixed(2)}%;top:${(100 * b[1]).toFixed(2)}%;width:${(100 * b[2]).toFixed(2)}%;height:${(100 * b[3]).toFixed(2)}%"></div>`).join("");
   const bg = c.background || "mesh";
 
   const css = `
@@ -124,6 +127,7 @@ export function build(brief, ctx) {
 #url{margin-left:2cqmin;flex:1;max-width:50%;height:58%;border-radius:1cqmin;background:#fff;border:1px solid #E5E7EB;color:#6B7280;font:500 1.5cqmin "ACS Inter";display:flex;align-items:center;padding:0 1.4cqmin;}
 #screen{position:absolute;left:${pct(vx - sx, stageW)}%;top:${pct(vy - sy, stageH)}%;width:${pct(vw, stageW)}%;height:${pct(vh, stageH)}%;overflow:hidden;background:#fff;border-radius:${frame === "phone" ? 5 : 0}cqmin;}
 .scr,#poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+.redact{position:absolute;z-index:5;backdrop-filter:blur(3cqmin) saturate(.4);-webkit-backdrop-filter:blur(3cqmin);background:rgba(203,213,225,.72);border-radius:.8cqmin;box-shadow:0 0 0 .2cqmin rgba(255,255,255,.6) inset;}
 /* intro headline */
 #head{position:absolute;text-align:center;font:900 8cqmin/1.04 "ACS Inter";letter-spacing:-.045em;}
 .ar-wide #head{left:8cqw;right:8cqw;top:12cqh;font-size:7.4cqmin;}
@@ -161,7 +165,7 @@ ${CAPTION_CSS}
       <div id="bg" data-layout-ignore><div class="blob" id="b1"></div><div class="blob" id="b2"></div><div class="blob" id="b3"></div><div id="grain"></div></div>
       <div id="persp" data-layout-allow-overlap><div id="lift"><div id="cam"><div id="stage">
         ${frame === "browser" ? `<div id="bar"><i></i><i></i><i></i><div id="url">${esc(c.domain || brief.cta.url || "")}</div></div>` : frame === "window" ? `<div id="bar"><i></i><i></i><i></i></div>` : ""}
-        <div id="screen">${poster ? `<img id="poster" src="${esc(poster)}" alt="${esc(brief.brand.name)} screen"/>` : ""}${screenEls}</div>
+        <div id="screen">${poster ? `<img id="poster" src="${esc(poster)}" alt="${esc(brief.brand.name)} screen"/>` : ""}${screenEls}${redact}</div>
       </div></div></div></div>
       <section id="intro" class="clip scene" ${sc("intro")} data-track-index="1" style="z-index:4"><div class="inner" id="intro-in">
         <div id="head">${c.kicker ? `<div id="kick">${icon("bolt", "")}${esc(c.kicker)}</div>` : ""}${head}</div>

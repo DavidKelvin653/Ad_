@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Studio</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="side">
+      <div class="brand"><span class="logo-dot"></span><span id="product-name">Studio</span></div>
+      <nav>
+        <a href="#/home" data-nav="home"><i>⌂</i>Home</a>
+        <a href="#/create" data-nav="create" class="primary-nav"><i>＋</i>New video</a>
+        <a href="#/library" data-nav="library"><i>▦</i>Library</a>
+        <a href="#/kits" data-nav="kits"><i>◐</i>Brand kits</a>
+        <a href="#/results" data-nav="results"><i>↗</i>Results</a>
+        <a href="#/plan" data-nav="plan"><i>★</i>Plan &amp; settings</a>
+      </nav>
+      <div class="side-foot">
+        <div class="usage" id="usage-mini"></div>
+        <div class="muted small">Runs on your machine · no uploads to third parties</div>
+      </div>
+    </aside>
+    <main id="view" aria-live="polite"></main>
+  </div>
+  <div id="toast" role="status"></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
