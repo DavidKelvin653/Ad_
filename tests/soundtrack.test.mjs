@@ -7,6 +7,8 @@ import { ffmpeg, run, probe, mixSoundtrack } from "../adapters/media/ffmpeg.mjs"
 import { filmBriefs } from "../engine/film.mjs";
 import * as T from "../app/timeline.mjs";
 import { build } from "../templates/film/build.mjs";
+import { musicDips } from "../engine/soundtrack.mjs";
+import { filmProblems } from "../templates/film/scenes.mjs";
 import { sceneKeys } from "../engine/scenecache.mjs";
 import { validateBrief, PKG_ROOT } from "../scripts/lib/brief.mjs";
 import { HF_BIN, HF_ENV } from "../scripts/lib/hf.mjs";
@@ -26,6 +28,13 @@ test("short music repeats to the end; quieter music sits further under a voice",
   assert.ok(level(mix({ musicLoop: true }), 5.5, 7, 300) > -30, "still playing"); assert.ok(level(mix({}), 5.5, 7, 300) < -60, "a plain mix does not repeat");
   const voices = [{ file: f("high.wav"), start: 3 }], gap = (g) => { const m = mix({ musicLoop: true, voices, musicGainDb: g }); return level(m, 3.6, 4.6, 3000) - level(m, 3.6, 4.6, 300); };
   assert.ok(gap(-14) - gap(0) > 1.5, `${gap(-14)} against ${gap(0)}`);
+});
+test("music can be quieter or silent in chosen scenes, and comes back", () => {
+  const sc = (id, music) => ({ id, type: "title", dur: 4, lines: ["x"], music }), T0 = { a: { start: 0, end: 4 }, b: { start: 4, end: 8 }, c: { start: 8, end: 12 }, d: { start: 12, end: 16 } }, brief = (...m) => ({ category: "film", durationSeconds: 16, content: { scenes: ["a", "b", "c", "d"].map((x, i) => sc(x, m[i])) } });
+  assert.deepEqual(musicDips(brief("off", "quiet", "quiet"), T0), [{ start: -1, end: 4, gain: 0 }, { start: 4, end: 12, gain: 0.2 }]);
+  const part = (m) => { const out = f(`d${m}.wav`); mixSoundtrack({ out, total: 16, music: f("low.mp3"), musicLoop: true, dips: musicDips(brief(...m), T0) }); return [[1, 3], [5, 7], [13, 15]].map(([x, y]) => level(out, x, y, 300)); };
+  const [a, off, back] = part([null, "off"]), [b, quiet] = part([null, "quiet"]); assert.ok(off < -60, `silent: ${off}`); assert.ok(back - a > -4, `back: ${a}, ${back}`); assert.ok(b - quiet > 7, `quieter: ${b}, ${quiet}`);
+  assert.match(filmProblems({ scenes: [sc("a", "loud")] }).join(), /music: quiet or off/);
 });
 test("a film's own rules for music, clip sound and transition length", () => {
   const film = { scenes: [{ id: "a", type: "title", dur: 3, lines: ["Hi"] }, { id: "b", type: "cta", dur: 3, in: "fade", inFor: 1.4 }] }, brief = (x) => filmBriefs({ film: { ...film, ...x }, id: "t", name: "T" })[0], demo = "assets/demo/none.mp3";

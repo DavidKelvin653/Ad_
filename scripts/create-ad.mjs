@@ -6,6 +6,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { loadBrief, BriefError, ROOT, PKG_ROOT } from "./lib/brief.mjs";
 import { FONT_FILES, ASPECTS, setSceneOverrides } from "../templates/shared/base.mjs";
+import { playable } from "../engine/clips.mjs";
 import { makeSoundtrack } from "../engine/soundtrack.mjs";
 import { durationOf, probe } from "../adapters/media/ffmpeg.mjs";
 import { makeNarration, sceneNeeds, placeNarration } from "../adapters/voice/voice.mjs";
@@ -59,8 +60,9 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
   const sizes = {};
   const rights = [];
   const copyIn = (role, abs, declared) => {
-    const name = `${role}${path.extname(abs).toLowerCase()}`;
-    fs.copyFileSync(abs, path.join(dir, "assets/media", name));
+    const from = brief.category === "film" && /\.(mp4|mov|webm)$/i.test(abs) ? playable(abs) : abs; // phone clips: a plain copy
+    const name = `${role}${path.extname(from).toLowerCase()}`;
+    fs.copyFileSync(from, path.join(dir, "assets/media", name));
     media[role] = `assets/media/${name}`;
     if (/\.(png|jpe?g|webp)$/i.test(name)) {
       const st = probe(abs).streams.find((x) => x.width);

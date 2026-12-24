@@ -9,7 +9,12 @@ const TASKS = {
   briefs: async (a) => (await import("./screen.mjs")).screenBriefs(a),
   speak: async ({ text, voice }) => { const v = await import("../adapters/voice/voice.mjs"), { key, seconds } = v.speak(v.spoken(text), { voiceId: voice }); return { key, seconds }; },
   filmSound: async ({ brief }) => (await import("./soundtrack.mjs")).filmSound(brief),
-  film: async (a) => ({ briefs: (await import("./film.mjs")).filmBriefs(a) }),
+  film: async ({ live, ...a }) => {
+    const briefs = (await import("./film.mjs")).filmBriefs(a); if (!live) return { briefs };
+    const { playable } = await import("./clips.mjs"), { ROOT } = await import("../scripts/lib/brief.mjs"); // what a browser can play
+    for (const b of briefs) for (const x of b.assets) if (/\.(mp4|mov|webm)$/i.test(x.path)) x.path = path.relative(ROOT, playable(path.join(ROOT, x.path))).split(path.sep).join("/");
+    return { briefs };
+  },
   pack: async ({ id, quality }) => {
     const { exportPack } = await import("./pack.mjs"), { ROOT } = await import("../scripts/lib/brief.mjs");
     const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/"), out = exportPack(id, { quality });
@@ -28,7 +33,7 @@ const TASKS = {
     }
     const m = await import("../adapters/media/analyze.mjs");
     if (kind === "video") {
-      const a = m.analyzeVideo((await import("./screen.mjs")).normaliseVideo(file));
+      const a = m.analyzeVideo((await import("./clips.mjs")).normaliseVideo(file));
       return { w: a.w, h: a.h, duration: +a.duration.toFixed(2), idleSeconds: +a.idle.reduce((x, [s, e]) => x + e - s, 0).toFixed(1) };
     }
     const a = m.analyzeImage(file);

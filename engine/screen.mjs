@@ -2,6 +2,7 @@
 // get finished motion graphics": converts the media (GIF/WebM/MOV → constant-fps MP4), analyses it,
 // plans the edit (idle time fast-forwarded to fit the slot), directs the smart-zoom camera, extracts
 // poster/end frames, derives a brand palette from the pixels, and writes one brief per aspect ratio.
+import { derivedDir, normaliseVideo } from "./clips.mjs";
 import { spoken } from "../adapters/voice/voice.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -32,22 +33,7 @@ export function collectScreenMedia(input) {
   return { videos, images };
 }
 
-function derivedDir(file) {
-  const d = path.join(path.dirname(file), ".derived");
-  fs.mkdirSync(d, { recursive: true });
-  return d;
-}
-
-/** Constant-30-fps H.264 MP4 (what HyperFrames seeks frame-accurately). Cached next to the source. */
-export function normaliseVideo(file) {
-  const out = path.join(derivedDir(file), path.basename(file, path.extname(file)) + ".norm.mp4");
-  if (fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(file).mtimeMs) return out;
-  const st = probe(file).streams.find((s) => s.width);
-  // even dimensions, capped at 2560 wide; GIF palettes expanded properly
-  const scale = st.width > 2560 ? "scale=2560:-2" : "scale=trunc(iw/2)*2:trunc(ih/2)*2";
-  ffmpeg(["-i", file, "-vf", `fps=30,${scale},format=yuv420p`, "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-movflags", "+faststart", "-an", out]);
-  return out;
-}
+export { normaliseVideo };
 
 function frameAt(video, t, name) {
   const out = path.join(derivedDir(video), `${path.basename(video, ".mp4")}.${name}.png`);

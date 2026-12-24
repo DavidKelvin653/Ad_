@@ -21,6 +21,13 @@ function clipSounds(brief, T, dir) {
     return [{ file: out, start: at.start, dur }];
   });
 }
+const GAIN = { quiet: 0.2, off: 0 };
+/** Where scenes ask for quieter music or none; neighbours that ask the same are one stretch. */
+export function musicDips(brief, T) {
+  if (brief.category !== "film") return [];
+  const out = []; brief.content.scenes.forEach((s, i) => { const at = T[s.id ?? `s${i + 1}`]; if (!s.music) return; const last = out.at(-1); if (last?.level === s.music && Math.abs(last.end - at.start) < 1e-3) last.end = at.end; else out.push({ level: s.music, start: at.start, end: at.end }); });
+  return out.map((d) => ({ start: d.start ? d.start : -1, end: d.end >= brief.durationSeconds - 1e-3 ? d.end + 1 : d.end, gain: GAIN[d.level] })); // no glide at the very start or end of the film
+}
 /** @returns {{file: string|null, rights: object[]}} the mixed soundtrack of `brief` in `dir` */
 export function makeSoundtrack(brief, T, narration, dir) {
   fs.mkdirSync(dir, { recursive: true }); const a = brief.audio, rights = [], clips = clipSounds(brief, T, dir), voices = [...narration, ...clips]; let music = null;
@@ -35,7 +42,7 @@ export function makeSoundtrack(brief, T, narration, dir) {
   if (clips.length) rights.push({ role: "clip sound", file: dir, rights: "supplied by user" });
   if (!music && !voices.length) return { file: null, rights };
   const file = path.join(dir, "soundtrack.wav");
-  mixSoundtrack({ out: file, total: brief.durationSeconds, music, musicGainDb: (voices.length ? -2 : 0) + (a.musicDb || 0), musicFrom: a.musicFrom, musicLoop: a.musicLoop, voices });
+  mixSoundtrack({ out: file, total: brief.durationSeconds, music, musicGainDb: (voices.length ? -2 : 0) + (a.musicDb || 0), musicFrom: a.musicFrom, musicLoop: a.musicLoop, dips: musicDips(brief, T), voices });
   return { file, rights };
 }
 
@@ -45,7 +52,7 @@ export const soundFile = (key) => (/^[0-9a-f]{64}$/.test(key) ? path.join(CACHE,
 export function filmSound(brief) {
   const b = validateBrief(structuredClone(brief)), T = build(b, { media: {}, sizes: {}, captions: [], audio: null }).timeline, stamp = (f) => { const s = fs.statSync(f); return [f, s.size, s.mtimeMs]; };
   const clips = b.content.scenes.filter((s) => s.type === "clip" && s.sound), used = [...(b.audio.music === "file" ? [b._media.music] : []), ...clips.map((s) => b._media[s.asset])];
-  const key = crypto.createHash("sha256").update(JSON.stringify(["1", b.voice, b.audio, T, clips, used.map(stamp)])).digest("hex"), file = soundFile(key);
+  const key = crypto.createHash("sha256").update(JSON.stringify(["2", b.voice, b.audio, T, clips, musicDips(b, T), used.map(stamp)])).digest("hex"), file = soundFile(key);
   if (!fs.existsSync(file)) {
     fs.mkdirSync(CACHE, { recursive: true }); const dir = fs.mkdtempSync(path.join(CACHE, ".make-"));
     try {

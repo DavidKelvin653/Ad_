@@ -27,17 +27,18 @@ export function durationOf(file) {
 /**
  * Mix music, narration and effects into one soundtrack WAV.
  * - music is ducked under narration with sidechain compression
+ * - `dips` lower the music between two moments: {start, end, gain 0-1}, each with a 0.4 s glide
  * - narration segments are placed at absolute times with adelay
  * - result is loudness-normalised to about -16 LUFS integrated, -1.5 dBTP
  */
-export function mixSoundtrack({ out, total, music, musicGainDb = -4, musicFrom = 0, musicLoop = false, voices = [] }) {
+export function mixSoundtrack({ out, total, music, musicGainDb = -4, musicFrom = 0, musicLoop = false, dips = [], voices = [] }) {
   const inputs = [];
   const filters = [];
   let idx = 0;
   const labels = {};
   if (music) {
     inputs.push(...(musicLoop ? ["-stream_loop", "-1"] : []), ...(musicFrom ? ["-ss", String(musicFrom)] : []), ...(musicLoop ? ["-t", String(total + 1)] : []), "-vn", "-i", music);
-    filters.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${musicGainDb}dB,apad,atrim=0:${total}[mus]`);
+    filters.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${musicGainDb}dB${dips.map((d) => `,volume=eval=frame:volume='1-${(1 - d.gain).toFixed(3)}*clip(min((t-${d.start})/0.4+0.5,(${d.end}-t)/0.4+0.5),0,1)'`).join("")},apad,atrim=0:${total}[mus]`);
     labels.music = "mus";
     idx++;
   }

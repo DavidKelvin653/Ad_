@@ -28,10 +28,10 @@ test("files join a film that already exists: each brings its scene, undo takes b
   const e = await open(base), { pg } = e; await e.settled();
   await e.file(() => pg.click("#f-file"), f("green.mp4")); await pg.waitForSelector("#p-sound"); await e.settled();
   assert.deepEqual(await e.live().evaluate(() => { const v = document.querySelector("video"); return [v.style.visibility, v.videoWidth]; }), ["visible", 640]);
-  await pg.check("#p-sound"); await e.file(() => pg.selectOption("#f-add", "image"), f("red.png")); await pg.waitForFunction(() => document.querySelectorAll("[data-scene]").length === 4);
+  await pg.check("#p-sound"); await pg.selectOption("#p-music", "off"); await e.file(() => pg.selectOption("#f-add", "image"), f("red.png")); await pg.waitForFunction(() => document.querySelectorAll("[data-scene]").length === 4);
   await e.file(() => pg.click("#f-file"), path.join(PKG_ROOT, "assets/demo/nordlys-flask.glb")); await pg.waitForFunction(() => document.querySelectorAll("[data-scene]").length === 5); await pg.click("#f-undo"); await pg.waitForFunction(() => document.querySelectorAll("[data-scene]").length === 4); await e.settled();
   const film = await e.save(); assert.deepEqual(film.scenes.map((x) => [x.type, x.asset, x.sound]), [["title", undefined, undefined], ["clip", "video", true], ["image", "image", undefined], ["cta", undefined, undefined]]);
-  assert.deepEqual(film.assets.map((x) => x.role), ["video", "image"], "the undone model is gone"); assert.deepEqual(e.errors, []);
+  assert.equal(film.scenes[1].music, "off"); assert.deepEqual(film.assets.map((x) => x.role), ["video", "image"], "the undone model is gone"); assert.deepEqual(e.errors, []);
 });
 test("captions show in the live picture at the moment they are said, and can be switched off", opts, async () => {
   const e = await open({ ...base, voice: "af_heart", scenes: [{ ...base.scenes[0], say: "Every word can be read." }, base.scenes[1]] }), { pg } = e; await e.settled();

@@ -27,6 +27,10 @@ The planets keep true relative distances and periods; their sizes do not. DNA an
 
 **Files.** "Add a picture, clip or 3D model" adds a file to a film you already have, with a scene for it. A film has one 3D model: a new one replaces it.
 
+**Music in a scene.** `music: "quiet"` or `"off"` lowers or stops the music during that scene, with a short glide at each end.
+
+**Phone clips.** A clip that is stored sideways, in high dynamic range, in HEVC or with an uneven frame rate is shown and rendered from a plain copy (H.264, 30 frames a second, at most 2560 pixels) in `.derived` next to it. The original is kept as it is, and its sound is used. The colours need an FFmpeg with `zscale`; without it they look pale, and the log says so.
+
 **Transitions.** `in` with `inFor` (0.2 to 2 seconds in all, 0.7 if left out): half at the end of the scene before, half at the start of this one, never more than half of either scene.
 
-Not there: several overlapping tracks, one scene dissolving into the next, volume curves, cutting inside your music file.
+Not there: several overlapping tracks, one scene dissolving into the next, free volume curves, cutting inside your music file.

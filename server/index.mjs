@@ -373,7 +373,7 @@ on("GET", "/api/film/voice/:key", (req, res, q, p) => { const f = spokenFile(p.k
 /** The brief of an unsaved film, as the live picture and the sound preview need it. */
 async function draftBrief(b, music) {
   const film = filmFrom(b.film), kit = store.read("brandKits").find((k) => k.id === b.brandKitId) || {}, aspect = b.aspect || "16:9";
-  const [brief] = (await runTask("film", { film: { ...film, claims: [...film.claims, ...unconfirmed(film)] }, id: "live", name: kit.name || String(b.name || "Film").slice(0, 80), colors: kit.colors?.length >= 3 ? kit.colors : undefined, logo: kit.logo, url: kit.url, cta: b.cta || kit.cta, tagline: kit.tagline, disclosure: kit.disclosure?.text ? kit.disclosure : undefined, aspects: [aspect], music }).catch((e) => { throw e.status ? e : Object.assign(e, { status: 400 }); })).briefs;
+  const [brief] = (await runTask("film", { film: { ...film, claims: [...film.claims, ...unconfirmed(film)] }, id: "live", name: kit.name || String(b.name || "Film").slice(0, 80), colors: kit.colors?.length >= 3 ? kit.colors : undefined, logo: kit.logo, url: kit.url, cta: b.cta || kit.cta, tagline: kit.tagline, disclosure: kit.disclosure?.text ? kit.disclosure : undefined, aspects: [aspect], music, live: !music }).catch((e) => { throw e.status ? e : Object.assign(e, { status: 400 }); })).briefs;
   return { brief, film };
 }
 // everything one hears, mixed as a render would; waits its turn with the voice, because both use every core
