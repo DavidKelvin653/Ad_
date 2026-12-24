@@ -108,6 +108,10 @@ With `ACS_API_TOKEN` set, every `/api` and `/files` call needs `Authorization: B
 | `POST /api/produce` | `{brief, quality}` | `202 {id}`: any template, your own brief |
 | `GET /files/outputs/…`, `/files/assets/user/uploads/…` | | videos (range requests), posters, packs |
 
+## Promises need a yes
+
+Saving a project, a remix with new hooks or a brand kit is refused with 400 when its words promise something not confirmed yet (earnings, money, guarantees, health, praise from others, "best", measured results). The answer holds `unconfirmed: [lines]` and `reasons: {line: why}`. Show them to a person, then send the same request again with `confirmed: [lines]`; never confirm them automatically. Projects saved before still render. The rules (`app/claims.mjs`) know English wording only. Ads made from the command line are not stopped: `STORYBOARD.md` lists "Promises to check".
+
 ## Plans and licensing (commercial edition)
 
 `engine/plans.mjs` holds the plan table (Free, Creator, Pro, Team): final renders per month, watermark, brand kits, hook variants and formats per render, seats. The server reads the active plan from `studio-data/license.json` (`{"plan": "pro"}`); your billing system or licence server writes that file (or call `applyPlan()` yourself). Buying a plan is not built; Paystack covers credit packs only. Previews are always unlimited.

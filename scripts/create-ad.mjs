@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Create (or regenerate) a HyperFrames project from a structured brief.
 //   npm run ad:create -- --brief briefs/motion.example.json [--aspect 9:16] [--id my-variant] [--force]
+import { promisesIn, sameWords } from "../app/claims.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -119,6 +120,11 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
   return { brief, dir, timeline, narration, audio: audioRel };
 }
 
+/** Promises in the opening, end card, button and voice that are not among the verified claims. */
+export function promisesToCheck(b) {
+  const said = new Set((b.verifiedClaims || []).map(sameWords)), lines = b.voice?.script || [];
+  return promisesIn([b.hook, b.content?.benefitLine, b.benefitLine, b.cta?.text, ...lines.map((l) => l.caption || l.text)]).filter((x) => !said.has(sameWords(x.text)));
+}
 function storyboard(brief, T, narration) {
   const lines = [
     `# Storyboard — ${brief.projectId}`,
@@ -130,6 +136,7 @@ function storyboard(brief, T, narration) {
     `- Hook: ${brief.hook}`,
     `- CTA: ${brief.cta.text}${brief.cta.url ? ` → ${brief.cta.url}` : ""}`,
     `- Verified claims used: ${(brief.verifiedClaims || []).join("; ") || "none"}`,
+    `- Promises to check: ${promisesToCheck(brief).map((x) => `"${x.text}" (${x.why})`).join("; ") || "none found"}`,
     "",
     "| Scene | Start | End | Duration |",
     "|---|---:|---:|---:|",

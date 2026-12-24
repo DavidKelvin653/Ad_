@@ -62,9 +62,10 @@ export function keepPreview(projectId, version, briefId, file) {
   for (const n of old) fs.rmSync(path.join(dir, `v${n}.mp4`), { force: true });
 }
 const existing = (f) => (f && fs.existsSync(path.join(ROOT, f)) ? f : null);
-const LABELS = { name: "Name", hooks: "Opening", callouts: "Step labels", aspects: "Formats", durations: "Lengths", cta: "Call to action", benefitLine: "End-card line", background: "Background", frame: "Frame", mood: "Music mood", narrate: "Voice-over", redact: "Hidden areas", inputs: "Footage", look: "Look", motionBlur: "Motion blur", order: "Order of scenes", voice: "Voice", music: "Music", openings: "Other openings" };
+const LABELS = { name: "Name", hooks: "Opening", callouts: "Step labels", aspects: "Formats", durations: "Lengths", cta: "Call to action", benefitLine: "End-card line", background: "Background", frame: "Frame", mood: "Music mood", narrate: "Voice-over", redact: "Hidden areas", inputs: "Footage", look: "Look", motionBlur: "Motion blur", order: "Order of scenes", voice: "Voice", music: "Music", openings: "Other openings", confirmed: "Confirmed as true" };
 const show = (k, v) => {
   if (v == null || v === "" || (Array.isArray(v) && !v.length)) return "none";
+  if (k === "confirmed") return v.join(" / ");
   if (k === "hooks") return v.map((h) => h.lines.join(" ")).join(" / ");
   if (k === "callouts") return v.map((c) => `${c.at}s ${c.text}`).join(" / ");
   if (k === "durations") return v.map((d) => `${d}s`).join(", ");

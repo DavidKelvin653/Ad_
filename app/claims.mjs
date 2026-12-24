@@ -14,9 +14,13 @@ const RULES = [
 export const promise = (text) => (typeof text === "string" && RULES.find(([, re]) => re.test(text))?.[0]) || null;
 /** Lines that say the same apart from capitals and punctuation are confirmed together. */
 export const sameWords = (text) => String(text).toLowerCase().replace(/[^\p{L}\p{N}%$€£₦¥₹#]+/gu, " ").trim();
+/** Every promise in a list of lines, once each: [{text, why}]. */
+export function promisesIn(texts) {
+  const seen = new Set();
+  return texts.map((text) => ({ text, why: promise(text) })).filter((x) => x.why && !seen.has(sameWords(x.text)) && seen.add(sameWords(x.text)));
+}
 /** Every promise in the free words of a film, once each: [{text, why}]. `more`: other words shown, such as the button. */
 export function promises(film, more = []) {
-  const joined = (l) => (Array.isArray(l) ? l.join(" ") : null), list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []), seen = new Set();
-  return [...list(film.scenes).flatMap((s) => [joined(s.lines), s.kicker, s.text, ...(film.voice ? [s.say] : []), ...[...list(s.items), ...list(s.parts)].map((x) => x.text)]), ...list(film.openings).flatMap((o) => [joined(o.lines), o.say]), ...more]
-    .map((text) => ({ text, why: promise(text) })).filter((x) => x.why && !seen.has(sameWords(x.text)) && seen.add(sameWords(x.text)));
+  const joined = (l) => (Array.isArray(l) ? l.join(" ") : null), list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
+  return promisesIn([...list(film.scenes).flatMap((s) => [joined(s.lines), s.kicker, s.text, ...(film.voice ? [s.say] : []), ...[...list(s.items), ...list(s.parts)].map((x) => x.text)]), ...list(film.openings).flatMap((o) => [joined(o.lines), o.say]), ...more]);
 }

@@ -24,7 +24,7 @@ import { spokenFile } from "../adapters/voice/voice.mjs";
 import { soundFile } from "../engine/soundtrack.mjs";
 import { chooseConcept } from "../engine/localmodel.mjs";
 import * as timeline from "../app/timeline.mjs";
-import { promises, sameWords } from "../app/claims.mjs";
+import { promises, promisesIn, sameWords } from "../app/claims.mjs";
 import * as reviews from "../engine/reviews.mjs";
 import { Jobs } from "./jobs.mjs";
 import * as store from "../engine/store.mjs";
@@ -86,7 +86,7 @@ function buildBriefs(project) {
     hooks: o.hooks?.length ? o.hooks : undefined, headline: o.hooks?.[0]?.lines,
     callouts: o.callouts, benefitLine: o.benefitLine || kit.tagline, cta: o.cta || kit.cta, aspects: o.aspects, durations: o.durations,
     frame: o.frame, background: o.background, redact: o.redact, kicker: kit.name,
-    disclosure: kit.disclosure?.text ? kit.disclosure : undefined, mood: o.mood, claims: kit.claims || [],
+    disclosure: kit.disclosure?.text ? kit.disclosure : undefined, mood: o.mood, claims: [...(kit.claims || []), ...(o.confirmed || [])],
     narrate: o.narrate ? { voiceId: o.narrate } : undefined,
   };
   const task = project.film ? "film" : "briefs";
@@ -100,7 +100,7 @@ function buildBriefs(project) {
     if (briefCache.size > 200) briefCache.delete(briefCache.keys().next().value);
   }
   // the same video whatever its project is called: a copy of something turned down is still turned down
-  const content = crypto.createHash("sha256").update(JSON.stringify([{ ...args, id: 0, name: kit.name || 0 }, files])).digest("hex");
+  const content = crypto.createHash("sha256").update(JSON.stringify([{ ...args, id: 0, name: kit.name || 0, claims: kit.claims || [] }, files])).digest("hex");
   return briefCache.get(key).then((r) => { contents.set(r.version, content); return structuredClone(r); });
 }
 const updateProject = (id, fn) => { let out = null; store.update("projects", (ps) => ps.map((p) => (p.id === id ? (out = { ...p, ...fn(p), updatedAt: new Date().toISOString() }) : p))); return out; };
@@ -190,6 +190,7 @@ returnCredits({ olderThanMs: 45 * 60000 });
 async function createRemix(src, b = {}, extra = {}) {
   const o = structuredClone(src.options);
   for (const k of ["hooks", "aspects", "durations", "background", "frame", "narrate"]) if (b[k] !== undefined) o[k] = b[k];
+  if (b.confirmed) o.confirmed = statements([...(o.confirmed || []), ...statements(b.confirmed)]);
   const name = b.name || `${src.name} (remix)`;
   const slug = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28);
   const project = { ...structuredClone(src), id: store.newId("prj"), name, slug: `${slug}-${Date.now().toString(36).slice(-4)}`, parentId: src.id, options: o, renders: {}, publishedAt: null, seenAt: null, refreshDraftId: null, autoRefreshOf: null, approval: null, review: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), ...extra };
@@ -253,7 +254,7 @@ export async function autoRefresh(now = new Date()) {
     const src = st.projects.find((p) => p.id === due.id);
     if (!src || src.film || src.refreshDraftId || st.projects.some((p) => p.autoRefreshOf === src.id)) continue;
     const used = new Set((src.options.hooks || []).map((h) => h.id).filter(Boolean));
-    const fresh = src.hookSlots ? suggestHooks(src.hookSlots, { limit: 10 }).filter((h) => !used.has(h.id)).slice(0, Math.min(2, entitlementsFor(store.read("license")).variantsPerRender)) : [];
+    const fresh = src.hookSlots ? suggestHooks(src.hookSlots, { limit: 10 }).filter((h) => !used.has(h.id) && !newPromises([h.lines.join(" ")], src.options.confirmed || []).length).slice(0, Math.min(2, entitlementsFor(store.read("license")).variantsPerRender)) : [];
     const change = fresh.length ? { hooks: fresh } : (src.options.durations || []).includes(15) ? { background: src.options.background === "light" ? "mesh" : "light" } : { durations: [15] };
     try {
       const remix = await createRemix(src, { ...change, name: `${src.name} — refresh ${now.toISOString().slice(0, 10)}` }, { autoRefreshOf: src.id });
@@ -313,13 +314,16 @@ on("POST", "/api/brand-kits", async (req, res) => {
   if (store.read("brandKits").length >= ent.brandKits) return fail(res, 402, `${ent.name} plan includes ${ent.brandKits} brand kit${ent.brandKits === 1 ? "" : "s"}`, { upgrade: true });
   if (!b.name) return fail(res, 400, "name is required");
   if (b.colors && !(Array.isArray(b.colors) && b.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c)))) return fail(res, 400, "colors must be hex like #1A2B3C");
-  const kit = { id: store.newId("kit"), name: String(b.name).slice(0, 60), url: b.url || "", colors: b.colors || [], cta: b.cta || "Try it free", tagline: b.tagline || "", logo: b.logo || null, disclosure: b.disclosure || null, claims: Array.isArray(b.claims) ? b.claims.slice(0, 50) : [], createdAt: new Date().toISOString() };
+  const kit = { id: store.newId("kit"), name: String(b.name).slice(0, 60), url: b.url || "", colors: b.colors || [], cta: b.cta || "Try it free", tagline: b.tagline || "", logo: b.logo || null, disclosure: b.disclosure || null, claims: statements([...(Array.isArray(b.claims) ? b.claims.slice(0, 50) : []), ...statements(b.confirmed)]), createdAt: new Date().toISOString() };
+  if (askFirst(res, newPromises([kit.cta, kit.tagline], kit.claims))) return;
   store.update("brandKits", (ks) => [...ks, kit]);
   store.track("brand-kit");
   send(res, 201, kit);
 });
 on("PUT", "/api/brand-kits/:id", async (req, res, q, p) => {
-  const b = await json(req);
+  const { confirmed, ...b } = await json(req), was = store.read("brandKits").find((k) => k.id === p.id);
+  if (was && (confirmed || b.claims !== undefined)) b.claims = statements([...(b.claims ?? was.claims ?? []), ...statements(confirmed)]);
+  if (was && (b.cta !== undefined || b.tagline !== undefined) && askFirst(res, newPromises([b.cta ?? was.cta, b.tagline ?? was.tagline], b.claims ?? was.claims ?? []))) return;
   let found = null;
   store.update("brandKits", (ks) => ks.map((k) => (k.id === p.id ? (found = { ...k, ...b, id: k.id }) : k)));
   found ? send(res, 200, found) : fail(res, 404, "no such brand kit");
@@ -337,7 +341,15 @@ on("GET", "/api/projects/:id", async (req, res, q, p) => {
     exports720: Object.fromEntries(ids.map((id) => [id, current720(id)]).filter(([, f]) => f)) });
 });
 // one place decides what an option may look like, for new projects and for edits
-const optionsFrom = (b) => ({ hooks: b.hooks || [], callouts: b.callouts || [], aspects: b.aspects || ["9:16", "16:9"], durations: b.durations || [20], cta: b.cta, benefitLine: b.benefitLine, frame: b.frame, background: b.background, redact: b.redact || [], mood: b.mood, narrate: typeof b.narrate === "string" && /^[a-z]{2}_[a-z]+$/.test(b.narrate) ? b.narrate : null });
+/** Lines the owner said are true and can be proven. */
+const statements = (l) => [...new Set((Array.isArray(l) ? l : []).filter((c) => typeof c === "string" && c.trim() && c.length <= 400))].slice(0, 100);
+const newPromises = (texts, confirmed) => { const said = new Set(confirmed.map(sameWords)); return promisesIn(texts).filter((x) => !said.has(sameWords(x.text))); };
+/** The answer when words need the owner's yes first; sending the same request with `confirmed: [those lines]` goes through. True if it was sent. */
+const askFirst = (res, list) => list.length > 0 && (fail(res, 400, `please confirm that these statements are true: ${list.map((x) => `"${x.text}"${x.why ? ` (${x.why})` : ""}`).join(", ")}`, { unconfirmed: list.map((x) => x.text), reasons: Object.fromEntries(list.filter((x) => x.why).map((x) => [x.text, x.why])) }), true);
+/** What a project's words promise without a yes so far, brand kit included. */
+const projectAsks = (pr) => { const k = kitFor(pr) || {}, o = pr.options, cta = o.cta || k.cta, kitSaid = k.claims || [];
+  return pr.film ? toConfirm({ ...pr.film, claims: [...pr.film.claims, ...kitSaid] }, [cta, k.tagline]) : newPromises([...o.hooks.flatMap((h) => (Array.isArray(h?.lines) ? [h.lines.join(" ")] : [])), ...o.callouts.map((c) => c?.text), o.benefitLine || k.tagline, cta], [...kitSaid, ...(o.confirmed || [])]); };
+const optionsFrom = (b) => ({ hooks: b.hooks || [], callouts: b.callouts || [], aspects: b.aspects || ["9:16", "16:9"], durations: b.durations || [20], cta: b.cta, benefitLine: b.benefitLine, frame: b.frame, background: b.background, redact: b.redact || [], mood: b.mood, narrate: typeof b.narrate === "string" && /^[a-z]{2}_[a-z]+$/.test(b.narrate) ? b.narrate : null, ...(statements(b.confirmed).length ? { confirmed: statements(b.confirmed) } : {}) });
 // what other applications can call, for code generators and API tools; made from the routes themselves so it cannot go stale
 on("GET", "/api/openapi.json", (req, res) => {
   const paths = {};
@@ -388,21 +400,21 @@ on("GET", "/api/film/sound/:key", (req, res, q, p) => { const f = soundFile(p.ke
 const live = new Map();
 on("POST", "/api/film/live", async (req, res) => {
   const b = await json(req), { brief, film } = await draftBrief(b, false);
-  const ask = toConfirm(film, b.cta), nonce = newNonce(), page = livePage({ ...brief, render: { ...brief.render, fx: "lite" } }, { nonce, fileUrl: (p) => `/files/${p}`, spoken: b.spoken && typeof b.spoken === "object" ? b.spoken : {} }), id = crypto.randomUUID();
+  const kit = store.read("brandKits").find((k) => k.id === b.brandKitId) || {}, ask = toConfirm({ ...film, claims: [...film.claims, ...(kit.claims || [])] }, [b.cta || kit.cta, kit.tagline]), nonce = newNonce(), page = livePage({ ...brief, render: { ...brief.render, fx: "lite" } }, { nonce, fileUrl: (p) => `/files/${p}`, spoken: b.spoken && typeof b.spoken === "object" ? b.spoken : {} }), id = crypto.randomUUID();
   live.set(id, { html: page.html, nonce, who: req.who.name }); while (live.size > 40) live.delete(live.keys().next().value);
   send(res, 201, { url: `/live/page/${id}`, width: page.width, height: page.height, seconds: page.seconds, unconfirmed: ask.map((c) => c.text), reasons: Object.fromEntries(ask.filter((c) => c.why).map((c) => [c.text, c.why])) });
 });
 const unconfirmed = (film) => [...new Set(filmClaims(film))].filter((c) => !film.claims.includes(c));
 /** Statements, and promises in any other words, that the owner has not confirmed yet: [{text, why?}]. Asked when a film is saved, never of films saved before. */
-const toConfirm = (film, cta) => { const must = unconfirmed(film), said = new Set([...film.claims, ...must].map(sameWords)); return [...must.map((text) => ({ text })), ...promises(film, [cta]).filter((x) => !said.has(sameWords(x.text)))]; };
-const claimProblem = (film, cta) => { const l = toConfirm(film, cta); return l.length ? `please confirm that these statements are true: ${l.map((x) => `"${x.text}"${x.why ? ` (${x.why})` : ""}`).join(", ")}` : null; };
+const toConfirm = (film, more) => { const must = unconfirmed(film), said = new Set([...film.claims, ...must].map(sameWords)); return [...must.map((text) => ({ text })), ...promises(film, more).filter((x) => !said.has(sameWords(x.text)))]; };
 on("POST", "/api/projects", async (req, res) => {
   const b = await json(req);
-  if (b.film) { b.film = filmFrom(b.film); b.inputs = filmFiles(b.film); b.durations = []; const no = claimProblem(b.film, b.cta); if (no) return fail(res, 400, no); }
+  if (b.film) { b.film = filmFrom(b.film); b.inputs = filmFiles(b.film); b.durations = []; b.film.claims = statements([...b.film.claims, ...statements(b.confirmed)]); delete b.confirmed; }
   if (!b.name || !Array.isArray(b.inputs) || (!b.inputs.length && !b.film)) return fail(res, 400, "name and inputs (uploaded file paths) are required");
   for (const i of b.inputs) if (!String(i).startsWith("assets/")) return fail(res, 400, "inputs must be uploaded files (assets/...)");
   const slug = String(b.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28) || "video";
   const project = { id: store.newId("prj"), name: String(b.name).slice(0, 80), slug: `${slug}-${Date.now().toString(36).slice(-4)}`, brandKitId: b.brandKitId || null, inputs: b.inputs, ...(b.film ? { film: b.film } : {}), parentId: b.parentId || null, options: optionsFrom(b), hookSlots: b.hookSlots && typeof b.hookSlots === "object" ? Object.fromEntries(Object.entries(b.hookSlots).filter(([k, v]) => ["product", "pain", "outcome", "action", "audience"].includes(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 120)])) : null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), renders: {} };
+  if (askFirst(res, projectAsks(project))) return;
   try {
     const { briefs, analysis, colors, version } = await buildBriefs(project);
     Object.assign(project, describe(project, briefs), { analysis, colors });
@@ -417,10 +429,11 @@ on("POST", "/api/projects", async (req, res) => {
 on("PATCH", "/api/projects/:id", async (req, res, q, p) => {
   const b = await json(req), pr = findProject(p.id);
   if (busyWith(pr.id)) return fail(res, 409, "a job of this project is still running; wait for it or cancel it first");
-  const next = { ...pr, name: b.name ? String(b.name).slice(0, 80) : pr.name, brandKitId: b.brandKitId !== undefined ? b.brandKitId || null : pr.brandKitId, options: optionsFrom({ ...pr.options, ...b }) };
+  const next = { ...pr, name: b.name ? String(b.name).slice(0, 80) : pr.name, brandKitId: b.brandKitId !== undefined ? b.brandKitId || null : pr.brandKitId, options: optionsFrom({ ...pr.options, ...b, confirmed: [...(pr.options.confirmed || []), ...statements(b.confirmed)] }) };
   if (b.edits && !pr.film) return fail(res, 400, "only films have a timeline to edit");
   if (pr.film && (b.film || b.edits)) { next.film = filmFrom(b.film || pr.film); if (b.edits) next.film = { ...next.film, ...timeline.apply(next.film, b.edits) }; next.film = filmFrom(next.film); next.inputs = filmFiles(next.film); }
-  if (pr.film && (b.film || b.edits || b.cta)) { const no = claimProblem(next.film, next.options.cta); if (no) return fail(res, 400, no); }
+  if (pr.film && b.confirmed) { next.film = { ...next.film, claims: statements([...next.film.claims, ...statements(b.confirmed)]) }; delete next.options.confirmed; }
+  if (["film", "edits", "hooks", "callouts", "cta", "benefitLine", "brandKitId"].some((k) => b[k] !== undefined) && askFirst(res, projectAsks(next))) return;
   let built;
   try { built = await buildBriefs(next); } catch (e) { return fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
   if (built.version === await versionOf(pr).catch(() => null) && next.name === pr.name) return fail(res, 409, "nothing changed");
@@ -443,6 +456,7 @@ on("POST", "/api/projects/:id/remix", async (req, res, q, p) => {
   const b = await json(req);
   const src = store.read("projects").find((x) => x.id === p.id);
   if (!src) return fail(res, 404, "no such project");
+  if (b.hooks && !src.film && askFirst(res, projectAsks({ ...src, options: { ...src.options, hooks: Array.isArray(b.hooks) ? b.hooks : [], confirmed: [...(src.options.confirmed || []), ...statements(b.confirmed)] } }))) return;
   try { send(res, 201, await createRemix(src, b)); } catch (e) { fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
 });
 on("POST", "/api/projects/:id/seen", (req, res, q, p) => { store.update("projects", (ps) => ps.map((x) => (x.id === p.id && !x.seenAt ? { ...x, seenAt: new Date().toISOString() } : x))); send(res, 200, { ok: true }); });

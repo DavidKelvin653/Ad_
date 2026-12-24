@@ -12,9 +12,22 @@ async function api(path, opts = {}) {
     const token = prompt("This studio needs an access token:");
     if (token && (await fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) })).ok) return api(path, opts);
   }
+  if (r.status === 400 && data.unconfirmed?.length && opts.ask !== false && typeof opts.body === "string") {
+    if (!(await confirmDialog(data))) throw new Error("Not saved. Change those words, or confirm that they are true.");
+    const b = JSON.parse(opts.body); return api(path, { ...opts, body: JSON.stringify({ ...b, confirmed: [...(b.confirmed || []), ...data.unconfirmed] }) });
+  }
   if (!r.ok) throw Object.assign(new Error(data.error || r.statusText), { status: r.status, data });
   return data;
 }
+/** Asks for a yes to every promise in the words about to be saved. */
+const confirmDialog = ({ unconfirmed, reasons = {} }) => new Promise((ok) => {
+  const d = $("#dialog"); let yes = false;
+  d.innerHTML = `<h2>Can you prove this?</h2><p class="muted small">These words make a promise. Ads with promises you cannot prove can be refused or cause legal trouble.</p>
+    ${unconfirmed.map((t) => `<label class="tick"><input type="checkbox" data-true> <span>“${esc(t)}” is true and I can prove it${reasons[t] ? ` <span class="muted small">(${esc(reasons[t])})</span>` : ""}</span></label>`).join("")}
+    <div class="row between" style="margin-top:16px"><button class="btn line" id="c-no">Change the words</button><button class="btn" id="c-yes" disabled>Confirm and save</button></div>`;
+  const ticks = [...d.querySelectorAll("[data-true]")]; ticks.forEach((t) => (t.onchange = () => { $("#c-yes").disabled = !ticks.every((x) => x.checked); }));
+  $("#c-no").onclick = () => d.close(); $("#c-yes").onclick = () => { yes = true; d.close(); }; d.addEventListener("close", () => ok(yes), { once: true }); d.showModal();
+});
 const post = (p, b) => api(p, { method: "POST", body: JSON.stringify(b || {}) });
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3600); }
 const fileUrl = (rel) => `/files/${rel}`;

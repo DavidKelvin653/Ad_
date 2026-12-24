@@ -92,3 +92,13 @@ test("promises in any words need the owner's yes before a film is saved; plain w
   const l = await a.livePreview({ film: { scenes: [{ ...scenes[0], lines: ["Number one", "in town"] }, scenes[1]] }, aspect: "16:9", name: "C" }); assert.deepEqual([l.unconfirmed, l.reasons], [["Number one in town"], { "Number one in town": "better than all others" }]);
   const long = `${"Quiet words come first. ".repeat(11)}Guaranteed.`; assert.ok(long.length > 200); await a.createFilm({ name: "C", film: { ...film, scenes: [{ ...scenes[0], say: long }, scenes[1]], claims: [long] } });
 });
+
+test("screen ads and brand kits ask about promises too; a confirmed line stays confirmed and does not hide a rejected copy", async () => {
+  const s = await studio(), a = await s.as("sc", ["read", "render"]), PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"), up = await a.upload("p.png", PNG), kitBody = { name: "K", cta: "Start free", tagline: "The best way to work" };
+  await assert.rejects(s.admin.req("POST", "/api/brand-kits", kitBody), (e) => e.status === 400 && /better than all/.test(e.message)); const kit = await s.admin.req("POST", "/api/brand-kits", { ...kitBody, confirmed: ["The best way to work"] }); assert.deepEqual(kit.claims, ["The best way to work"]);
+  await assert.rejects(s.admin.req("PUT", `/api/brand-kits/${kit.id}`, { cta: "Double your sales" }), refused(400, /Double your sales/)); assert.equal((await s.admin.req("PUT", `/api/brand-kits/${kit.id}`, { cta: "Start now" })).cta, "Start now");
+  const body = { name: "Ad", inputs: [up.path], brandKitId: kit.id, aspects: ["1:1"], durations: [15], hooks: [{ lines: ["Save 10 hours", "every week"] }] }; await assert.rejects(a.createProject(body), refused(400, /"Save 10 hours every week" \(a measured result\)/));
+  const p = await a.createProject({ ...body, confirmed: ["Save 10 hours every week"] }); assert.deepEqual(p.options.confirmed, ["Save 10 hours every week"]);
+  const edit = (b) => a.req("PATCH", `/api/projects/${p.id}`, b); await assert.rejects(edit({ cta: "Earn today" }), refused(400, /Earn today/)); const q = await edit({ cta: "Earn today", confirmed: ["Earn today"] }); assert.deepEqual(q.options.confirmed, ["Save 10 hours every week", "Earn today"]); await edit({ benefitLine: "Made for you" });
+  await assert.rejects(a.req("POST", `/api/projects/${p.id}/remix`, { hooks: [{ lines: ["Results guaranteed"] }] }), refused(400, /guarantee/)); assert.equal((await a.req("POST", `/api/projects/${p.id}/remix`, { aspects: ["9:16"] })).briefIds.length, 1);
+});
