@@ -29,10 +29,21 @@
 - Every new reservation is checked against money spent **plus money already held** by running jobs: total, category and provider.
 - Alerts are recorded at 50%, 80% and 95% (`GET /api/budget`). They are visible in the API only; nothing emails you.
 - When the total is used up, customer-funded jobs pause too, because a billed failure would fall on you.
-- Customer wallets are prepaid and separate. They are credited only by an administrator call that states the payment was verified server-side. **No payment processor is connected**; that is for you to add.
+- Customer wallets are prepaid and separate. They are credited only by a signed payment webhook (below) or an administrator call. **No payment account is connected.**
 - The caps cover what goes through this ledger. Costs billed elsewhere (a server you rent, a domain) are not seen unless you record them, so also set a billing limit with each provider.
 
 The ledger is SQLite (`studio-data/ledger.sqlite`), in whole micro-dollars, with immediate transactions. Tests race 40 reservations from 4 processes against the cap.
+
+## Selling credits
+
+Built for Paystack-style webhooks, off until you set a secret. Not yet run against Paystack itself: try its test mode first.
+
+1. Set `ACS_PAYMENT_SECRET` (your Paystack secret key) on the server only. `ACS_PAYMENT_TEST=1` also accepts test-mode events, which are not real money.
+2. Administrator: `PUT /api/credits/packs {"id":"starter","amount":500000,"currency":"NGN","micros":3000000}`. The amount is in kobo; `micros` is the credit granted ($3).
+3. Your app: `POST /api/credits/orders {"packId":"starter"}` returns `reference`, `amount` and `currency`. Start the Paystack payment with exactly those. This step is yours to add.
+4. Paystack calls `POST /api/payments/webhook`. Credits are added only if the signature is valid and the amount and currency match the order, once per order.
+
+A refund takes credits back in proportion. If they were already spent the wallet goes below zero, which blocks new paid jobs; free local rendering still works.
 
 ## Turning on a render worker
 
@@ -53,7 +64,8 @@ Not measured: real cloud prices, start-up time or speed. Benchmark a worker befo
 
 ## Access
 
-- **Scopes:** `read`, `render`, `spend`, `admin`. Create a key with `npm run keys -- create --name torchgrowth --scopes read,render`; it is shown once and only a hash is kept.
+- **Scopes:** `read`, `render`, `approve`, `spend`, `admin`. Create a key with `npm run keys -- create --name torchgrowth --scopes read,render`; it is shown once and only a hash is kept.
+- **Sign-off:** `PUT /api/settings {"requireApproval": true}` holds final renders until `POST /api/projects/:id/approve`. Any change needs approval again. Changing the setting needs the `approve` scope.
 - Budgets, providers, wallets, keys, webhooks and cleanup need `admin` (the master `ACS_API_TOKEN` has it).
 - The server refuses to listen beyond this machine without a token, and refuses cross-site browser requests.
 - **One workspace per tenant** (`ACS_WORKSPACE`): run one server per customer. Files, caches, keys, wallet and ledger are then separate. One server does not host several customers.

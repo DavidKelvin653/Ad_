@@ -94,6 +94,8 @@ npm run ad:all -- --brief <file> --cache   # re-render only the scenes that chan
 npm test
 ```
 
+Also: `npm run models:cutout` then `npm run cutout -- assets/user/photo.jpg` removes a photo's background locally, `npm run export:720 -- <id>` makes a 720p copy, and a brief with category `model-3d` turns a `.glb` model into a 3D product film (example: `briefs/acceptance/accept-3d-16x9.json`).
+
 Everything runs locally at no extra cost. Paid render workers are off until an administrator approves one, with a hard monthly cap: [docs/COST_ARCHITECTURE.md](docs/COST_ARCHITECTURE.md). What is and isn't built: [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md). Measurements: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Studio app & engine

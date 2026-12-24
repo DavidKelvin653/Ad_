@@ -25,13 +25,15 @@ Versions are pinned in `package.json` / `package-lock.json` (`npm ci`). Versions
 | phonemizer | 3.6.0 | pip (dependency) | **GPL-3.0** | Kokoro text→phonemes |
 | espeakng-loader (bundles eSpeak NG) | 0.2.4 | pip (dependency) | **GPL-3.0** (eSpeak NG) | phonemizer backend |
 | soundfile | 0.14.0 | pip | BSD-3-Clause | WAV I/O |
+| Three.js | 0.188.0 (bundled, offline) | npm `three` | MIT | 3D product films |
+| U2-Net small weights | `u2netp.onnx` (4.6 MB, checksum pinned), rembg release `v0.0.0` | `npm run models:cutout` | Apache-2.0 (xuebinqin/U-2-Net) | background removal |
+| esbuild | see `package.json` (devDependency) | `npm ci` | MIT | building the 3D bundle only |
+| TorchForge `node-payments` | commit `83b76a1`, copied into `engine/payments/lib/` | in the repository | owner's own project, licence undecided | payment ledger |
 
 ## Not integrated (deliberately)
 
 | Spec item | Status | Reason |
 |---|---|---|
-| Rembg (P1) | not installed | The demo product image already has transparency. HyperFrames also ships `remove-background` (downloads its own segmentation model on first use). Install either only when you have opaque product photos, and check the model licence. |
-| Three.js (P2) | not installed | No supplied 3D model. Product ads use the photo as-is; the templates never fake unseen sides. |
 | whisper.cpp (P2) | not installed | Caption timings come from measured Kokoro segment durations, so no transcription is needed. HyperFrames can auto-build it (`hyperframes transcribe`) if you supply your own narration. |
 | HeyGen / hosted rendering, avatars, `media-use` providers | never used | Outside scope: paid or hosted. |
 

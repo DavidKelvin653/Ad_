@@ -1,7 +1,7 @@
 {
   "name": "ai-commercial-studio",
   "version": "0.1.0",
-  "description": "Local-first advertising video studio built on HyperFrames (HTML to MP4) — no subscription, no GPU required.",
+  "description": "Local-first advertising video studio built on HyperFrames (HTML to MP4) \u2014 no subscription, no GPU required.",
   "scripts": {
     "doctor": "node scripts/doctor.mjs",
     "assets:demo": "node scripts/make-demo-assets.mjs",
@@ -10,7 +10,7 @@
     "ad:verify": "node scripts/verify-ad.mjs",
     "ad:all": "node scripts/ad-all.mjs",
     "preview": "node scripts/preview.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test tests/*.test.mjs engine/payments/lib/*.test.mjs",
     "test:smoke": "node scripts/smoke.mjs",
     "campaign": "node scripts/campaign.mjs",
     "screen": "node scripts/from-screen.mjs",
@@ -22,7 +22,11 @@
     "acceptance:offline": "unshare -n sh -c \"ip link set lo up 2>/dev/null; node scripts/acceptance.mjs\"",
     "keys": "node scripts/keys.mjs",
     "cleanup": "node scripts/cleanup.mjs",
-    "worker": "node server/worker.mjs"
+    "worker": "node server/worker.mjs",
+    "models:cutout": "node scripts/models.mjs cutout",
+    "cutout": "node scripts/cutout.mjs",
+    "export:720": "node engine/exports.mjs",
+    "build:3d": "node scripts/build-3d.mjs && node scripts/demo-model.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {
@@ -34,7 +38,9 @@
     "hyperframes": "0.10.44"
   },
   "devDependencies": {
-    "playwright-core": "1.63.0"
+    "esbuild": "0.28.2",
+    "playwright-core": "1.63.0",
+    "three": "0.188.0"
   },
   "private": true,
   "type": "module",

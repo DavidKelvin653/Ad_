@@ -1,0 +1,88 @@
+{
+  "projectId": "accept-3d-16x9",
+  "category": "model-3d",
+  "brand": {
+    "name": "Nordlys",
+    "colors": [
+      "#08131A",
+      "#F2F6F7",
+      "#0E7C86",
+      "#5CD6DE"
+    ]
+  },
+  "demo": true,
+  "objective": "Demonstrate the 3D template",
+  "hook": "Built in five layers.",
+  "cta": {
+    "text": "See how it's made",
+    "url": "nordlys.example"
+  },
+  "durationSeconds": 18,
+  "aspectRatio": "16:9",
+  "verifiedClaims": [
+    "Screw-top lid",
+    "Amber seal ring",
+    "Steel inner wall",
+    "Teal outer body",
+    "Weighted base"
+  ],
+  "assets": [
+    {
+      "type": "model",
+      "role": "model",
+      "path": "assets/demo/nordlys-flask.glb",
+      "rights": "DEMO: original model made for this project (scripts/demo-model.mjs)"
+    }
+  ],
+  "content": {
+    "hookLines": [
+      "Built in",
+      "five layers."
+    ],
+    "hookAccent": [
+      "layers"
+    ],
+    "kicker": "Introducing",
+    "productName": "Nordlys Flask",
+    "descriptor": "A vacuum flask, taken apart.",
+    "parts": [
+      {
+        "node": "Lid",
+        "title": "Screw-top lid"
+      },
+      {
+        "node": "Seal",
+        "title": "Amber seal ring"
+      },
+      {
+        "node": "Inner wall",
+        "title": "Steel inner wall"
+      },
+      {
+        "node": "Outer body",
+        "title": "Teal outer body"
+      },
+      {
+        "node": "Base",
+        "title": "Weighted base"
+      }
+    ],
+    "closing": "Five parts. One flask."
+  },
+  "captionStyle": {
+    "highlight": "#5CD6DE"
+  },
+  "voice": {
+    "mode": "none"
+  },
+  "audio": {
+    "music": "generate",
+    "mood": "confident",
+    "seed": 33
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  }
+}

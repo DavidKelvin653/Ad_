@@ -84,6 +84,19 @@ export class Ledger {
       return this.wallet(tenant);
     });
   }
+  /** Refunds: remove credits up to `total` for this ref (repeat calls only take the difference). A wallet can go below zero, which blocks new jobs. */
+  takeBack(tenant, total, { ref }) {
+    return this.tx(() => {
+      const done = -this.db.prepare("SELECT COALESCE(SUM(micros),0) s FROM topups WHERE tenant=? AND ref LIKE ? || ':%'").get(tenant, ref).s;
+      const diff = total - done;
+      if (diff > 0) {
+        this.db.prepare("INSERT INTO topups(ref, tenant, micros, at) VALUES(?, ?, ?, ?)").run(`${ref}:${total}`, tenant, -diff, new Date().toISOString());
+        this.db.prepare("UPDATE wallets SET balance=balance-? WHERE tenant=?").run(diff, tenant);
+        this.entry({ tenant, funding: "customer", kind: "refund", micros: diff, note: ref });
+      }
+      return this.wallet(tenant);
+    });
+  }
   wallet(tenant) {
     const bal = this.db.prepare("SELECT balance FROM wallets WHERE tenant=?").get(tenant)?.balance || 0;
     const held = this.db.prepare("SELECT COALESCE(SUM(authorised),0) s FROM reservations WHERE tenant=? AND funding='customer' AND status='held'").get(tenant).s;

@@ -20,6 +20,7 @@ const TEMPLATES = {
   story: () => import("../templates/story/build.mjs"),
   screencast: () => import("../templates/screencast/build.mjs"),
   explainer: () => import("../templates/explainer/build.mjs"),
+  "model-3d": () => import("../templates/model-3d/build.mjs"),
 };
 
 export async function createAd({ briefPath, aspect, id, force = false, duration, quiet = false }) {
@@ -49,6 +50,8 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
   for (const sub of ["assets/vendor", "assets/fonts", "assets/media", "assets/audio"]) fs.mkdirSync(path.join(dir, sub), { recursive: true });
   fs.copyFileSync(path.join(PKG_ROOT, "node_modules/gsap/dist/gsap.min.js"), path.join(dir, "assets/vendor/gsap.min.js"));
   for (const f of FONT_FILES) fs.copyFileSync(path.join(PKG_ROOT, "node_modules/@fontsource", f.pkg, "files", f.file), path.join(dir, "assets/fonts", f.file));
+
+  if (tpl.STAGE_FILE) fs.copyFileSync(tpl.STAGE_FILE, path.join(dir, "assets/vendor/stage3d.js"));
 
   // Copy media into the project; templates reference project-relative paths only.
   const media = {};
@@ -87,6 +90,7 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
   const voiceEnd = narration.length ? Math.max(...narration.map((n) => n.start + n.dur)) : 0;
   if (voiceEnd > brief.durationSeconds - 0.2) throw new Error(`narration ends at ${voiceEnd.toFixed(2)} s but the ad is ${brief.durationSeconds} s: shorten the script, slow fewer lines into one scene, or raise durationSeconds`);
   if (narration.length) rights.push({ role: "narration", projectPath: "assets/audio/", rights: brief.voice.mode === "kokoro" ? "generated locally with Kokoro-82M (Apache-2.0 weights)" : "supplied by user" });
+  rights.push({ role: "fonts", projectPath: "assets/fonts/", rights: "Inter, Space Grotesk, Playfair Display, Manrope: SIL OFL 1.1 (via @fontsource)" }, { role: "animation library", projectPath: "assets/vendor/gsap.min.js", rights: "GSAP Standard no-charge licence" });
   let musicFile = null;
   if (brief.audio.music === "generate") {
     const cuts = Object.values(T).slice(1).map((s) => s.start);

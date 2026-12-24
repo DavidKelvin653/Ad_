@@ -6,7 +6,7 @@
 import crypto from "node:crypto";
 import * as store from "../engine/store.mjs";
 
-export const SCOPES = ["read", "render", "spend", "admin"];
+export const SCOPES = ["read", "render", "approve", "spend", "admin"];
 const sha = (s) => crypto.createHash("sha256").update(s).digest("hex");
 const same = (a, b) => { const x = Buffer.from(sha(a)), y = Buffer.from(sha(b)); return crypto.timingSafeEqual(x, y); };
 const sessions = new Map(); // id -> {scopes, name, expires}
@@ -42,7 +42,7 @@ export function authenticate(req, { master, host }) {
     if (s.id && store.read("apiKeys").find((k) => k.id === s.id)?.revokedAt) return null;
     return s;
   }
-  if (!master && isLoopback(host)) return { name: "local", scopes: ["read", "render", "spend"] };
+  if (!master && isLoopback(host)) return { name: "local", scopes: ["read", "render", "approve", "spend"] };
   return null;
 }
 export function openSession(secret, master) {

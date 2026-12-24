@@ -1,0 +1,27 @@
+{
+  "projectId": "accept-3d-16x9",
+  "demo": true,
+  "assets": [
+    {
+      "role": "model",
+      "source": "assets/demo/nordlys-flask.glb",
+      "projectPath": "assets/media/model.glb",
+      "rights": "DEMO: original model made for this project (scripts/demo-model.mjs)"
+    },
+    {
+      "role": "fonts",
+      "projectPath": "assets/fonts/",
+      "rights": "Inter, Space Grotesk, Playfair Display, Manrope: SIL OFL 1.1 (via @fontsource)"
+    },
+    {
+      "role": "animation library",
+      "projectPath": "assets/vendor/gsap.min.js",
+      "rights": "GSAP Standard no-charge licence"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

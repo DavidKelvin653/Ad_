@@ -56,6 +56,9 @@ export function exportPack(projectId, { quality = "final" } = {}) {
     brief.affiliate ? "Affiliate ad: keep the disclosure in the post text and turn on the platform's paid-partnership / branded-content label where it exists." : "",
   ].filter((l) => l !== null).join("\n");
   fs.writeFileSync((files.copy = path.join(pack, "POST-COPY.md")), copy + "\n");
+  // licences that ask for credit (e.g. CC BY) get a ready-to-paste credits file
+  const credits = JSON.parse(fs.readFileSync(path.join(pdir, "assets-manifest.json"), "utf8")).assets.filter((a) => /\bCC[ -]BY\b|attribution|credit:/i.test(a.rights));
+  if (credits.length) fs.writeFileSync((files.credits = path.join(pack, "CREDITS.txt")), "Credits required by the licences of media in this video. Include them in the post or description.\n\n" + credits.map((a) => `- ${a.rights}`).join("\n") + "\n");
   const st = probe(video);
   const v = st.streams.find((s) => s.codec_type === "video");
   const manifest = {

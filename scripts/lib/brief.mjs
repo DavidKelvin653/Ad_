@@ -3,17 +3,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { inspectGlb } from "../../adapters/media/glb.mjs";
 import { ASPECTS } from "../../templates/shared/base.mjs";
 
 // PKG_ROOT: where the engine's code and node_modules live. ROOT: the workspace (assets/, projects/,
 // outputs/, briefs/). They are the same folder unless an embedding app sets ACS_WORKSPACE.
 export const PKG_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const ROOT = process.env.ACS_WORKSPACE ? path.resolve(process.env.ACS_WORKSPACE) : PKG_ROOT;
-export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic", "story", "screencast", "explainer"];
+export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic", "story", "screencast", "explainer", "model-3d"];
 export const MEDIA_TYPES = {
   image: [".png", ".jpg", ".jpeg", ".webp", ".svg"],
   audio: [".wav", ".mp3", ".m4a"],
   video: [".mp4", ".webm", ".mov"],
+  model: [".glb"],
 };
 // Media may only come from these folders (relative to the repository root).
 export const ALLOWED_MEDIA_ROOTS = ["assets", "projects"];
@@ -107,6 +109,7 @@ export function validateBrief(b) {
   for (const [i, a] of (b.assets || []).entries()) {
     const label = `assets[${i}]`;
     need(a && typeof a.rights === "string" && a.rights.trim(), `${label}: rights is required (who owns it / licence)`);
+    if (typeof a?.rights === "string" && /non-?commercial|\bBY-NC|\bNC\b|editorial (use )?only|all rights reserved by (?!me|us)/i.test(a.rights)) p.push(`${label}: rights say "${a.rights}", which does not allow commercial use; replace the file`);
     const abs = resolveMedia(a?.path, p, label);
     if (abs) {
       const t = typeOf(abs);
@@ -137,6 +140,7 @@ export function validateBrief(b) {
   if (c.together?.line) claims.push(c.together.line);
   if (Array.isArray(c.fixes)) claims.push(...c.fixes.map((x) => x.title));
   if (Array.isArray(c.callouts)) claims.push(...c.callouts.map((x) => x.text));
+  if (Array.isArray(c.parts)) claims.push(...c.parts.map((x) => x.title));
   if (b.category === "explainer") {
     if (Array.isArray(c.steps)) claims.push(...c.steps.map((x) => x.title));
     if (Array.isArray(c.facts)) claims.push(...c.facts.map((f) => `${f.value} ${f.label}`));
@@ -158,6 +162,19 @@ export function validateBrief(b) {
     need(b._media.product, "an asset with role \"product\" (the real product photo, ideally transparent PNG) is required");
     need(c.productName, "content.productName is required");
     need(Array.isArray(c.benefits) && c.benefits.length >= 1 && c.benefits.length <= 3, "content.benefits: 1-3 items");
+  }
+  if (b.category === "model-3d") {
+    need(b._media.model && b._media.model.endsWith(".glb"), "an asset with role \"model\" (a self-contained .glb of the product) is required");
+    need(c.productName, "content.productName is required");
+    const items = c.parts || c.benefits;
+    need(Array.isArray(items) && items.length >= 2 && items.length <= 5 && items.every((x) => x.title), "content.parts (exploded view: {node, title, text?}) or content.benefits: 2-5 items");
+    if (b._media.model) {
+      const g = inspectGlb(b._media.model);
+      p.push(...g.problems.map((x) => `model: ${x}`));
+      if (/non-?commercial|\bBY-NC/i.test(g.copyright || "")) p.push(`model: its own copyright note says "${g.copyright}", which does not allow commercial use`);
+      const names = g.parts.map((x) => x.name);
+      for (const x of c.parts || []) if (!names.includes(x.node)) p.push(`content.parts: the model has no part called "${x.node}" (it has: ${names.slice(0, 20).join(", ") || "no named parts"})`);
+    }
   }
   if (b.category === "software-business") {
     need(Array.isArray(c.features) && c.features.length >= 1 && c.features.length <= 3, "content.features: 1-3 items");

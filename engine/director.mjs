@@ -9,6 +9,7 @@ import path from "node:path";
 import { ROOT } from "../scripts/lib/brief.mjs";
 import { analyzeImage, brandPalette } from "../adapters/media/analyze.mjs";
 import { screenBriefs } from "./screen.mjs";
+import { cutout, hasTransparency } from "../adapters/media/cutout.mjs";
 import { suggestHooks } from "./hooks.mjs";
 import { timeline } from "../templates/shared/base.mjs";
 import { plan as explainerPlan } from "../templates/explainer/build.mjs";
@@ -58,9 +59,11 @@ export function direct(r) {
   const id = r.id || slug(`${r.name}-${kind}`);
   const media = r.media || [];
   const colors = paletteFrom(media, r.colors);
-  const points = (r.points || []).slice(0, 4);
+  const points = (r.points || []).slice(0, 5);
   const hookLines = r.hook ? (Array.isArray(r.hook) ? r.hook : lines2(r.hook)) : null;
+  const glb = media.find((m) => /\.glb$/i.test(m));
   let plan, briefs, usedColors = colors;
+  const warnings = [];
 
   if (kind === "software") {
     if (!media.length) throw new Error("software walkthroughs need a screen recording or screenshots in media");
@@ -92,8 +95,21 @@ export function direct(r) {
     }));
   } else {
     if (points.length < 2) throw new Error("commercials need 2-4 points (benefits you can back up), e.g. points: [{title: \"No added sugar\"}, {title: \"Steeped for 18 hours\"}]");
-    const product = media.find(isImage);
-    if (product) {
+    let product = media.find(isImage);
+    if (glb) {
+      const parts = points.every((p) => p.node);
+      plan = { kind, template: "model-3d", why: `a 3D model was supplied: turntable${parts ? " and exploded view of its named parts" : " with benefit callouts"}` };
+      const hk = hookLines || lines2(r.tagline || r.name);
+      briefs = aspects.map((a) => ({
+        ...base(r, colors, id, "model-3d", a), hook: hk.join(" "), verifiedClaims: points.map((p) => p.title || p),
+        assets: [{ type: "model", role: "model", path: glb, rights: r.rights || "supplied by the user" }],
+        content: { hookLines: hk, hookAccent: [lastWord(hk.at(-1))], kicker: "Introducing", productName: r.name, descriptor: r.descriptor || r.tagline || "", [parts ? "parts" : "benefits"]: points.map((p) => (parts ? { node: p.node, title: p.title, text: p.text || "" } : { title: p.title || p, text: p.text || "" })), closing: r.benefitLine || r.tagline || r.name },
+      }));
+    } else if (product) {
+      // an ordinary photo is cut out locally when the model is installed; otherwise it is used as it is, and said so
+      if (r.cutout !== false && !hasTransparency(path.resolve(ROOT, product))) {
+        try { const c = cutout(product); product = c.path; if (c.warning) warnings.push(c.warning); } catch (e) { warnings.push(`the photo's background was kept: ${e.message}`); }
+      }
       plan = { kind, template: "product-commercial", why: "a product image was supplied: hero reveal + benefit callouts" };
       briefs = aspects.map((a) => ({
         ...base(r, colors, id, "product-commercial", a),
@@ -113,5 +129,5 @@ export function direct(r) {
       }));
     }
   }
-  return { briefs, plan: { ...plan, aspects, colors: usedColors, director: "deterministic" } };
+  return { briefs, plan: { ...plan, aspects, colors: usedColors, director: "deterministic", warnings } };
 }

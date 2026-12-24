@@ -11,7 +11,7 @@ Local-first ad videos: structured brief (JSON) -> deterministic template -> Hype
 - HyperFrames rules that matter here: no CSS transform on elements GSAP transforms; never tween transforms on `.clip` elements (animate an inner child); use `fromTo` for chained camera moves; everything is a function of timeline time.
 
 ## Workflow for a new ad
-1. Write `briefs/<id>.json` (copy an example; category = motion-graphics | product-commercial | software-business | tool-stack | kinetic | cinematic | story | screencast).
+1. Write `briefs/<id>.json` (copy an example; category = motion-graphics | product-commercial | software-business | tool-stack | kinetic | cinematic | story | screencast | explainer | model-3d).
 2. `npm run ad:all -- --brief briefs/<id>.json --quality preview` -> look at `outputs/<id>/qc-preview/contact-sheet.jpg`.
 3. Fix copy in the brief (or hand-edit `projects/<id>/index.html` / `npm run preview -- --project <id>`).
 4. `npm run ad:all -- --brief briefs/<id>.json --quality final --force` (note: `--force` regenerates index.html from the brief).

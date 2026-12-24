@@ -68,12 +68,12 @@ export async function detectCapabilities() {
     sqlite: (() => { try { return !!process.getBuiltinModule?.("node:sqlite"); } catch { return false; } })(),
     whisperCpp: which("whisper-cli") || which("whisper-cpp") || null,
     blender: which("blender") || null,
-    rembg: pyHas("rembg"),
     tesseract: which("tesseract") || null,
   };
   const models = {
     kokoroRuntime: pyHas("kokoro_onnx"),
     kokoroModel: kokoroModelPresent(),
+    cutout: pyHas("onnxruntime") && fs.existsSync(path.join(os.homedir(), ".cache", "ai-commercial-studio", "u2netp.onnx")),
     ollama: await ollama(),
   };
   const gpu = gpuInfo();
@@ -87,7 +87,7 @@ export async function detectCapabilities() {
     maxFinalHeight: machine.ramGB >= 4 ? 1080 : 720,
     allow4k: false, // only after a benchmark on this machine proves it (see npm run bench)
     narration: models.kokoroRuntime && models.kokoroModel ? "kokoro" : "none",
-    director: models.ollama.running && models.ollama.models?.length ? "ollama" : "deterministic",
+    director: "deterministic", // a local Ollama model is used only when asked for (directWithModel)
     captions: tools.whisperCpp ? "script-timed (whisper.cpp available for supplied voice files)" : "script-timed",
     gpuEncoding: gpu.usable && gpu.ffmpegHardwareEncoders.length > 0,
   };

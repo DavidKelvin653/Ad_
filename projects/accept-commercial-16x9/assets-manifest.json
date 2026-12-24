@@ -9,6 +9,16 @@
       "rights": "DEMO: generated product render (fictional brand)"
     },
     {
+      "role": "fonts",
+      "projectPath": "assets/fonts/",
+      "rights": "Inter, Space Grotesk, Playfair Display, Manrope: SIL OFL 1.1 (via @fontsource)"
+    },
+    {
+      "role": "animation library",
+      "projectPath": "assets/vendor/gsap.min.js",
+      "rights": "GSAP Standard no-charge licence"
+    },
+    {
       "role": "music",
       "projectPath": "assets/audio/music.wav",
       "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"

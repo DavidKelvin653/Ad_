@@ -1,0 +1,32 @@
+{
+  "durationSeconds": 18,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.3667,
+      "end": 2.3666666666666667,
+      "label": "Silhouette"
+    },
+    "reveal": {
+      "start": 2.3666666666666667,
+      "dur": 3.5333,
+      "end": 5.9,
+      "label": "Turntable reveal"
+    },
+    "parts": {
+      "start": 5.9,
+      "dur": 8.1,
+      "end": 14,
+      "label": "Exploded view / benefits"
+    },
+    "cta": {
+      "start": 14,
+      "dur": 4,
+      "end": 18,
+      "label": "CTA"
+    }
+  },
+  "narration": [],
+  "expectAudio": true
+}

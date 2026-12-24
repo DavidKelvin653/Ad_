@@ -23,6 +23,10 @@ export { Ledger, LedgerError, USD } from "./ledger.mjs";
 export { Compute } from "./compute.mjs";
 export { mockProvider, httpWorker, computePrice, redact } from "./providers.mjs";
 export { cleanup } from "./cleanup.mjs";
+export { Credits } from "./credits.mjs";
+export { export720 } from "./exports.mjs";
+export { directWithModel } from "./localmodel.mjs";
+export { cutout } from "../adapters/media/cutout.mjs";
 export { sceneKeys, pruneSceneCache } from "./scenecache.mjs";
 export { ASPECTS } from "../templates/shared/base.mjs";
 
@@ -30,6 +34,7 @@ export const VERSION = JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "package.j
 
 /** The templates with what each needs, for pickers in a UI. */
 export const TEMPLATES = [
+  { id: "model-3d", name: "3D product film", input: "a .glb model", description: "Silhouette, lit turntable, exploded view with labelled parts, CTA." },
   { id: "explainer", name: "Educational explainer", input: "steps + verified facts", description: "A process diagram that builds itself, key facts that count up, summary and CTA." },
   { id: "screencast", name: "Screen demo", input: "a screen recording or screenshots", description: "Auto-edited recording with smart zoom, fast-forwarded idle time, device frame and callouts." },
   { id: "story", name: "Problem → automation story", input: "screenshots + chores + steps", description: "Notifications pile up, sticky-note to-dos, a Manual→Automatic switch, numbered steps on the real screen." },

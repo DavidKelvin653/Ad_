@@ -8,7 +8,9 @@ export class StudioError extends Error { constructor(status, body) { super(body?
 export class Studio {
   constructor({ baseUrl, apiKey, fetch: f = globalThis.fetch }) { this.base = baseUrl.replace(/\/$/, ""); this.key = apiKey; this.fetch = f; }
   async req(method, path, body, raw = false) {
-    const r = await this.fetch(this.base + path, { method, headers: { ...(this.key ? { authorization: `Bearer ${this.key}` } : {}), ...(body && !raw ? { "content-type": "application/json" } : {}) }, body: raw ? body : body ? JSON.stringify(body) : undefined });
+    const send = () => this.fetch(this.base + path, { method, headers: { ...(this.key ? { authorization: `Bearer ${this.key}` } : {}), ...(body && !raw ? { "content-type": "application/json" } : {}) }, body: raw ? body : body ? JSON.stringify(body) : undefined });
+    // a dropped connection is retried for reads only: repeating a write could do it twice
+    const r = await send().catch((e) => { if (method !== "GET") throw e; return new Promise((ok) => setTimeout(ok, 300)).then(send); });
     const j = await r.json().catch(() => null);
     if (!r.ok) throw new StudioError(r.status, j);
     return j;

@@ -87,11 +87,16 @@ test("webhooks: signed, verifiable, and remote targets are blocked in local-only
   await assert.rejects(admin.req("POST", "/api/webhooks", { url: "https://hooks.example/x" }), (e) => /local-only/.test(e.message));
   const got = [];
   const srv = http.createServer((q, r) => { let b = ""; q.on("data", (c) => (b += c)); q.on("end", () => { got.push({ b, sig: q.headers["x-acs-signature"] }); r.end(); }); });
+  srv.unref();
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   const hook = await admin.req("POST", "/api/webhooks", { url: `http://127.0.0.1:${srv.address().port}/`, events: ["job.done", "job.failed", "job.cancelled"] });
   const up = await admin.upload("a.png", PNG);
   const pr = await admin.createProject({ name: "Hook", inputs: [up.path], aspects: ["1:1"], durations: [15] });
   const j = await admin.render(pr.id);
+  // the server keeps answering while the render works through its blocking steps
+  let slowest = 0;
+  for (const end = Date.now() + 9000; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) { const t = Date.now(); assert.equal((await admin.job(j.id)).status, "running"); slowest = Math.max(slowest, Date.now() - t); }
+  assert.ok(slowest < 1500, `slowest answer ${slowest} ms`);
   await admin.cancel(j.id);
   assert.equal((await admin.wait(j.id, { intervalMs: 300, timeoutMs: 60000 })).status, "cancelled");
   for (let i = 0; i < 50 && !got.length; i++) await new Promise((r) => setTimeout(r, 100));
