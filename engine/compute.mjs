@@ -43,12 +43,14 @@ export class Compute {
   }
 
   async _run({ quote, brief, quality = "final", maxAuthorised, idemKey, funding = "customer", signal, outDir, accept }) {
-    const provider = this.providers.get(quote.provider);
-    const av = provider?.available() || { ok: false, reason: `no provider ${quote.provider}` };
-    if (!av.ok) throw new LedgerError("provider_unavailable", av.reason);
-    // the ledger's own copy of the quote is authoritative; the brief must be the one that was priced
-    const saved = this.ledger.db.prepare("SELECT spec_hash FROM quotes WHERE id=?").get(quote.id);
+    // the ledger's own copy of the quote is authoritative: its provider runs, for its wallet, and nothing the request says changes that
+    const saved = this.ledger.db.prepare("SELECT spec_hash, provider, tenant FROM quotes WHERE id=?").get(quote.id);
     if (!saved) throw new LedgerError("unknown_quote", "quote not found");
+    if (quote.provider && quote.provider !== saved.provider) throw new LedgerError("quote_mismatch", `this quote is for ${saved.provider}; request a quote for ${quote.provider}`);
+    const provider = this.providers.get(saved.provider);
+    const av = provider?.available() || { ok: false, reason: `no provider ${saved.provider}` };
+    if (!av.ok) throw new LedgerError("provider_unavailable", av.reason);
+    if (saved.tenant.endsWith("#test") && !provider.simulated) throw new LedgerError("quote_mismatch", "test credits only pay for simulated jobs");
     if (saved.spec_hash !== Compute.specHash(brief, quality)) throw new LedgerError("quote_mismatch", "the project changed after it was quoted; request a new quote");
     if (this.active.size >= this.limits.concurrency) throw new LedgerError("too_many_jobs", `at most ${this.limits.concurrency} provider jobs run at once`);
     const hold = this.ledger.reserve({ quoteId: quote.id, maxAuthorised, idemKey, jobId: brief.projectId, funding });

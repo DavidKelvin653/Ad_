@@ -45,6 +45,8 @@ async function body(req, limit = 2 * 1024 * 1024) {
 const json = async (req) => { const b = await body(req); try { return b.length ? JSON.parse(b.toString("utf8")) : {}; } catch { throw Object.assign(new Error("invalid JSON body"), { status: 400 }); } };
 const rel = (abs) => path.relative(ROOT, abs).split(path.sep).join("/");
 const safeName = (n) => String(n || "file").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[.-]+/, "").slice(0, 80) || "file";
+// the app loads only its own files, and text that slipped into a page can never run
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 function serveFile(res, abs, rootDir, req) {
   const real = path.resolve(abs);
   if (!real.startsWith(path.resolve(rootDir) + path.sep)) return fail(res, 403, "forbidden");
@@ -57,7 +59,7 @@ function serveFile(res, abs, rootDir, req) {
     res.writeHead(206, { "content-type": type, "content-range": `bytes ${start}-${end}/${size}`, "accept-ranges": "bytes", "content-length": end - start + 1 });
     return fs.createReadStream(real, { start, end }).pipe(res);
   }
-  res.writeHead(200, { "content-type": type, "content-length": size, "accept-ranges": "bytes", ...(req.url.includes("download=1") ? { "content-disposition": `attachment; filename="${path.basename(real)}"` } : {}) });
+  res.writeHead(200, { "content-type": type, "content-length": size, "x-content-type-options": "nosniff", ...(type.startsWith("text/html") ? { "content-security-policy": CSP } : {}), "accept-ranges": "bytes", ...(req.url.includes("download=1") ? { "content-disposition": `attachment; filename="${path.basename(real)}"` } : {}) });
   fs.createReadStream(real).pipe(res);
 }
 const state = () => ({ brandKits: store.read("brandKits"), projects: store.read("projects"), events: store.read("events"), performance: store.read("performance"), performanceHistory: store.read("performanceHistory"), settings: store.read("settings") });
@@ -109,6 +111,8 @@ const jobs = new Jobs({
       for (const [index, b] of job.briefs.entries()) {
         if (done.has(b.projectId)) continue;
         if (ctx.signal.aborted) throw Object.assign(new Error("cancelled"), { cancelled: true });
+        const hold = await finalProblem(job); // rules may have changed while it waited in the queue
+        if (hold) throw Object.assign(new Error(hold), { final: true });
         const r = await produceInTask(b, { quality: job.quality, pack: job.quality === "final", cache: true, signal: ctx.signal, timeoutMs: LIMITS.maxRenderSeconds * 1000,
           onProgress: (e) => ctx.progress({ index, total, projectId: e.projectId, step: e.step, percent: (100 * index + (e.percent || 0)) / total }) });
         done.set(b.projectId, r);
@@ -192,6 +196,13 @@ function approvalProblem(project, version) {
   return !project.approval ? "this video needs approval before the final render" : project.approval.version !== version ? "the video changed after it was approved; approve it again" : null;
 }
 // what the project screen shows: can it be approved, and if not, why
+// may this job's final be made now? Asked when it is retried and again when it starts
+async function finalProblem(job) {
+  if (job.quality !== "final") return null;
+  if (!job.projectId) return store.read("settings").requireApproval ? NEEDS_PROJECT : null;
+  return approvalProblem(findProject(job.projectId), job.version);
+}
+const NEEDS_PROJECT = "this studio requires approval: create a project, approve its previews, then render the final";
 const previewProblem = (project, version) => { const rs = (project.briefIds || []).map((id) => project.renders?.[id]); return rs.some((r) => !r) || !rs.length ? "render the previews first" : rs.some((r) => !r.pass) ? "a video failed its quality check" : rs.some((r) => r.version !== version) ? "the project changed after these videos were rendered; render the previews again" : null; };
 async function approvalState(project) {
   const required = !!store.read("settings").requireApproval;
@@ -255,7 +266,11 @@ on("GET", "/api/dashboard", (req, res) => send(res, 200, dashboard(state())));
 on("PUT", "/api/settings", async (req, res) => {
   const b = await json(req);
   const allowed = ["weeklyGoal", "refreshDays", "productName", "onboardingDismissed", "autoRefresh"]; if (req.who.scopes.includes("approve")) allowed.push("requireApproval");
-  send(res, 200, store.update("settings", (s) => ({ ...s, ...Object.fromEntries(Object.entries(b).filter(([k]) => allowed.includes(k))) })));
+  const whole = (lo, hi) => (v) => Number.isInteger(v) && v >= lo && v <= hi, flag = (v) => typeof v === "boolean";
+  const ok = { weeklyGoal: whole(1, 50), refreshDays: whole(3, 90), productName: (v) => typeof v === "string" && v.trim() && v.length <= 60, onboardingDismissed: flag, autoRefresh: flag, requireApproval: flag };
+  const change = Object.entries(b).filter(([k]) => allowed.includes(k)), wrong = change.find(([k, v]) => !ok[k](v));
+  if (wrong) return fail(res, 400, `${wrong[0]} is not valid`);
+  send(res, 200, store.update("settings", (s) => ({ ...s, ...Object.fromEntries(change) })));
 });
 
 // uploads: raw body, ?name=file.mp4
@@ -440,9 +455,9 @@ on("POST", "/api/jobs/:id/retry", async (req, res, q, p) => {
   if (j.version) {
     const project = findProject(j.projectId), version = await versionOf(project);
     if (version !== j.version) return fail(res, 409, "the project changed since; start a new render instead");
-    const hold = j.quality === "final" && approvalProblem(project, version);
-    if (hold) return fail(res, 409, hold);
   }
+  const hold = !j.kind && await finalProblem(j);
+  if (hold) return fail(res, 409, hold);
   roomInQueue();
   const again = jobs.retry(j.id);
   again ? send(res, 202, again) : fail(res, 409, "this job is already running again");
@@ -469,7 +484,9 @@ on("POST", "/api/produce", async (req, res) => {
   const b = await json(req);
   try { validateBrief(structuredClone(b.brief)); } catch (e) { return fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
   const quality = b.quality === "final" ? "final" : "preview";
-  if (quality === "final" && store.read("settings").requireApproval) return fail(res, 409, "this studio requires approval: create a project, approve its previews, then render the final");
+  if (quality === "final" && store.read("settings").requireApproval) return fail(res, 409, NEEDS_PROJECT);
+  // a raw brief must not replace the files of a project: a reviewer would watch one video and approve another
+  if (ownerOf(b.brief.projectId)) return fail(res, 409, "that id belongs to a project; choose another projectId");
   const plan = applyPlan([b.brief], { license: store.read("license"), usage: store.read("usage"), quality });
   if (!plan.ok) return fail(res, 402, plan.reason, { upgrade: true });
   roomInQueue();

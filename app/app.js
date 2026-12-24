@@ -44,7 +44,7 @@ async function home() {
     <h1>Welcome back</h1><p class="sub">Turn screen recordings and screenshots into polished videos for every platform.</p>
     <div class="grid g3">
       <div class="card"><h2>This week</h2>
-        <div class="row" style="gap:18px"><div class="ring" style="--p:${Math.min(100, pct)}"><div>${d.week.thisWeek}/${d.week.goal}</div></div>
+        <div class="row" style="gap:18px"><div class="ring" style="--p:${Math.min(100, pct)}"><div>${d.week.thisWeek}/${esc(d.week.goal)}</div></div>
         <div><div class="hook-line">${d.week.thisWeek >= d.week.goal ? "Goal reached 🎉" : `${d.week.goal - d.week.thisWeek} to go`}</div>
         <div class="muted small">final videos this week</div>
         <div style="margin-top:8px"><span class="pill ${d.week.streakWeeks ? "ok" : "grey"}">🔥 ${d.week.streakWeeks}-week streak</span></div></div></div>
@@ -59,7 +59,7 @@ async function home() {
         ${d.onboarding.map((s) => `<div class="check ${s.done ? "done" : ""}"><b>${s.done ? "✓" : ""}</b><span>${esc(s.label)}</span></div>`).join("")}
       </div>
       <div class="card"><h2>Due for a refresh</h2>
-        ${d.refresh.length ? d.refresh.map((r) => `<div class="action"><span style="flex:1"><b>${esc(r.name)}</b><div class="muted small">published ${r.ageDays} days ago</div></span><button class="btn sm ghost" data-remix="${esc(r.id)}">Refresh</button></div>`).join("") : `<p class="muted small">Published videos show up here when they reach your refresh cadence (${CONFIG.settings.refreshDays} days), so your ads never go stale.</p>`}
+        ${d.refresh.length ? d.refresh.map((r) => `<div class="action"><span style="flex:1"><b>${esc(r.name)}</b><div class="muted small">published ${r.ageDays} days ago</div></span><button class="btn sm ghost" data-remix="${esc(r.id)}">Refresh</button></div>`).join("") : `<p class="muted small">Published videos show up here when they reach your refresh cadence (${esc(CONFIG.settings.refreshDays)} days), so your ads never go stale.</p>`}
       </div>
       <div class="card"><h2>Your numbers</h2>
         ${d.insights ? `<div class="grid g2"><div><div class="muted small">Impressions</div><div class="hook-line">${d.insights.totals.impressions.toLocaleString()}</div></div><div><div class="muted small">Clicks</div><div class="hook-line">${d.insights.totals.clicks.toLocaleString()}</div></div><div><div class="muted small">CTR</div><div class="hook-line">${d.insights.totals.impressions ? ((100 * d.insights.totals.clicks) / d.insights.totals.impressions).toFixed(2) : "0"}%</div></div><div><div class="muted small">Conversions</div><div class="hook-line">${d.insights.totals.conversions.toLocaleString()}</div></div></div><a class="btn sm line" style="margin-top:12px" href="#/results">See winners</a>` : `<p class="muted small">Import a results CSV from your ad platform to see which videos win, and turn winners into new variations.</p><a class="btn sm ghost" href="#/results">Import results</a>`}
@@ -563,8 +563,8 @@ async function plan() {
       <ul style="margin:10px 0 0 18px;font-size:13.5px;line-height:1.9"><li>${fmt(p.rendersPerMonth)} final videos / month</li><li>${p.watermark ? "Small watermark" : "No watermark"}</li><li>${fmt(p.brandKits)} brand kit${p.brandKits === 1 ? "" : "s"}</li><li>Up to ${p.variantsPerRender} hook variants at once</li><li>${p.seats} seat${p.seats === 1 ? "" : "s"}</li></ul></div>`).join("")}</div>
     <p class="muted small" style="margin-top:10px">Plans are set by your administrator or licence (studio-data/license.json).</p>
     <div class="card" style="margin-top:18px"><h2>Settings</h2><div class="grid g3">
-      <div><label>Weekly video goal</label><input type="number" id="s-goal" min="1" max="50" value="${CONFIG.settings.weeklyGoal}"></div>
-      <div><label>Refresh published ads after (days)</label><input type="number" id="s-refresh" min="3" max="90" value="${CONFIG.settings.refreshDays}"></div>
+      <div><label>Weekly video goal</label><input type="number" id="s-goal" min="1" max="50" value="${esc(CONFIG.settings.weeklyGoal)}"></div>
+      <div><label>Refresh published ads after (days)</label><input type="number" id="s-refresh" min="3" max="90" value="${esc(CONFIG.settings.refreshDays)}"></div>
       <div><label>Product name (white label)</label><input id="s-name" value="${esc(CONFIG.settings.productName)}"></div></div>
       <label class="row" style="gap:8px;margin-top:14px;font-weight:600"><input type="checkbox" id="s-auto" style="width:auto" ${CONFIG.settings.autoRefresh !== false ? "checked" : ""}> Prepare fresh variants automatically when a published video is due for a refresh</label>
       <label class="row" style="gap:8px;margin-top:10px;font-weight:600"><input type="checkbox" id="s-approval" style="width:auto" ${CONFIG.settings.requireApproval ? "checked" : ""} ${CONFIG.me.scopes.includes("approve") ? "" : "disabled"}> Require approval before final videos are rendered</label>

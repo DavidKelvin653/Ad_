@@ -55,7 +55,10 @@ export function makeNarration(brief, timelineMap, outDir) {
     const cached = path.join(TTS_CACHE, `${key}.wav`);
     if (fs.existsSync(cached)) fs.copyFileSync(cached, file);
     else {
-      const args = ["tts", line.text, "--voice", v.voiceId || "af_heart", "--output", file];
+      // the words go through a file: as an argument, "--text-file=…" or "notes.txt" would make the tool read another file aloud
+      const words = path.join(outDir, `vo-${String(i).padStart(2, "0")}.txt`);
+      fs.writeFileSync(words, String(line.text));
+      const args = ["tts", "--text-file", words, "--voice", v.voiceId || "af_heart", "--output", file];
       if (v.speed) args.push("--speed", String(v.speed));
       hyperframesCli(args);
       fs.mkdirSync(TTS_CACHE, { recursive: true });
