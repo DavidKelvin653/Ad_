@@ -31,6 +31,8 @@ The planets keep true relative distances and periods; their sizes do not. DNA an
 
 **Phone clips.** A clip that is stored sideways, in high dynamic range, in HEVC or with an uneven frame rate is shown and rendered from a plain copy (H.264, 30 frames a second, at most 2560 pixels) in `.derived` next to it. The original is kept as it is, and its sound is used. The colours need an FFmpeg with `zscale`; without it they look pale, and the log says so.
 
+**Formats.** Switch formats on or off in the editor at any time; one video is made for each. `focus` (0 left to 100 right, 50 if left out) says which part of a picture or clip stays in view when the video is narrower.
+
 **Transitions.** `in` with `inFor` (0.2 to 2 seconds in all, 0.7 if left out): half at the end of the scene before, half at the start of this one, never more than half of either scene.
 
 Not there: several overlapping tracks, one scene dissolving into the next, free volume curves, cutting inside your music file.

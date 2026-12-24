@@ -43,6 +43,10 @@ check("HyperFrames doctor (render-ready)", true, () => {
   const chrome = (j.checks || []).find((c) => /chrome|browser/i.test(c.name));
   return `renderReady${chrome ? ` · ${chrome.detail}` : ""}`;
 });
+check("FFmpeg colour conversion (optional: phone clips in high dynamic range)", false, () => {
+  if (!/ zscale /.test(run("ffmpeg", ["-hide_banner", "-filters"]).stdout)) throw new Error("this FFmpeg has no zscale filter: such clips will look pale; a full FFmpeg build has it");
+  return "zscale found";
+});
 check("playwright-core (optional: demo assets / screenshot capture)", false, () => {
   JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "node_modules/playwright-core/package.json")));
   return "installed (uses the Chrome HyperFrames already found)";

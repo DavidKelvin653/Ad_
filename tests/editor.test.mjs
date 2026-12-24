@@ -39,3 +39,24 @@ test("captions show in the live picture at the moment they are said, and can be 
   assert.equal(await words(0.1), ""); assert.match(await words(0.6), /^Every word/); assert.equal(await words(6), "");
   await pg.uncheck("#v-caps"); await e.settled(); assert.equal(await words(0.6), ""); assert.equal((await e.save()).captions, false); assert.deepEqual(e.errors, []);
 });
+
+test("formats, button text and the part of a picture in view are changed in the editor; every format gets a video", opts, async () => {
+  const up = await a.upload("red.png", fs.readFileSync(f("red.png"))), e = await open({ assets: [{ role: "i", path: up.path }], scenes: [{ id: "p", type: "image", asset: "i", dur: 4 }, base.scenes[1]] }), { pg } = e; await e.settled();
+  assert.equal(await pg.isDisabled("#f-save"), true); await pg.locator("#p-focus").fill("20"); await pg.click('[data-shape="9:16"]'); await pg.fill("#p-cta", "Shop now"); await e.settled();
+  assert.deepEqual(await e.live().evaluate(() => [document.querySelector("#root").className.includes("ar-tall"), document.querySelector(".btn").textContent.trim(), getComputedStyle(document.querySelector(".pic img")).objectPosition]), [true, "Shop now", "20% 50%"]);
+  await pg.click('[data-shape="16:9"]'); await pg.click('[data-shape="9:16"]'); assert.match(await pg.textContent("body"), /at least one format/); await pg.click('[data-shape="1:1"]'); await e.save();
+  const p = await a.project(e.p.id); assert.deepEqual([p.options.aspects, p.options.cta, p.film.scenes[0].focus, p.briefIds.length], [["1:1", "9:16"].sort((x, y) => p.options.aspects.indexOf(x) - p.options.aspects.indexOf(y)), "Shop now", 20, 2]); assert.deepEqual(e.errors, []);
+});
+test("full scenes with captions fit every format: nothing leaves the frame, nothing covers anything else", opts, async () => {
+  const glb = await a.upload("m.glb", fs.readFileSync(path.join(PKG_ROOT, "assets/demo/nordlys-flask.glb"))), lines = ["The bottle that", "keeps its promise"], text = "Double walls and an amber seal keep drinks warm all day.", five = [1, 2, 3, 4, 5];
+  const scenes = [{ type: "title", lines, text, kicker: "NORDLYS" }, { type: "product", lines, text }, { type: "product", shot: "explode", lines: ["Every part counts"], parts: glb.parts.slice(0, 5).map((node) => ({ node, title: "Steel inner wall", text: "Stays cool to touch" })) }, { type: "points", lines, text, items: five.map((i) => ({ title: `Strong point number ${i}`, text: "A short explanation of why it matters" })) },
+    { type: "chart", lines, text, items: five.map((i) => ({ value: i * 100, unit: " ml", label: `Measured volume ${i}` })) }, { type: "plot", lines, text, plot: { x: [0, 10], y: [-1.5, 1.5], fns: [{ expr: "sin(x)" }, { expr: "cos(x)" }] } }, { type: "science", lines, text, sim: { kind: "projectile" } }, { type: "cta", lines }].map((x, i) => ({ id: `s${i + 1}`, dur: 5, say: "A caption of several words sits right here.", ...x }));
+  const wrong = (await Promise.all(["9:16", "4:5", "1:1", "16:9"].map(async (aspect) => {
+    const r = await a.livePreview({ film: { voice: "af_heart", assets: [{ role: "model", path: glb.path }], scenes }, aspect, name: "Nordlys" }), pg = await browser.newPage({ viewport: { width: r.width, height: r.height } }), out = []; await pg.setExtraHTTPHeaders({ authorization: `Bearer ${a.key}` }); await pg.goto(s.base + r.url); await pg.evaluate(() => film.ready);
+    for (const [i, x] of scenes.entries()) { await pg.evaluate((t) => film.seek(t), i * 5 + 3); out.push(...(await pg.evaluate((id) => {
+      const box = (el) => el.getBoundingClientRect(), all = [...document.getElementById(id).querySelectorAll(".h,.txt,.k,.pt,.it,.bar,.plot,.legend,.reads>div,.btn")].map((el) => [el.classList[0] || el.tagName, box(el)]), cap = [...document.querySelectorAll(".clip.caption")].find((c) => c.style.visibility === "visible"), bad = []; if (cap) all.push(["caption", box(cap.querySelector(".cap-line"))]);
+      all.forEach(([n, p], i) => { if (p.left < -1 || p.top < -1 || p.right > innerWidth + 1 || p.bottom > innerHeight + 1) bad.push(`${n} leaves the frame`); for (const [m, q] of all.slice(i + 1)) if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 3 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3) bad.push(`${n} touches ${m}`); }); return [...new Set(bad)];
+    }, x.id)).map((m) => `${aspect} ${x.type}: ${m}`)); }
+    await pg.close(); return out;
+  }))).flat(); assert.deepEqual(wrong, []);
+});
