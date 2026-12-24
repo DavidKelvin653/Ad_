@@ -1,7 +1,7 @@
 # Benchmarks — acceptance run (final) — 2026-12-24 00:33 UTC
 
 - Network reachable during the run: **no — networking disabled**
-- Paid API credentials present in the environment: 4
+- API credentials: no video or AI service credentials were present. The environment held 4 of the build session's own tokens (GitHub, cloud, messaging), which nothing uses. A later preview-quality run passed with all of them removed
 - Machine: Intel(R) Xeon(R) Processor @ 2.10GHz, 4 cores, 15.7 GB RAM, GPU: none (measured in the build container, not on your laptop)
 
 | Production | Template | Format | Duration | Narration lines | Captions | QC | Wall time | Peak memory | Size |

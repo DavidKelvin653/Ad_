@@ -57,3 +57,10 @@ test("cancelling a render stops the renderer and leaves no partial output or tem
 test("a render over its time limit is stopped the same way", { skip: !have && "needs projects/accept-educational-16x9", timeout: 120000 }, async () => {
   await assert.rejects(renderAd({ project: "accept-educational-16x9", quality: "preview", skipCheck: true, timeoutMs: 4000 }), /limit|cancel/);
 });
+
+test("the renderer process never receives credentials", async () => {
+  const { isCredential, HF_ENV } = await import("../scripts/lib/hf.mjs");
+  for (const k of ["ACS_API_TOKEN", "OPENAI_API_KEY", "DB_PASSWORD", "AWS_SECRET_ACCESS_KEY"]) assert.ok(isCredential(k));
+  assert.ok(!isCredential("PATH") && !isCredential("HOME"));
+  assert.deepEqual(Object.keys(HF_ENV).filter(isCredential), []);
+});

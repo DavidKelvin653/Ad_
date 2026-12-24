@@ -9,8 +9,10 @@ export const HF_BIN = path.join(PKG_ROOT, "node_modules", "hyperframes", "bin", 
 // Optional isolated Python for Kokoro narration (created by: python -m venv .venv-voice).
 export const VOICE_PYTHON = [path.join(PKG_ROOT, ".venv-voice", "bin", "python"), path.join(PKG_ROOT, ".venv-voice", "Scripts", "python.exe")].find((p) => fs.existsSync(p));
 
+// The renderer, its browser and the voice tool never need a credential, so they never receive one.
+export const isCredential = (name) => /(KEY|TOKEN|SECRET|PASSWORD|CREDENTIALS)/i.test(name);
 export const HF_ENV = {
-  ...process.env,
+  ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !isCredential(k))),
   HYPERFRAMES_NO_TELEMETRY: "1",
   DO_NOT_TRACK: "1",
   HYPERFRAMES_SKIP_SKILLS: "1",

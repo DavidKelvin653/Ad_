@@ -11,6 +11,9 @@ import { ROOT, PKG_ROOT } from "./lib/brief.mjs";
 import { produce, detectCapabilities, writeSrt } from "../engine/index.mjs";
 import { probe } from "../adapters/media/ffmpeg.mjs";
 
+// credential-looking variables are removed before anything runs, so no step can depend on one
+const scrubbed = Object.keys(process.env).filter((k) => /(KEY|TOKEN|SECRET|PASSWORD|CREDENTIALS)/i.test(k));
+for (const k of scrubbed) delete process.env[k];
 const quality = process.argv.includes("--preview") ? "preview" : "final";
 const out = path.join(ROOT, "outputs", "_acceptance");
 fs.mkdirSync(out, { recursive: true });
@@ -73,13 +76,13 @@ if (eduFile) {
   await produce(JSON.parse(fs.readFileSync(path.join(ROOT, "briefs", "acceptance", eduFile), "utf8")), { quality, cache: true });
 }
 
-const report = { at: new Date().toISOString(), quality, networkReachable: net, paidCredentials: Object.keys(process.env).filter((k) => /(_API_KEY|_TOKEN|_SECRET)$/.test(k) && !k.startsWith("ACS_")).length, machine: caps.machine, gpu: caps.gpu.usable, results, cacheTest };
+const report = { at: new Date().toISOString(), quality, networkReachable: net, credentialsRemoved: scrubbed.length, machine: caps.machine, gpu: caps.gpu.usable, results, cacheTest };
 fs.writeFileSync(path.join(out, `results-${quality}.json`), JSON.stringify(report, null, 2) + "\n");
 const md = [
   `# Acceptance run (${quality}) — ${report.at.slice(0, 16).replace("T", " ")} UTC`,
   "",
   `- Network reachable during the run: **${net ? "yes (not an offline run)" : "no — networking disabled"}**`,
-  `- Paid API credentials present in the environment: ${report.paidCredentials}`,
+  `- API credentials available to the run: **none** (${report.credentialsRemoved} credential-like variables removed from the environment first)`,
   `- Machine: ${caps.machine.cpu}, ${caps.machine.cores} cores, ${caps.machine.ramGB} GB RAM, GPU: ${caps.gpu.usable ? "yes" : "none"} (measured in the build container, not on your laptop)`,
   "",
   "| Production | Template | Format | Duration | Narration lines | Captions | QC | Wall time | Peak memory | Size |",
