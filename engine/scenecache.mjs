@@ -40,7 +40,7 @@ export function sceneKeys(dir, { quality, fps, chunkSeconds = Infinity, encoder 
   const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
   const tl = JSON.parse(fs.readFileSync(path.join(dir, "timeline.json"), "utf8"));
   const sections = {}, local = html.includes(" data-scene-local");
-  let shared = html.replace(/(?:<video id="v-[\w-]+"[^>]*><\/video>\s*)?<section id="([\w-]+)"[\s\S]*?<\/section>/g, (m, id) => { sections[id] = m; return local ? "" : `<section ${id}/>`; });
+  let shared = html.replace(/(?:<video id="vg?-[\w-]+"[^>]*><\/video>\s*)*<section id="([\w-]+)"[\s\S]*?<\/section>/g, (m, id) => { sections[id] = m; return local ? "" : `<section ${id}/>`; });
   const caps = [];
   shared = shared.replace(/<div id="cap-\d+" class="clip caption" data-start="([\d.]+)" data-duration="([\d.]+)"[\s\S]*?<\/span><\/div>/g, (m, s, d) => { caps.push({ s: +s, e: +s + +d, html: m }); return ""; });
   shared = shared.replace(/<audio\b[^>]*>(?:<\/audio>)?/g, "");
@@ -52,7 +52,7 @@ export function sceneKeys(dir, { quality, fps, chunkSeconds = Infinity, encoder 
   return scenes.flatMap(([id, s], i) => {
     const s0 = frames[i], len = frames[i + 1] - s0, sec = sections[id] || "", refs = mediaRefs(sec, dir);
     const n = Math.max(1, Math.ceil(len / fps / chunkSeconds - 0.25)); // a small rest joins the piece before it
-    const own = !local ? sec : sec.replace(/ data-start="[\d.]+"/g, "").replaceAll(`"${id}"`, '""').replaceAll(`v-${id}"`, 'v"').replaceAll(`pc-${id}`, "pc");
+    const own = !local ? sec : sec.replace(/ data-start="[\d.]+"/g, "").replaceAll(`"${id}"`, '""').replaceAll(`v-${id}"`, 'v"').replaceAll(`vg-${id}"`, 'vg"').replaceAll(`pc-${id}`, "pc");
     return Array.from({ length: n }, (_, j) => {
       const a = Math.round((len * j) / n), b = Math.round((len * (j + 1)) / n), f0 = s0 + a, f1 = s0 + b, t0 = f0 / fps, t1 = f1 / fps;
       const cap = caps.filter((c) => c.s < t1 && c.e > t0).map((c) => (local ? c.html.replace(/ id="cap-\d+"/, "").replace(/ data-start="[\d.]+"/, "") + Math.round((c.s - s0 / fps) * 1000) : c.html));

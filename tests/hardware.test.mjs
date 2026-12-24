@@ -36,6 +36,8 @@ test("moving, inserting or trimming a scene leaves the others in the cache", () 
   const a = { id: "a", type: "title", dur: 3, lines: ["One"], seed: 1 }, b = { id: "b", type: "title", dur: 3, lines: ["Two"], seed: 2, world: "city" }, c = { id: "c", type: "cta", dur: 4, seed: 3 }, k = write([a, b, c], "1");
   const moved = write([b, a, c], "2"); assert.deepEqual([moved.a, moved.b, moved.c], [k.a, k.b, k.c]); const more = write([a, { id: "x", type: "title", dur: 2, lines: ["New"], seed: 9 }, b, c], "3"); assert.deepEqual([more.a, more.b, more.c], [k.a, k.b, k.c]);
   const trimmed = write([{ ...a, dur: 2 }, b, c], "4"); assert.notEqual(trimmed.a, k.a); assert.equal(trimmed.b, k.b); const cut = write([a, { ...b, in: "flash" }, c], "5"); assert.notEqual(cut.a, k.a, "the scene before a transition shows half of it"); assert.equal(cut.c, k.c);
+  const mix = [a, { ...b, in: "dissolve" }, c], m = write(mix, "8"), other = write([{ ...a, world: "city" }, mix[1], c], "9"); assert.notEqual(other.b, m.b, "a dissolve shows the scene before it, so it follows its changes"); assert.equal(other.c, m.c); assert.equal(write([{ ...a, lines: ["Uno"] }, mix[1], c], "10").b, m.b, "words are gone before a dissolve starts");
+  assert.equal(write([{ ...a, in: "dissolve" }, b, c], "11").a, k.a, "nothing comes before the first scene");
   assert.equal(write([{ ...a, id: "renamed" }, b, c], "6").renamed, k.a); assert.deepEqual(Object.keys(write([{ ...a, dur: 13 }, c], "7")), ["a.1", "a.2", "c"], "a long scene is rendered in pieces");
 });
 test("previews use smaller copies and leave the originals alone", () => {

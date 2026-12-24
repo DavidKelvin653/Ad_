@@ -37,6 +37,6 @@ The planets keep true relative distances and periods; their sizes do not. DNA an
 
 **Formats.** Switch formats on or off in the editor at any time; one video is made for each. `focus` (0 left to 100 right, 50 if left out) says which part of a picture or clip stays in view when the video is narrower.
 
-**Transitions.** `in` with `inFor` (0.2 to 2 seconds in all, 0.7 if left out): half at the end of the scene before, half at the start of this one, never more than half of either scene.
+**Transitions.** `in` with `inFor` (0.2 to 2 seconds in all, 0.7 if left out): half at the end of the scene before, half at the start of this one, never more than half of either scene. `dissolve` is different: the words of the scene before leave first, then its picture goes on moving and fades away over the whole `inFor` at the start of this scene (at most half of it). The length of the film, the voice and the sound stay as they are. Two pictures are drawn during a dissolve, so those moments take about twice as long to render.
 
-Not there: several overlapping tracks, one scene dissolving into the next, free volume curves, cutting inside your music file.
+Not there: several overlapping tracks, free volume curves, cutting inside your music file.

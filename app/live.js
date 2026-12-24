@@ -8,7 +8,10 @@ window.film = {
     for (const s of document.querySelectorAll("section[data-start]")) {
       const from = Number(s.dataset.start), on = t >= from - 1e-4 && t < from + Number(s.dataset.duration) - 1e-4;
       s.style.visibility = on ? "visible" : "hidden";
-      for (const v of document.querySelectorAll(`video[id="v-${s.id}"]`)) { v.style.visibility = s.style.visibility; const at = Number(v.dataset.mediaStart) + Math.max(0, t - from) * Number(v.dataset.playbackRate); if (on && Math.abs(v.currentTime - at) > 0.02) v.currentTime = at; }
+    }
+    for (const v of document.querySelectorAll("video[data-start]")) {
+      const from = Number(v.dataset.start), on = t >= from - 1e-4 && t < from + Number(v.dataset.duration) - 1e-4, at = Number(v.dataset.mediaStart) + Math.max(0, t - from) * Number(v.dataset.playbackRate);
+      v.style.visibility = on ? "visible" : "hidden"; if (on && Math.abs(v.currentTime - at) > 0.02) v.currentTime = at;
     }
     for (const c of document.querySelectorAll(".clip.caption")) { const from = Number(c.dataset.start); c.style.visibility = t >= from && t < from + Number(c.dataset.duration) ? "visible" : "hidden"; }
     window.__timelines.main.time(t);

@@ -250,20 +250,25 @@ async function mount({ canvas, fps, colors, level, look, model }) {
   const L = LEVELS[level] || LEVELS.standard, [dark, light, accent, accent2] = colors.map((c) => new THREE.Color(c)), bright = (c) => (k) => c.clone().lerp(new THREE.Color(0xffffff), 0.15).multiplyScalar(k);
   const base = { W, H, aspect: W / H, level: L, dark, light, accent, accent2, glow: bright(accent), glow2: bright(accent2), fx: new Effects(renderer, W, H, L), pmrem: new THREE.PMREMGenerator(renderer), model: model ? (await new GLTFLoader().loadAsync(model)).scene : null };
   const scenes = [...root.querySelectorAll("section[data-film]")].map((el) => ({ el, start: parseFloat(el.dataset.start), dur: parseFloat(el.dataset.duration), c: JSON.parse(el.dataset.film), leaders: [...el.querySelectorAll(".lead line")], cards: [...el.querySelectorAll(".pt")], labs: [...el.querySelectorAll("[data-lab]")], reads: [...el.querySelectorAll("[data-read]")], counts: [...el.querySelectorAll("[data-count]")] }));
-  let shown = null, last = "";
-  const world = (s) => { // built when first needed; only one is kept, so a long film needs no more memory than a short one
-    if (shown?.s === s) return shown.w;
-    shown?.w.scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isLineSegments) { if (!shown.s.c.usesModel) o.geometry.dispose(); } });
-    const env = { ...base, place: s.c.place }, w = s.c.type === "product" ? product(s.c, env) : s.c.type === "science" ? science(s.c, env, s.c.full || s.dur) : WORLDS[s.c.world](s.c, env); shown = { s, w }; return w;
+  for (const s of scenes) if (s.c.from) { s.ghost = { c: s.c.from, dur: s.c.from.dur }; s.sheet = s.el.querySelector("canvas.ghost"); s.sheet.width = W; s.sheet.height = H; }
+  let shown = [], last = "";
+  const world = (s, keep) => { // built when first needed; only one is kept, two during a dissolve, so a long film needs no more memory than a short one
+    const have = shown.find((x) => x.s === s); shown = shown.filter((x) => { if (x === have || x.s === keep) return true; x.w.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLineSegments) && !x.s.c.usesModel) o.geometry.dispose(); }); return false; });
+    if (have) return have.w;
+    const env = { ...base, place: s.c.place }, w = s.c.type === "product" ? product(s.c, env) : s.c.type === "science" ? science(s.c, env, s.c.full || s.dur) : WORLDS[s.c.world](s.c, env); shown.push({ s, w }); return w;
   };
   function draw(T) {
     const s = scenes.findLast((x) => T >= x.start - 1e-4) || scenes[0], frame = Math.round((T - s.start) * fps), t = clamp(frame / fps, 0, s.dur), now = `${s.el.id}:${frame}`; if (now === last) return; last = now; // the renderer may ask for a frame more than once
-    const w = world(s), left = s.dur - t; let state;
+    const n = look.motionBlur ? 4 : 1; let state;
+    const picture = (x, w, at, o) => base.fx.render(Array.from({ length: n }, (_, i) => () => { state = { exposure: x.c.dim, ...w.step(Math.max(0, at + (x.c.skip || 0) - ((n - 1 - i) / n) * (0.5 / fps)), x.c.full || x.dur) }; return { scene: w.scene, camera: w.camera, ...state }; }), look, o);
+    const mixing = s.ghost && t < s.c.inD ? s.ghost : null; // the scene before goes on for a moment: drawn first and copied to a sheet above, which the timeline fades
+    if (mixing) { picture(mixing, world(mixing, s), mixing.dur + t, { frame: frame + Math.round(mixing.dur * fps), cover: [0, 0, 0, 0], zoom: 0 }); s.sheet.getContext("2d").drawImage(canvas, 0, 0); }
+    const w = world(s, mixing), left = s.dur - t;
     // half of a cut's effect belongs to the scene before it and half to the scene after
     const a = clamp(1 - t / s.c.inD), b = clamp(1 - (left - 1 / fps) / s.c.outD), cover = [0, 0, 0, 0], tint = (c, k) => { cover[0] = c[0]; cover[1] = c[1]; cover[2] = c[2]; cover[3] = Math.max(cover[3], k); };
     for (const [kind, k] of [[s.c.in, a], [s.c.out, b]]) { if (kind === "fade") tint([0, 0, 0], k); if (kind === "flash") tint([1, 1, 1], k ** 3); }
-    const zoom = Math.max(s.c.in === "zoom" ? a : 0, s.c.out === "zoom" ? b : 0) ** 2 * 0.45, n = look.motionBlur ? 4 : 1;
-    base.fx.render(Array.from({ length: n }, (_, i) => () => { state = { exposure: s.c.dim, ...w.step(Math.max(0, t + (s.c.skip || 0) - ((n - 1 - i) / n) * (0.5 / fps)), s.c.full || s.dur) }; return { scene: w.scene, camera: w.camera, ...state }; }), look, { frame, cover, zoom });
+    const zoom = Math.max(s.c.in === "zoom" ? a : 0, s.c.out === "zoom" ? b : 0) ** 2 * 0.45;
+    picture(s, w, t, { frame, cover, zoom });
     const place = (el, p) => { el.style.left = `${((p.x + 1) / 2) * W0}px`; el.style.top = `${((1 - p.y) / 2) * H0}px`; };
     for (const el of s.labs) if (state.labels?.[el.dataset.lab]) place(el, state.labels[el.dataset.lab]);
     for (const el of s.reads) el.textContent = state.reads?.[el.dataset.read] ?? "";

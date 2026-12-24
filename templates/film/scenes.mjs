@@ -11,7 +11,7 @@ export const SIMS = {
   molecule: { label: "Molecule", params: { molecule: Object.keys(MOLECULES).join(" | ") } },
   dna: { label: "DNA", params: { sequence: "6-30 letters A, C, G, T" } },
 };
-export const TRANSITIONS = { cut: "Cut", fade: "Through black", flash: "Through white", zoom: "Zoom blur", panel: "Colour panel" };
+export const TRANSITIONS = { cut: "Cut", dissolve: "Dissolve", fade: "Through black", flash: "Through white", zoom: "Zoom blur", panel: "Colour panel" };
 export const LOOKS = {
   clean: { bloom: 0.3, vignette: 0.15, grain: 0.015, aberration: 0, exposure: 1.05 },
   cinematic: { bloom: 0.55, vignette: 0.45, grain: 0.035, aberration: 0.012, exposure: 1 },

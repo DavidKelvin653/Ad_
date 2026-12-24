@@ -32,12 +32,22 @@ function plotSvg(g, i) {
 }
 const head = (s, tag = "div") => `${s.kicker ? `<div class="k">${esc(s.kicker)}</div>` : ""}${s.lines?.length ? `<${tag} class="h${Math.max(...s.lines.map((l) => l.length)) > 22 ? " long" : ""}">${s.lines.map((l) => `<div>${words(l, s.accent)}</div>`).join("")}</${tag}>` : ""}${s.text ? `<div class="txt">${esc(s.text)}</div>` : ""}`;
 
+/** What stays in view when the format is narrower than the picture. */
+const view = (s) => (s.focus == null ? "" : ` style="object-position:${Number(s.focus)}% 50%"`);
 /** Each side of a change takes half its length, and never more than half of the scene it is in. */
 const half = (total, dur) => (total == null ? 0.35 : +Math.min(total / 2, dur / 2).toFixed(3));
-function sceneHtml(s, i, at, next, brief, ctx, cls) {
-  const place = s.shot === "explode" ? EXPLODE[cls] : PLACE[cls][s.align], cfg = { type: ["product", "science"].includes(s.type) ? s.type : "world", world: s.world, seed: s.seed, shot: s.shot, sim: s.sim, keys: s.keys, skip: s.skip || undefined, full: s.full, parts: s.shot === "explode" ? s.parts.map((p) => ({ node: p.node })) : undefined, in: s.in, out: next?.in || "cut", inD: half(s.inFor, at.dur), outD: half(next?.inFor, at.dur), place, dim: ["plot", "chart", "points"].includes(s.type) ? 0.38 : undefined, // figures come first, scenery second
-    usesModel: s.type === "product" || undefined };
-  let inner = `<div class="tx">${head(s)}</div>`, under = "", video = ""; const focus = s.focus == null ? "" : ` style="object-position:${Number(s.focus)}% 50%"`; // what stays in view when the format is narrower than the picture
+const worldOf = (s, cls) => ({ type: ["product", "science"].includes(s.type) ? s.type : "world", world: s.world, seed: s.seed, shot: s.shot, sim: s.sim, keys: s.keys, skip: s.skip || undefined, full: s.full, parts: s.shot === "explode" ? s.parts.map((p) => ({ node: p.node })) : undefined, place: s.shot === "explode" ? EXPLODE[cls] : PLACE[cls][s.align], dim: ["plot", "chart", "points"].includes(s.type) ? 0.38 : undefined, usesModel: s.type === "product" || undefined }); // figures come first, scenery second
+function sceneHtml(s, i, at, next, brief, ctx, cls, prev) {
+  const mix = s.in === "dissolve", cfg = { ...worldOf(s, cls), in: s.in, out: next?.in || "cut", inD: mix ? +Math.min(s.inFor ?? 0.7, at.dur / 2).toFixed(3) : half(s.inFor, at.dur), outD: next?.in === "dissolve" ? Math.min(0.35, at.dur / 2) : half(next?.inFor, at.dur) };
+  // a dissolve happens at the start of the new scene: the picture of the scene before goes on for that long, on top, and fades away
+  let ghost = "", old = "";
+  if (mix) {
+    if (prev.s.type === "image") ghost = `<div class="ghost"><img src="${esc(ctx.media[prev.s.asset])}" alt=""${view(prev.s)}/></div>`;
+    else if (prev.s.type === "clip") old = `      <video id="vg-${s.id}" class="clip ghost"${view(prev.s)} src="${esc(ctx.media[prev.s.asset])}" data-start="${at.start}" data-duration="${cfg.inD}" data-media-start="${((prev.s.from || 0) + prev.at.dur * (prev.s.rate || 1)).toFixed(3)}" data-playback-rate="${prev.s.rate || 1}" data-track-index="4" muted playsinline></video>\n`;
+    else { cfg.from = { ...worldOf(prev.s, cls), dur: prev.at.dur }; ghost = `<canvas class="ghost" data-layout-ignore></canvas>`; }
+    cfg.zoomed = prev.s.type === "image" ? +(0.1 / prev.at.dur).toFixed(5) : undefined;
+  }
+  let inner = `<div class="tx">${head(s)}</div>`, under = "", video = ""; const focus = view(s);
   if (s.shot === "explode") inner = `<svg class="lead" data-layout-ignore aria-hidden="true">${s.parts.map(() => "<line/>").join("")}</svg><div class="tx top">${head({ ...s, text: null })}</div><div class="cards">${s.parts.map((p) => `<div class="pt"><b>${esc(p.title)}</b>${p.text ? `<span>${esc(p.text)}</span>` : ""}</div>`).join("")}</div>`;
   if (s.type === "science") {
     const m = MOLECULES[s.sim.molecule], reads = READ[s.sim.kind], bodies = s.sim.kind === "orbits" ? s.sim.bodies : [];
@@ -49,11 +59,12 @@ function sceneHtml(s, i, at, next, brief, ctx, cls) {
   if (s.type === "image") { under = `<div class="pic"><img src="${esc(ctx.media[s.asset])}" alt=""${focus}/></div><div class="shade"></div>`; }
   if (s.type === "clip") { video = `      <video id="v-${s.id}" class="clip pic"${focus} src="${esc(ctx.media[s.asset])}" data-start="${at.start}" data-duration="${at.dur}" data-media-start="${(s.from || 0).toFixed(3)}" data-playback-rate="${s.rate || 1}" data-track-index="2" muted playsinline></video>\n`; under = `<div class="shade"></div>`; } // beside its scene, not inside it: the renderer cannot time a video within another timed element
   if (s.type === "cta") inner = `<div class="tx">${ctx.logo ? `<img class="logo" src="${esc(ctx.logo)}" alt="${esc(brief.brand.name)} logo"/>` : `<div class="k">${esc(brief.brand.name)}</div>`}${head({ ...s, kicker: null, lines: s.lines?.length ? s.lines : [brief.hook] })}<div class="btn"><span>${esc(brief.cta.text)}</span>${icon("arrow", "")}</div>${brief.cta.url ? `<div class="url">${esc(brief.cta.url)}</div>` : ""}</div>${noteHtml(brief, ctx.media.model ? "Fictional product, illustrative animation" : "Demonstration film")}`;
-  return `${video}      <section id="${s.id}" class="clip scene t-${s.type} al-${s.align}" data-start="${at.start}" data-duration="${at.dur}" data-track-index="1" data-film='${esc(JSON.stringify(cfg))}'>${under}<div class="inner${["plot", "chart", "points"].includes(s.type) ? " flow" : ""}">${inner}</div>${s.in === "panel" ? `<div class="wipe in" data-layout-ignore></div>` : ""}${next?.in === "panel" ? `<div class="wipe out" data-layout-ignore></div>` : ""}</section>`;
+  return `${video}${old}      <section id="${s.id}" class="clip scene t-${s.type} al-${s.align}" data-start="${at.start}" data-duration="${at.dur}" data-track-index="1" data-film='${esc(JSON.stringify(cfg))}'>${under}${ghost}<div class="inner${["plot", "chart", "points"].includes(s.type) ? " flow" : ""}">${inner}</div>${s.in === "panel" ? `<div class="wipe in" data-layout-ignore></div>` : ""}${next?.in === "panel" ? `<div class="wipe out" data-layout-ignore></div>` : ""}</section>`;
 }
 
 export function build(brief, ctx) {
   const c = brief.content, fps = brief.render.fps, cls = layoutOf(brief.aspectRatio), scenes = c.scenes.map((s, i) => normaliseScene(s, i, c.scenes.length)), T = {}, [dark, light, accent, accent2 = accent] = brief.brand.colors;
+  if (scenes[0].in === "dissolve") scenes[0].in = "cut"; // there is nothing before it
   let f = 0; for (const s of scenes) { const n = Math.round(s.dur * fps); T[s.id] = { start: +(f / fps).toFixed(4), dur: +(n / fps).toFixed(4), end: +((f + n) / fps).toFixed(4), label: `${TYPES[s.type].label}${s.lines?.length ? `: ${s.lines.join(" ")}` : ""}` }; f += n; }
   const total = +(f / fps).toFixed(4), look = { ...LOOKS[c.look || "cinematic"], motionBlur: !!c.motionBlur }, needsModel = scenes.some((s) => s.type === "product");
   const css = `
@@ -94,7 +105,7 @@ section{z-index:3;}.inner{z-index:3;}
 .plot{width:100%;max-height:100%;background:color-mix(in srgb,var(--dark) 84%,transparent);border-radius:2cqmin;overflow:visible;}.plot text{font:600 3px "ACS Grotesk";fill:var(--light);}.plot .g{stroke:var(--light);stroke-opacity:.14;stroke-width:.2;}.plot .ax{stroke:var(--light);stroke-width:.4;stroke-opacity:.7;}
 .fn{fill:none;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;}.fn.f0{stroke:var(--accent2);}.fn.f1{stroke:var(--accent);}.fn.f2{stroke:var(--light);}
 .legend{display:flex;width:fit-content;padding:.8cqmin 1.6cqmin;border-radius:1.2cqmin;background:color-mix(in srgb,var(--dark) 84%,transparent);gap:3cqmin;flex-wrap:wrap;font:700 2.7cqmin "ACS Grotesk";}.legend .f0{color:var(--accent2);}.legend .f1{color:color-mix(in srgb,var(--accent) 60%,#fff);}
-video.pic{z-index:2!important;}.pic{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;z-index:1;object-fit:cover;}.pic img{width:100%;height:100%;object-fit:cover;display:block;}.shade{position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,color-mix(in srgb,var(--dark) 82%,transparent),transparent 75%);}.al-center .shade{background:color-mix(in srgb,var(--dark) 48%,transparent);}.al-lower .shade,.ar-square .shade{background:linear-gradient(0deg,color-mix(in srgb,var(--dark) 85%,transparent),transparent 70%);}.ar-tall .shade,.ar-square .al-left .shade{background:linear-gradient(180deg,color-mix(in srgb,var(--dark) 85%,transparent),transparent 60%);}
+video.pic,video.ghost{z-index:2!important;}.ghost{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;z-index:2;object-fit:cover;}.ghost img{width:100%;height:100%;object-fit:cover;display:block;}.pic{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;z-index:1;object-fit:cover;}.pic img{width:100%;height:100%;object-fit:cover;display:block;}.shade{position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,color-mix(in srgb,var(--dark) 82%,transparent),transparent 75%);}.al-center .shade{background:color-mix(in srgb,var(--dark) 48%,transparent);}.al-lower .shade,.ar-square .shade{background:linear-gradient(0deg,color-mix(in srgb,var(--dark) 85%,transparent),transparent 70%);}.ar-tall .shade,.ar-square .al-left .shade{background:linear-gradient(180deg,color-mix(in srgb,var(--dark) 85%,transparent),transparent 60%);}
 .logo{height:9cqmin;align-self:center;}.btn{display:inline-flex;align-items:center;align-self:center;gap:1.4cqmin;margin-top:1.4cqmin;background:var(--accent);color:#fff;font:900 3.8cqmin "ACS Inter";padding:2.2cqmin 4.6cqmin;border-radius:10cqmin;text-shadow:none;}.btn svg{width:3.2cqmin;height:3.2cqmin;}.url{font:700 3cqmin "ACS Inter";}
 .t-cta .h{font-size:8.4cqmin!important;}.t-cta .h.long{font-size:6.4cqmin!important;}
 .wipe{position:absolute;inset:0;z-index:20;background:linear-gradient(120deg,var(--accent),var(--accent2));}
@@ -104,7 +115,7 @@ ${CAPTION_CSS}
   const body = `
       ${needsModel ? `<link rel="preload" as="fetch" crossorigin href="${esc(ctx.media.model)}" />` : ""}
       <canvas id="gl" data-stage="${stageHash()}" data-layout-ignore></canvas>
-${scenes.map((s, i) => sceneHtml(s, i, T[s.id], scenes[i + 1], brief, ctx, cls)).join("\n")}
+${scenes.map((s, i) => sceneHtml(s, i, T[s.id], scenes[i + 1], brief, ctx, cls, i ? { s: scenes[i - 1], at: T[scenes[i - 1].id] } : null)).join("\n")}
       <script src="assets/vendor/${STAGE_NAME}"></script>
 ${captionsHtml((ctx.captions || []).filter((x) => scenes.find((s) => s.id === x.scene)?.type !== "cta"))}
 ${audioHtml(ctx.audio, total)}`;
@@ -119,8 +130,14 @@ ${audioHtml(ctx.audio, total)}`;
         const cards = q(el, ".pt"), span = (d - 1.8) / Math.max(1, cards.length); cards.forEach((c, i) => { tl.fromTo(c, { opacity: 0, x: 3 * M }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, s + 0.9 + i * span); tl.fromTo(q(el, ".lead line")[i], { opacity: 0 }, { opacity: 0.8, duration: 0.35 }, s + 1 + i * span); });
         q(el, ".pic img").forEach((p) => tl.fromTo(p, { scale: 1.02 }, { scale: 1.12, duration: d, ease: "none" }, s));
         for (const [w, from, to, at] of [[q(el, ".wipe.in")[0], 0, 100, s], [q(el, ".wipe.out")[0], -100, 0, s + d - cfg.outD]]) if (w) tl.fromTo(w, { xPercent: from }, { xPercent: to, duration: from ? cfg.outD : cfg.inD, ease: from ? "power2.in" : "power2.out" }, at);
+        if (cfg.in === "dissolve") {
+          const oldClip = document.getElementById("vg-" + el.id), under = oldClip && q(el, ".pic").length; // a picture lies above every clip, so there it is the new one that fades in
+          tl.fromTo(under ? pics(el) : [...q(el, ".ghost"), oldClip].filter(Boolean), { opacity: under ? 0 : 1 }, { opacity: under ? 1 : 0, duration: cfg.inD, ease: "sine.inOut" }, s);
+          if (oldClip && !under && q(el, ".shade").length) tl.fromTo(q(el, ".shade"), { opacity: 0 }, { opacity: 1, duration: cfg.inD, ease: "sine.inOut" }, s); // the shade lies above the old clip
+          if (cfg.zoomed) tl.fromTo(q(el, ".ghost img"), { scale: 1.12 }, { scale: 1.12 + cfg.zoomed * cfg.inD, duration: cfg.inD, ease: "none" }, s);
+        }
         if (lit(cfg.in) && (cfg.in === "fade" || pics(el).length)) tl.fromTo([...(cfg.in === "fade" ? q(el, ".inner") : []), ...pics(el)], { opacity: 0 }, { opacity: 1, duration: cfg.inD }, s);
-        if (cfg.out !== "cut" && cfg.out !== "panel") tl.fromTo([...q(el, ".inner"), ...(lit(cfg.out) ? pics(el) : [])], { opacity: 1 }, { opacity: 0, duration: cfg.outD * 0.85, immediateRender: false }, s + d - cfg.outD * 0.85);
+        if (cfg.out !== "cut" && cfg.out !== "panel") tl.fromTo([...q(el, ".inner"), ...(lit(cfg.out) ? pics(el) : cfg.out === "dissolve" ? q(el, ".shade") : [])], { opacity: 1 }, { opacity: 0, duration: cfg.outD * 0.85, immediateRender: false }, s + d - cfg.outD * 0.85);
       });`;
   const html = documentHtml({ title: `${brief.brand.name} film`, brief, aspect: brief.aspectRatio, total, fps, variables: [], css, body, script, bg: dark });
   return { html: html.replace('data-composition-id="main"', 'data-composition-id="main" data-scene-local'), timeline: T };
