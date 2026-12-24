@@ -6,9 +6,9 @@
 // Platform limits were collected in December 2026 (sources in docs/EXPORTS.md). Platforms change them; check theirs.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { ROOT } from "../scripts/lib/brief.mjs";
+import { uhdMemoryProblem, hardwareEncoder, wantsHardware } from "./hardware.mjs";
 import { probe } from "../adapters/media/ffmpeg.mjs";
 
 const MB = 1e6;
@@ -33,12 +33,10 @@ const mtime = (f) => fs.statSync(f, { throwIfNoEntry: false })?.mtime.getTime();
 const fileOf = (id, preset) => path.join(dirOf(id), PRESETS[preset].file || path.join("exports", `${id}-${preset}.mp4`));
 const fresh = (id, preset) => { const m = mtime(path.join(dirOf(id), "ad.mp4")); return m !== undefined && mtime(fileOf(id, preset)) === m; };
 
-/** Can this machine render 4K right now? Measured need: about 6.5 GB of memory for three render workers. */
+/** Can this machine render 4K right now? */
 export function uhdProblem(aspect) {
   if (aspect && !PRESETS["4k"].aspects.includes(aspect)) return `4K is not available for ${aspect}: the renderer has no such size`;
-  const free = os.freemem() / 2 ** 30;
-  if (os.totalmem() / 2 ** 30 < 7.5) return "4K needs a computer with at least 8 GB of memory";
-  if (free < 4) return `4K needs about 4 GB of free memory; ${free.toFixed(1)} GB is free`;
+  const short = uhdMemoryProblem(); if (short) return short;
   try { const s = fs.statfsSync(ROOT); if ((s.bavail * s.bsize) / 2 ** 30 < 3) return "4K needs at least 3 GB of free disk space"; } catch { /* unknown: let it try */ }
   return null;
 }
@@ -124,10 +122,9 @@ export async function exportVideo(id, preset, { signal, onProgress = () => {}, t
     fs.mkdirSync(path.dirname(brief), { recursive: true });
     fs.copyFileSync(saved, brief);
     await createAd({ briefPath: brief, force: true, quiet: true });
-    const workers = Math.max(1, Math.min(os.cpus().length - 1, 3, Math.floor(os.freemem() / 2 ** 30 / 2.2)));
-    await renderAd({ project: id, quality: "uhd", cache: true, workers, signal, timeoutMs, onProgress: (p) => report("render", p.step === "check" ? 3 : 8 + 0.84 * p.percent) });
+    await renderAd({ project: id, quality: "uhd", cache: true, signal, timeoutMs, onProgress: (p) => report("render", p.step === "check" ? 3 : 8 + 0.84 * p.percent) });
     report("verify", 93);
-    if (!verifyAd({ project: id, quality: "uhd" }).pass) { fs.rmSync(out, { force: true }); throw new Error("the 4K version failed its quality checks"); }
+    if (!(await verifyAd({ project: id, quality: "uhd" })).pass) { fs.rmSync(out, { force: true }); throw new Error("the 4K version failed its quality checks"); }
     if (mtime(master) !== made.getTime()) { fs.rmSync(out, { force: true }); throw final("the final video was replaced during the export; try again"); }
     fs.utimesSync(out, made, made);
     return done(out);
@@ -143,8 +140,11 @@ export async function exportVideo(id, preset, { signal, onProgress = () => {}, t
     const video = P.scale
       ? ["-vf", `scale=${size[0]}:${size[1]}:flags=lanczos`, "-c:v", "libx264", "-preset", "medium", "-crf", "20"]
       : ["-c:v", "libx264", "-preset", "medium", "-profile:v", "high", "-b:v", `${P.kbps}k`, "-maxrate", `${P.kbps * 1.5}k`, "-bufsize", `${P.kbps * 2}k`, "-g", String(gop), "-keyint_min", String(gop), "-sc_threshold", "0", "-bf", "2", "-flags", "+cgop"];
-    await encode(["-i", input, "-map", "0:v:0", ...(hasAudio ? ["-map", "0:a:0"] : []), ...video, "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+    // the owner may choose a hardware encoder; if it fails on this video, the processor does the work
+    const hw = !P.scale && wantsHardware() && hardwareEncoder(), fast = hw && ["-c:v", hw.name, ...hw.args, "-b:v", `${P.kbps}k`, "-maxrate", `${P.kbps * 1.5}k`, "-bufsize", `${P.kbps * 2}k`, "-g", String(gop)];
+    const make = (video) => encode(["-i", input, "-map", "0:v:0", ...(hasAudio ? ["-map", "0:a:0"] : []), ...video, "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
       ...(!hasAudio ? [] : P.scale ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", `${P.audio}k`, "-ar", "48000", "-ac", "2"]), "-movflags", "+faststart", tmp], { seconds, signal: sig, onProgress: (p) => report("encode", share[0] + (share[1] * p) / 100) });
+    if (fast) await make(fast).catch((e) => { if (e.cancelled) throw e; return make(video); }); else await make(video);
     report("verify", 97);
     const r = done(tmp);
     if (mtime(master) !== made.getTime()) throw final("the final video was replaced during the export; try again");

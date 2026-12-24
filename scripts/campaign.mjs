@@ -40,7 +40,7 @@ for (const [i, b] of list.entries()) {
     const { narration } = await createAd({ briefPath: file, force: true });
     if (values["create-only"]) { results[id] = { created: true }; continue; }
     await renderAd({ project: id, quality: q });
-    const qc = verifyAd({ project: id, quality: q });
+    const qc = await verifyAd({ project: id, quality: q });
     const lastVo = narration.length ? Math.max(...narration.map((n) => n.start + n.dur)) : null;
     results[id] = { pass: qc.pass, style: b.category, aspect: b.aspectRatio, duration: b.durationSeconds, hook: b.hook, voice: b.voice.voiceId, seconds: +((Date.now() - t0) / 1000).toFixed(1), voiceEndsAt: lastVo && +lastVo.toFixed(2), warnings: (qc.results || []).filter((c) => !c.pass && !c.hard).map((c) => `${c.name}: ${c.detail}`), file: path.relative(ROOT, mp4) };
   } catch (e) {

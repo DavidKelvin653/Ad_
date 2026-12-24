@@ -11,6 +11,8 @@ import os from "node:os";
 import { parseArgs } from "node:util";
 import { ROOT, PKG_ROOT } from "./lib/brief.mjs";
 import { hyperframesStream } from "./lib/hf.mjs";
+import { renderPlan, planArgs, withMemoryGuard, hardwareEncoder, wantsHardware } from "../engine/hardware.mjs";
+import { useProxies } from "../engine/proxies.mjs";
 import { probe, ffmpeg, run } from "../adapters/media/ffmpeg.mjs";
 
 function versions() {
@@ -79,7 +81,10 @@ async function render({ project, quality = "preview", workers, skipCheck = false
     workDir = path.join(os.tmpdir(), `acs-preview-${project}-${process.pid}`);
     fs.rmSync(workDir, { recursive: true, force: true });
     copyDir(projDir, workDir);
-    halveCanvas(workDir);
+    const half = halveCanvas(workDir);
+    // room for a 1.6x zoom into a picture before a preview looks soft
+    const small = useProxies(path.join(workDir, "assets", "media"), Math.round((Math.max(half.w, half.h) * 1.6) / 2) * 2);
+    if (small.length) console.log(`• preview uses smaller copies of ${small.length} media file${small.length > 1 ? "s" : ""} (${(small.reduce((s, x) => s + x.before, 0) / 1e6).toFixed(1)} → ${(small.reduce((s, x) => s + x.after, 0) / 1e6).toFixed(1)} MB)`);
     cleanup.push(workDir);
   }
 
@@ -115,7 +120,14 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   fs.rmSync(tmpPath, { force: true });
   cleanup.push(tmpPath);
   const fps = brief.render?.fps || 30;
-  const common = ["--quality", quality === "preview" ? "draft" : "delivery", "--strict", ...(quality === "uhd" ? ["--resolution", UHD[brief.aspectRatio]] : []), ...(workers ? ["--workers", String(workers)] : [])];
+  const common = ["--quality", quality === "preview" ? "draft" : "delivery", "--strict", ...(quality === "uhd" ? ["--resolution", UHD[brief.aspectRatio]] : [])];
+  // settings that fit this computer, checked again before every piece; a crash or a memory shortage means fewer workers
+  const kind = quality === "uhd" ? "uhd" : ["film", "model-3d"].includes(brief.category) ? "film" : "page", first = renderPlan({ kind }), retries = [], hw = wantsHardware(brief) && hardwareEncoder();
+  let ceiling = workers ? Number(workers) : first.workers, frugal = false;
+  const guarded = async (args, cwd, onPct, logFile) => {
+    const now = renderPlan({ kind }), start = { ...now, workers: workers ? ceiling : Math.min(ceiling, now.workers), lowMemory: frugal || (workers && ceiling > 1 ? false : now.lowMemory) };
+    return withMemoryGuard(start, (p, s) => hyperframesStream([...args, ...planArgs(p), ...(hw ? ["--gpu"] : [])], { cwd, logFile, signal: s, onProgress: onPct }), { signal: sig, onRetry: (x) => { ceiling = x.to.workers; frugal = x.to.lowMemory; retries.push(`${x.reason}: ${x.from.workers} → ${x.to.workers} worker${x.to.workers > 1 ? "s" : ""}`); console.log(`  ! ${retries.at(-1)}`); } });
+  };
   console.log(`• render ${project} (${quality}${cache ? ", scene cache" : ""}) ...`);
   const t0 = Date.now();
   let sceneStats = null;
@@ -124,13 +136,13 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   if (cache) {
     const logFile = path.join(outDir, `render-${quality}.log`);
     sceneStats = await renderWithSceneCache({
-      dir: workDir, out: tmpPath, quality, fps, renderArgs: common, tenant, signal: sig, onProgress: rendering,
+      dir: workDir, out: tmpPath, quality, fps, renderArgs: common, chunkSeconds: first.chunkSeconds, encoder: hw ? hw.name : "cpu", tenant, signal: sig, onProgress: rendering,
       audio: fs.existsSync(path.join(workDir, "assets/audio/soundtrack.wav")) ? path.join(workDir, "assets/audio/soundtrack.wav") : null,
-      renderRange: (args, cwd, onPct) => hyperframesStream(args, { cwd, logFile, signal: sig, onProgress: onPct }),
+      renderRange: (args, cwd, onPct) => guarded(args, cwd, onPct, logFile),
     });
     console.log(`  scenes: ${sceneStats.hits.length} reused, ${sceneStats.misses.length} rendered${sceneStats.misses.length ? ` (${sceneStats.misses.join(", ")})` : ""}`);
   } else {
-    const res = await hyperframesStream(["render", "--output", tmpPath, "--fps", String(fps), ...common], { cwd: workDir, logFile: path.join(outDir, `render-${quality}.log`), signal: sig, onProgress: rendering });
+    const res = await guarded(["render", "--output", tmpPath, "--fps", String(fps), ...common], workDir, rendering, path.join(outDir, `render-${quality}.log`));
     if (res.cancelled) throw Object.assign(new Error(timeoutMs && !signal?.aborted ? `render stopped: over the ${Math.round(timeoutMs / 1000)} s limit` : "render cancelled"), { cancelled: true });
     if (res.code !== 0 || !fs.existsSync(tmpPath)) {
       errors.push(`render exited ${res.code}`);
@@ -182,7 +194,7 @@ async function render({ project, quality = "preview", workers, skipCheck = false
     videoCodec: `${v.codec_name} ${v.profile || ""} ${v.pix_fmt}`.trim(),
     audioCodec: a ? `${a.codec_name} ${a.sample_rate} Hz ${a.channels}ch` : null,
     sizeBytes: fs.statSync(finalPath).size,
-    workers: workers || "auto",
+    workers: ceiling, profile: `${first.tier} GB`, encoder: hw ? hw.name : "cpu", retries,
     sceneCache: sceneStats ? { reused: sceneStats.hits, rendered: sceneStats.misses } : null,
     errors,
   };

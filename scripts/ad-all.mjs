@@ -20,7 +20,7 @@ if (!values.brief) {
 try {
   const { brief } = await createAd({ briefPath: values.brief, aspect: values.aspect, id: values.id, duration: values.duration, force: values.force });
   await renderAd({ project: brief.projectId, quality: values.quality, workers: values.workers, skipCheck: values["skip-check"], cache: values.cache, timeoutMs: values.timeout ? Number(values.timeout) * 1000 : undefined });
-  const qc = verifyAd({ project: brief.projectId, quality: values.quality });
+  const qc = await verifyAd({ project: brief.projectId, quality: values.quality });
   process.exit(qc.pass ? 0 : 1);
 } catch (e) {
   console.error(e.problems ? e.message : `Error: ${e.message}`);

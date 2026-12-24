@@ -6,6 +6,9 @@
 // Change the copy of one scene → only that scene re-renders. Change timing, palette or anything shared →
 // every scene re-renders (conservative by design). Segments are stitched with a stream copy and the full
 // soundtrack is laid over them, so narration/music edits never invalidate video.
+// Films (root marked data-scene-local) go further: their scenes only know their own time, so start time, order, scene
+// name and total length stay out of the key. Moving, inserting or trimming one scene leaves the others in the cache.
+// Long scenes are cut into pieces of `chunkSeconds`, so an interrupted render loses one piece at most.
 // Cache: <workspace>/.cache/scenes/<tenant>/<key>.mp4 (per workspace and tenant; never shared across them).
 import fs from "node:fs";
 import path from "node:path";
@@ -15,7 +18,7 @@ import { ffmpeg } from "../adapters/media/ffmpeg.mjs";
 
 const sha = (...parts) => crypto.createHash("sha256").update(parts.join("\u0000")).digest("hex");
 const HF_VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "node_modules/hyperframes/package.json"), "utf8")).version; } catch { return "unknown"; } })();
-export const CACHE_VERSION = 1;
+export const CACHE_VERSION = 2;
 
 const fileHashes = new Map();
 function fileHash(abs) {
@@ -33,24 +36,28 @@ export function cacheDir(tenant = process.env.ACS_TENANT || "default") {
 }
 
 /** Per-scene cache keys and frame-aligned ranges for the composition in `dir`. */
-export function sceneKeys(dir, { quality, fps }) {
+export function sceneKeys(dir, { quality, fps, chunkSeconds = Infinity, encoder = "cpu" }) {
   const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
   const tl = JSON.parse(fs.readFileSync(path.join(dir, "timeline.json"), "utf8"));
-  const sections = {};
-  let shared = html.replace(/<section id="([\w-]+)"[\s\S]*?<\/section>/g, (m, id) => { sections[id] = m; return `<section ${id}/>`; });
+  const sections = {}, local = html.includes(" data-scene-local");
+  let shared = html.replace(/<section id="([\w-]+)"[\s\S]*?<\/section>/g, (m, id) => { sections[id] = m; return local ? "" : `<section ${id}/>`; });
   const caps = [];
   shared = shared.replace(/<div id="cap-\d+" class="clip caption" data-start="([\d.]+)" data-duration="([\d.]+)"[\s\S]*?<\/span><\/div>/g, (m, s, d) => { caps.push({ s: +s, e: +s + +d, html: m }); return ""; });
   shared = shared.replace(/<audio\b[^>]*>(?:<\/audio>)?/g, "");
+  if (local) shared = shared.replace(/<!--[\s\S]*?-->|<title>[\s\S]*?<\/title>/g, "").replace(/( data-scene-local data-start="0") data-duration="[\d.]+"/, "$1").replace(/\s+/g, " ");
   const canvas = (html.match(/data-width="(\d+)" data-height="(\d+)"/) || []).slice(1).join("x");
-  const sharedKey = sha(CACHE_VERSION, HF_VERSION, quality, fps, canvas, shared, ...mediaRefs(shared, dir));
+  const sharedKey = sha(CACHE_VERSION, HF_VERSION, quality, fps, encoder, canvas, shared, ...mediaRefs(shared, dir));
   const scenes = Object.entries(tl.scenes);
   const frames = scenes.map(([, s]) => Math.round(s.start * fps)).concat(Math.round(tl.durationSeconds * fps));
-  return scenes.map(([id, s], i) => {
-    const f0 = frames[i], f1 = frames[i + 1];
-    const t0 = f0 / fps, t1 = f1 / fps;
-    const sec = sections[id] || "";
-    const capHtml = caps.filter((c) => c.s < t1 && c.e > t0).map((c) => c.html);
-    return { id, f0, f1, start: t0, end: t1, key: sha(sharedKey, id, f0, f1, sec, ...capHtml, ...mediaRefs(sec, dir)) };
+  return scenes.flatMap(([id, s], i) => {
+    const s0 = frames[i], len = frames[i + 1] - s0, sec = sections[id] || "", refs = mediaRefs(sec, dir);
+    const n = Math.max(1, Math.ceil(len / fps / chunkSeconds - 0.25)); // a small rest joins the piece before it
+    const own = !local ? sec : sec.replace(/ data-start="[\d.]+"/g, "").replaceAll(`"${id}"`, '""').replaceAll(`v-${id}"`, 'v"').replaceAll(`pc-${id}`, "pc");
+    return Array.from({ length: n }, (_, j) => {
+      const a = Math.round((len * j) / n), b = Math.round((len * (j + 1)) / n), f0 = s0 + a, f1 = s0 + b, t0 = f0 / fps, t1 = f1 / fps;
+      const cap = caps.filter((c) => c.s < t1 && c.e > t0).map((c) => (local ? c.html.replace(/ id="cap-\d+"/, "").replace(/ data-start="[\d.]+"/, "") + Math.round((c.s - s0 / fps) * 1000) : c.html));
+      return { id: n > 1 ? `${id}.${j + 1}` : id, f0, f1, start: t0, end: t1, key: local ? sha(sharedKey, a, b, len, own, ...cap, ...refs) : sha(sharedKey, id, f0, f1, own, ...cap, ...refs) };
+    });
   });
 }
 
@@ -63,9 +70,9 @@ export function sceneKeys(dir, { quality, fps }) {
  * @param {string|null} o.audio soundtrack to lay over the stitched video (or null)
  * @returns {Promise<{hits: string[], misses: string[], segments: number}>}
  */
-export async function renderWithSceneCache({ dir, renderRange, out, audio, quality, fps, renderArgs = [], tenant, signal, onProgress = () => {} }) {
+export async function renderWithSceneCache({ dir, renderRange, out, audio, quality, fps, renderArgs = [], chunkSeconds, encoder, tenant, signal, onProgress = () => {} }) {
   const cdir = cacheDir(tenant);
-  const keys = sceneKeys(dir, { quality, fps });
+  const keys = sceneKeys(dir, { quality, fps, chunkSeconds, encoder });
   const hits = [], misses = [], total = keys.at(-1).f1;
   let done = 0; // frames finished, reused scenes included
   const tmp = fs.mkdtempSync(path.join(path.dirname(out), ".scenes-"));

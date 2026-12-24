@@ -57,7 +57,7 @@ for (const b of briefs) {
   const { dir: pdir } = await createAd({ briefPath: file, force: true });
   if (v["create-only"]) continue;
   await renderAd({ project: b.projectId, quality: v.quality });
-  const qc = verifyAd({ project: b.projectId, quality: v.quality });
+  const qc = await verifyAd({ project: b.projectId, quality: v.quality });
   const srt = writeSrt(pdir, path.join(ROOT, "outputs", b.projectId, "captions.srt"));
   if (srt) console.log(`  captions: ${path.relative(ROOT, srt)}`);
   if (qc.pass) ok++;

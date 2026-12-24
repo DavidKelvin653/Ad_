@@ -5,6 +5,7 @@ import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { memory, renderPlan, PROFILES, hardwareEncoder } from "./hardware.mjs";
 import { PKG_ROOT, ROOT } from "../scripts/lib/brief.mjs";
 
 const GB = 1024 ** 3;
@@ -51,11 +52,11 @@ async function ollama() {
 }
 
 export async function detectCapabilities() {
-  const cpus = os.cpus();
+  const cpus = os.cpus(), mem = memory(), plan = renderPlan({ mem });
   const machine = {
     platform: `${process.platform}-${process.arch}`,
     cpu: cpus[0]?.model?.trim() || "unknown", cores: cpus.length,
-    ramGB: +(os.totalmem() / GB).toFixed(1), freeRamGB: +(os.freemem() / GB).toFixed(1),
+    ramGB: +mem.totalGB.toFixed(1), freeRamGB: +mem.availableGB.toFixed(1),
     diskFreeGB: (() => { const b = diskFree(ROOT); return b == null ? null : +(b / GB).toFixed(1); })(),
     node: process.version,
   };
@@ -77,22 +78,21 @@ export async function detectCapabilities() {
     ollama: await ollama(),
   };
   const gpu = gpuInfo();
-  // Preset: one heavy job at a time; render workers bounded by free memory (measured: 4.3-6.0 GB resident
-  // for 3 workers at 1080p, see docs/BENCHMARKS.md, so budget ~1.8 GB per worker plus 0.5 GB)
-  const workers = Math.max(1, Math.min(machine.cores - 1 || 1, Math.floor((machine.freeRamGB - 0.5) / 1.8), 6));
+  // Preset: one heavy job at a time; the rest follows the memory profile (engine/hardware.mjs, docs/HARDWARE.md)
   const preset = {
     heavyJobConcurrency: 1,
-    renderWorkers: workers,
+    renderWorkers: plan.workers,
+    profile: `${plan.tier} GB`, profileNote: PROFILES[plan.tier].label, profileMeasured: PROFILES[plan.tier].measured !== false, lowMemoryMode: plan.lowMemory, effects: plan.fx, chunkSeconds: plan.chunkSeconds,
     previewScale: 0.5,
-    maxFinalHeight: machine.ramGB >= 4 ? 1080 : 720,
+    maxFinalHeight: 1080,
     allow4k: false, // never a default size; the 4K export checks memory and disk itself (engine/exports.mjs)
     narration: models.kokoroRuntime && models.kokoroModel ? "kokoro" : "none",
     director: "deterministic", // a local Ollama model is used only when asked for (directWithModel)
     captions: tools.whisperCpp ? "script-timed (whisper.cpp available for supplied voice files)" : "script-timed",
-    gpuEncoding: gpu.usable && gpu.ffmpegHardwareEncoders.length > 0,
+    gpuEncoding: !!hardwareEncoder(), // tried with a real encode, not just listed; used when render.gpu is true or ACS_HARDWARE_ENCODING=1
   };
   const warnings = [];
-  if (machine.freeRamGB < 4.1) warnings.push(`only ${machine.freeRamGB} GB RAM free: renders use 1 worker and may be slow; close other apps`);
+  if (plan.workers === 1) warnings.push(`renders use one worker: ${machine.ramGB} GB of memory, ${machine.freeRamGB} GB free; closing other apps may help`);
   if (machine.diskFreeGB != null && machine.diskFreeGB < 3) warnings.push(`only ${machine.diskFreeGB} GB disk free in the workspace: renders need ~1-2 GB of temporary space`);
   if (models.kokoroRuntime && !models.kokoroModel) warnings.push("narration runtime is installed but the voice model is not downloaded; run `npm run models:voice` (about 340 MB, once) or keep voice off");
   if (!tools.ffmpeg) warnings.push("FFmpeg not found: install it (required)");

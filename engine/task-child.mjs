@@ -37,7 +37,7 @@ const TASKS = {
     const final = path.join(dir, "ad.mp4"), old = `${final}.previous`;
     if (fs.existsSync(final)) fs.renameSync(final, old);
     fs.renameSync(file, final);
-    if (!verifyAd({ project: id, quality: "final" }).pass) { fs.rmSync(final); if (fs.existsSync(old)) fs.renameSync(old, final); throw new Error("the provider's video failed quality checks"); }
+    if (!(await verifyAd({ project: id, quality: "final" })).pass) { fs.rmSync(final); if (fs.existsSync(old)) fs.renameSync(old, final); throw new Error("the provider's video failed quality checks"); }
     fs.rmSync(old, { force: true });
     const { ffmpeg, durationOf } = await import("../adapters/media/ffmpeg.mjs");
     ffmpeg(["-ss", String(Math.max(0, durationOf(final) - 1.2)), "-i", final, "-frames:v", "1", "-q:v", "3", path.join(dir, "poster.jpg")]);

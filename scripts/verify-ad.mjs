@@ -8,9 +8,10 @@ import { parseArgs } from "node:util";
 import { ROOT } from "./lib/brief.mjs";
 import { ASPECTS } from "../templates/shared/base.mjs";
 import { probe, ffmpeg } from "../adapters/media/ffmpeg.mjs";
+import { checkPlayback } from "../engine/playback.mjs";
 import { moovFirst, OUTPUT } from "./render-ad.mjs";
 
-export function verifyAd({ project, quality = "final" }) {
+export async function verifyAd({ project, quality = "final" }) {
   const projDir = path.join(ROOT, "projects", project);
   const outDir = path.join(ROOT, "outputs", project);
   const file = path.join(outDir, OUTPUT[quality]);
@@ -44,32 +45,20 @@ export function verifyAd({ project, quality = "final" }) {
   add("audio stream", tl.expectAudio ? !!a : true, a ? `${a.codec_name} ${a.sample_rate} Hz ${a.channels}ch` : tl.expectAudio ? "missing" : "none (silent ad by design)");
   add("faststart (moov before mdat)", moovFirst(file), moovFirst(file) ? "yes" : "no", false);
 
-  // Black frames (>= 0.5 s where 98% of pixels are near-black)
-  const bd = ffmpeg(["-i", file, "-vf", "blackdetect=d=0.5:pic_th=0.98:pix_th=0.06", "-an", "-f", "null", "-"]).stderr;
-  const blacks = [...bd.matchAll(/black_start:([\d.]+) black_end:([\d.]+)/g)].map((m) => [+m[1], +m[2]]);
-  add("no blank (black) stretches", blacks.length === 0, blacks.length ? blacks.map((b) => `${b[0]}–${b[1]}s`).join(", ") : "none ≥0.5 s");
-
-  // Frozen picture (nothing changes for > 3.5 s), excluding the final CTA hold
-  const fd = ffmpeg(["-i", file, "-vf", "freezedetect=n=0.0008:d=3.5", "-an", "-f", "null", "-"]).stderr;
-  const freezes = [...fd.matchAll(/freeze_start: ([\d.]+)[\s\S]*?freeze_end: ([\d.]+)/g)].map((m) => [+m[1], +m[2]]);
-  const endHold = dur - 3.6;
-  const midFreezes = freezes.filter((f) => f[0] < endHold);
-  add("no frozen stretches mid-film (>3.5 s)", midFreezes.length === 0, midFreezes.length ? midFreezes.map((f) => `${f[0].toFixed(1)}–${f[1].toFixed(1)}s`).join(", ") : "none", false);
-
-  // Audio levels
+  // The whole film, watched and heard once: every frame decoded, every sample measured (engine/playback.mjs)
+  const play = await checkPlayback(file, { fps, seconds: brief.durationSeconds, expectAudio: tl.expectAudio }), pv = play.video, pa = play.audio, at = (l) => l.map((x) => `${x[0]}–${x[1]}s`).join(", ") || "none";
+  add("plays to the end, every frame decoded", play.pass, play.pass ? `${pv.frames} frames, no damage, even spacing` : play.problems.join("; "));
+  add("no blank (black) stretches", !pv?.black.length, pv?.black.length ? at(pv.black) : "none ≥0.5 s");
+  add("no frozen stretches mid-film (>3.5 s)", !pv?.still.length, at(pv?.still || []), false);
+  add("no harmful flashing (3 per second or fewer)", (pv?.flashesPerSecond || 0) <= 3, `${pv?.flashesPerSecond ?? "?"} per second at most, whole-picture brightness`);
   let audio = null;
-  if (a) {
-    const vd = ffmpeg(["-i", file, "-vn", "-af", "volumedetect,ebur128=peak=true", "-f", "null", "-"]).stderr;
-    const maxV = +(vd.match(/max_volume: (-?[\d.]+) dB/) || [])[1];
-    const meanV = +(vd.match(/mean_volume: (-?[\d.]+) dB/) || [])[1];
-    const I = +([...vd.matchAll(/I:\s+(-?[\d.]+) LUFS/g)].pop() || [])[1];
-    const tp = +([...vd.matchAll(/Peak:\s+(-?[\d.]+) dBFS/g)].pop() || [])[1];
-    const sd = ffmpeg(["-i", file, "-vn", "-af", "silencedetect=n=-50dB:d=2", "-f", "null", "-"]).stderr;
-    const silences = [...sd.matchAll(/silence_start: ([\d.]+)[\s\S]*?silence_end: ([\d.]+)/g)].map((m) => [+m[1], +m[2]]);
-    audio = { maxVolumeDb: maxV, meanVolumeDb: meanV, integratedLufs: I, truePeakDbfs: tp, silences };
-    add("no clipping (true peak < -0.5 dBFS)", tp < -0.5, `true peak ${tp} dBFS, sample max ${maxV} dB`);
-    add("loudness in web range (-20..-12 LUFS)", I >= -20 && I <= -12, `${I} LUFS integrated`, false);
-    add("no silent gaps > 2 s", silences.length === 0, silences.length ? silences.map((s) => `${s[0]}–${s[1]}s`).join(", ") : "none", false);
+  if (pa) {
+    audio = { integratedLufs: pa.lufs, truePeakDbfs: pa.truePeak, ...pa };
+    add("no clipping (true peak < -0.5 dBFS)", !(pa.truePeak >= -0.5), `true peak ${pa.truePeak} dBFS`);
+    add("loudness in web range (-20..-12 LUFS)", pa.lufs >= -20 && pa.lufs <= -12, `${pa.lufs} LUFS integrated`, false);
+    add("no silent gaps > 2 s", !pa.silences.length, at(pa.silences), false);
+    add("sound and picture together", Math.abs(pa.startOffsetMs) <= 45 && Math.abs(pa.endOffsetMs) <= 150, `start ${pa.startOffsetMs} ms, end ${pa.endOffsetMs} ms apart`);
+    add("sound works on one speaker, both sides even", pa.phase > 0 && Math.abs(pa.balanceDb) <= 4 && pa.dcOffset <= 0.01, `phase ${pa.phase}, balance ${pa.balanceDb} dB, offset ${pa.dcOffset.toFixed(4)}`, false);
   }
 
   // Frame sheets: beginning, middle, end + one frame either side of every scene cut
@@ -119,7 +108,7 @@ if (process.argv[1]?.endsWith("verify-ad.mjs")) {
     process.exit(2);
   }
   try {
-    const r = verifyAd({ project: values.project, quality: values.quality });
+    const r = await verifyAd({ project: values.project, quality: values.quality });
     process.exit(r.pass ? 0 : 1);
   } catch (e) {
     console.error(`Error: ${e.message}`);
