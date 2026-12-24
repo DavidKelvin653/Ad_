@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { ROOT, PKG_ROOT, validateBrief } from "../scripts/lib/brief.mjs";
 import { build, STAGE_FILE } from "../templates/film/build.mjs";
 import { TYPES, WORLDS, SHOTS, SIMS, TRANSITIONS, LOOKS, LIMITS, filmClaims } from "../templates/film/scenes.mjs";
@@ -30,7 +31,7 @@ export function livePage(brief, { nonce, fileUrl, height = 540 }) {
 }
 /** Library files a live page asks for. Nothing else can be reached through here. */
 export function liveFile(kind, name) {
-  if (kind === "vendor") return { "gsap.min.js": path.join(PKG_ROOT, "node_modules/gsap/dist/gsap.min.js"), "film.js": decodeURIComponent(STAGE_FILE.pathname) }[name] || null;
+  if (kind === "vendor") return name === "gsap.min.js" ? path.join(PKG_ROOT, "node_modules/gsap/dist/gsap.min.js") : name === "film.js" ? fileURLToPath(STAGE_FILE) : null;
   if (kind !== "fonts" || !/^[a-z0-9-]+\.woff2$/.test(name)) return null;
   for (const p of ["inter", "manrope", "playfair-display", "space-grotesk"]) { const f = path.join(PKG_ROOT, "node_modules/@fontsource", p, "files", name); if (fs.existsSync(f)) return f; }
   return null;
