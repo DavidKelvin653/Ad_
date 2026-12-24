@@ -24,6 +24,7 @@ import { spokenFile } from "../adapters/voice/voice.mjs";
 import { soundFile } from "../engine/soundtrack.mjs";
 import { chooseConcept } from "../engine/localmodel.mjs";
 import * as timeline from "../app/timeline.mjs";
+import { promises, sameWords } from "../app/claims.mjs";
 import * as reviews from "../engine/reviews.mjs";
 import { Jobs } from "./jobs.mjs";
 import * as store from "../engine/store.mjs";
@@ -352,7 +353,7 @@ function filmFrom(f) {
   const ours = (p) => typeof p === "string" && /^assets\/(user\/uploads|demo)\//.test(p) && !p.split("/").includes("..");
   if (f.track && !ours(f.track.path)) bad("film.track.path: an uploaded music file");
   for (const a of assets) if (!a || !/^[a-z][a-z0-9-]{0,30}$/.test(a.role) || !ours(a.path)) bad("film.assets: each needs a role and an uploaded file");
-  return { scenes: f.scenes, ...(f.look ? { look: f.look } : {}), ...(f.motionBlur ? { motionBlur: true } : {}), ...(f.voice ? { voice: f.voice, ...(f.captions === false ? { captions: false } : {}) } : {}), ...(f.mood ? { mood: f.mood } : {}), ...(f.track ? { track: { path: f.track.path, ...(f.track.from ? { from: f.track.from } : {}) } } : {}), ...(f.musicDb ? { musicDb: f.musicDb } : {}), ...(Array.isArray(f.openings) && f.openings.length ? { openings: f.openings.slice(0, 20).map((o) => ({ lines: o?.lines, ...(o?.say ? { say: o.say } : {}) })) } : {}), assets: assets.map(({ role, path: p }) => ({ role, path: p })), claims: (Array.isArray(f.claims) ? f.claims : []).filter((c) => typeof c === "string" && c.length <= 200).slice(0, 100) };
+  return { scenes: f.scenes, ...(f.look ? { look: f.look } : {}), ...(f.motionBlur ? { motionBlur: true } : {}), ...(f.voice ? { voice: f.voice, ...(f.captions === false ? { captions: false } : {}) } : {}), ...(f.mood ? { mood: f.mood } : {}), ...(f.track ? { track: { path: f.track.path, ...(f.track.from ? { from: f.track.from } : {}) } } : {}), ...(f.musicDb ? { musicDb: f.musicDb } : {}), ...(Array.isArray(f.openings) && f.openings.length ? { openings: f.openings.slice(0, 20).map((o) => ({ lines: o?.lines, ...(o?.say ? { say: o.say } : {}) })) } : {}), assets: assets.map(({ role, path: p }) => ({ role, path: p })), claims: (Array.isArray(f.claims) ? f.claims : []).filter((c) => typeof c === "string" && c.length <= 400).slice(0, 100) };
 }
 const filmFiles = (f) => [...f.assets.map((a) => a.path), ...(f.track ? [f.track.path] : [])];
 on("GET", "/api/film/options", (req, res) => send(res, 200, filmOptions()));
@@ -387,14 +388,17 @@ on("GET", "/api/film/sound/:key", (req, res, q, p) => { const f = soundFile(p.ke
 const live = new Map();
 on("POST", "/api/film/live", async (req, res) => {
   const b = await json(req), { brief, film } = await draftBrief(b, false);
-  const nonce = newNonce(), page = livePage({ ...brief, render: { ...brief.render, fx: "lite" } }, { nonce, fileUrl: (p) => `/files/${p}`, spoken: b.spoken && typeof b.spoken === "object" ? b.spoken : {} }), id = crypto.randomUUID();
+  const ask = toConfirm(film, b.cta), nonce = newNonce(), page = livePage({ ...brief, render: { ...brief.render, fx: "lite" } }, { nonce, fileUrl: (p) => `/files/${p}`, spoken: b.spoken && typeof b.spoken === "object" ? b.spoken : {} }), id = crypto.randomUUID();
   live.set(id, { html: page.html, nonce, who: req.who.name }); while (live.size > 40) live.delete(live.keys().next().value);
-  send(res, 201, { url: `/live/page/${id}`, width: page.width, height: page.height, seconds: page.seconds, unconfirmed: unconfirmed(film) });
+  send(res, 201, { url: `/live/page/${id}`, width: page.width, height: page.height, seconds: page.seconds, unconfirmed: ask.map((c) => c.text), reasons: Object.fromEntries(ask.filter((c) => c.why).map((c) => [c.text, c.why])) });
 });
 const unconfirmed = (film) => [...new Set(filmClaims(film))].filter((c) => !film.claims.includes(c));
+/** Statements, and promises in any other words, that the owner has not confirmed yet: [{text, why?}]. Asked when a film is saved, never of films saved before. */
+const toConfirm = (film, cta) => { const must = unconfirmed(film), said = new Set([...film.claims, ...must].map(sameWords)); return [...must.map((text) => ({ text })), ...promises(film, [cta]).filter((x) => !said.has(sameWords(x.text)))]; };
+const claimProblem = (film, cta) => { const l = toConfirm(film, cta); return l.length ? `please confirm that these statements are true: ${l.map((x) => `"${x.text}"${x.why ? ` (${x.why})` : ""}`).join(", ")}` : null; };
 on("POST", "/api/projects", async (req, res) => {
   const b = await json(req);
-  if (b.film) { b.film = filmFrom(b.film); b.inputs = filmFiles(b.film); b.durations = []; }
+  if (b.film) { b.film = filmFrom(b.film); b.inputs = filmFiles(b.film); b.durations = []; const no = claimProblem(b.film, b.cta); if (no) return fail(res, 400, no); }
   if (!b.name || !Array.isArray(b.inputs) || (!b.inputs.length && !b.film)) return fail(res, 400, "name and inputs (uploaded file paths) are required");
   for (const i of b.inputs) if (!String(i).startsWith("assets/")) return fail(res, 400, "inputs must be uploaded files (assets/...)");
   const slug = String(b.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28) || "video";
@@ -416,6 +420,7 @@ on("PATCH", "/api/projects/:id", async (req, res, q, p) => {
   const next = { ...pr, name: b.name ? String(b.name).slice(0, 80) : pr.name, brandKitId: b.brandKitId !== undefined ? b.brandKitId || null : pr.brandKitId, options: optionsFrom({ ...pr.options, ...b }) };
   if (b.edits && !pr.film) return fail(res, 400, "only films have a timeline to edit");
   if (pr.film && (b.film || b.edits)) { next.film = filmFrom(b.film || pr.film); if (b.edits) next.film = { ...next.film, ...timeline.apply(next.film, b.edits) }; next.film = filmFrom(next.film); next.inputs = filmFiles(next.film); }
+  if (pr.film && (b.film || b.edits || b.cta)) { const no = claimProblem(next.film, next.options.cta); if (no) return fail(res, 400, no); }
   let built;
   try { built = await buildBriefs(next); } catch (e) { return fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
   if (built.version === await versionOf(pr).catch(() => null) && next.name === pr.name) return fail(res, 409, "nothing changed");

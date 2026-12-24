@@ -1,4 +1,5 @@
 // Films in the app: from an idea to several concepts, and a timeline editor that plays the film live, before any rendering.
+import { promises, sameWords } from "./claims.mjs";
 import * as T from "/timeline.mjs";
 const LABEL = { yaw: "Turn", pitch: "Height of view", dist: "Distance", light: "Light" };
 const RANGE = { yaw: [-3.1, 3.1, 0.05, 0], pitch: [-0.4, 1.4, 0.05, 0.1], dist: [0.35, 2.5, 0.05, 1], light: [0, 1.6, 0.05, 1] };
@@ -92,7 +93,8 @@ export function makeFilms({ $, esc, api, post, toast, view }) {
       const mine = ++asked; let r;
       try { r = await post("/api/film/live", { film: { ...shown(), track: undefined, claims: [...claims] }, spoken: Object.fromEntries(shown().scenes.filter((x) => x.say && lineOf(x)).map((x) => [x.id, lineOf(x).seconds])), aspect, brandKitId: p.brandKitId, name: p.name, cta: cta || undefined }); } catch (e) { if (mine === asked && alive) { $("#f-claims").innerHTML = `<div class="notice">${esc(e.message)}</div>`; busy(false); } return; }
       if (mine !== asked || !alive) return;
-      $("#f-claims").innerHTML = r.unconfirmed.length ? `<div class="notice"><b>Before you save:</b>${r.unconfirmed.map((c) => `<label class="tick"><input type="checkbox" data-claim="${esc(c)}"> <span>“${esc(c)}” is true and I can prove it</span></label>`).join("")}</div>` : "";
+      const known = new Set([...claims, ...r.unconfirmed].map(sameWords)), ask = [...r.unconfirmed.map((text) => ({ text, why: r.reasons[text] })), ...promises(film(), [cta]).filter((c) => !known.has(sameWords(c.text)))]; // every opening, not only the one shown
+      $("#f-claims").innerHTML = ask.length ? `<div class="notice"><b>Before you save:</b>${ask.map((c) => `<label class="tick"><input type="checkbox" data-claim="${esc(c.text)}"> <span>“${esc(c.text)}” is true and I can prove it${c.why ? ` <span class="muted small">(${esc(c.why)})</span>` : ""}</span></label>`).join("")}</div>` : "";
       view.querySelectorAll("[data-claim]").forEach((b) => (b.onchange = () => { b.checked ? claims.add(b.dataset.claim) : claims.delete(b.dataset.claim); track(); }));
       const f = document.createElement("iframe"), stage = $("#f-stage"); f.title = "Live picture"; f.tabIndex = -1; f.width = r.width; f.height = r.height; f.style.visibility = "hidden"; f.src = r.url; stage.append(f); box = [r.width, r.height]; size();
       await new Promise((ok) => (f.onload = ok)); try { await f.contentWindow.film.ready; } catch (e) { if (mine === asked) toast(`The picture could not be drawn: ${e.message}`); }

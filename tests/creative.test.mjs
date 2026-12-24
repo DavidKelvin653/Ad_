@@ -1,4 +1,5 @@
 // Creative direction, timeline edits, and film projects through the API.
+import { promise } from "../app/claims.mjs";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import * as T from "../app/timeline.mjs";
@@ -79,4 +80,15 @@ test("openings: one more video each, the same film after the first words, and cl
   for (const [openings, m] of [[[{ lines: ["Hello"] }], /twice/], [[{ lines: ["x".repeat(61)] }], /60 letters/], [Array(6).fill({ lines: ["a"] }), /up to 5/], [[{}], /openings/], ["x", /openings/]]) assert.throws(() => filmBriefs({ film: { ...film, openings }, id: "o", name: "O" }), m);
   assert.throws(() => filmBriefs({ film: { openings: [{ lines: ["a"] }], scenes: [{ type: "cta", dur: 8 }] }, id: "o", name: "O" }), /no scene with words/);
   const s = await studio(), a = await s.as("op", ["read", "render"]), p = await a.createFilm({ name: "Open", film }), q = await a.editFilm(p.id, [{ op: "film", set: { openings: [{ lines: ["New one"] }] } }]); assert.deepEqual([p.briefIds.length, q.briefIds.length], [3, 2]); assert.match(JSON.stringify((await a.compare(p.id, 1, 2)).changes), /Other openings.*Cold coffee again\?; Warm all day.*New one/);
+});
+
+test("promises in any words need the owner's yes before a film is saved; plain words do not", async () => {
+  for (const [t, why] of [["Earn while you sleep", /earnings/], ["Save $500 a month", /money/], ["Results guaranteed", /guarantee/], ["Trusted by teams", /others/], ["The best bottle", /better/], ["Keeps cold for 24 hours", /measured/], ["Grow 3x faster", /measured/], ["Cuts work by 40%", /measured/]]) assert.match(promise(t) || "", why, t);
+  for (const t of ["Cold coffee by noon?", "Too many tabs open", "3 steps to start", "Made for busy mornings", "Learn more", undefined]) assert.equal(promise(t), null, String(t));
+  const s = await studio(), a = await s.as("cl", ["read", "render"]), scenes = [{ id: "a", type: "title", dur: 4, lines: ["Hello"], say: "Hello." }, { id: "z", type: "cta", dur: 4 }], film = { voice: "af_heart", scenes };
+  await assert.rejects(a.createFilm({ name: "C", film: { ...film, openings: [{ lines: ["Earn more", "every day"] }] } }), refused(400, /"Earn more every day" \(earnings\)/)); await assert.rejects(a.createFilm({ name: "C", film, cta: "Get the best deal" }), refused(400, /best deal/));
+  const p = await a.createFilm({ name: "C", film: { ...film, openings: [{ lines: ["Earn more", "every day"] }], claims: ["Earn more every day"] } }); assert.equal(p.briefIds.length, 2, "the spoken form of a confirmed line is confirmed too");
+  await assert.rejects(a.editFilm(p.id, [{ op: "update", id: "a", set: { say: "Trusted by thousands of teams." } }]), refused(400, /what others say/));
+  const l = await a.livePreview({ film: { scenes: [{ ...scenes[0], lines: ["Number one", "in town"] }, scenes[1]] }, aspect: "16:9", name: "C" }); assert.deepEqual([l.unconfirmed, l.reasons], [["Number one in town"], { "Number one in town": "better than all others" }]);
+  const long = `${"Quiet words come first. ".repeat(11)}Guaranteed.`; assert.ok(long.length > 200); await a.createFilm({ name: "C", film: { ...film, scenes: [{ ...scenes[0], say: long }, scenes[1]], claims: [long] } });
 });

@@ -33,6 +33,8 @@ The planets keep true relative distances and periods; their sizes do not. DNA an
 
 **Openings to test.** `film.openings`: up to 5 of `{lines, say?}`. Each makes one more video per format with these words in the first scene that has any; everything after it is the same film, so its scenes come from the cache. The brief ids end in `-h2`, `-h3` and so on. A plan limits how many openings one final render may hold.
 
+**Promises.** When a film is saved, headings, texts, voice lines, openings and the button are searched for earnings, amounts of money, guarantees, health promises, praise from others, "best" or "only", and measured results. Each one found must be in `film.claims`, which in the editor is a tick box. The rules know English wording and cannot tell whether something is true. Films saved earlier still render; they are asked at the next save.
+
 **Formats.** Switch formats on or off in the editor at any time; one video is made for each. `focus` (0 left to 100 right, 50 if left out) says which part of a picture or clip stays in view when the video is narrower.
 
 **Transitions.** `in` with `inFor` (0.2 to 2 seconds in all, 0.7 if left out): half at the end of the scene before, half at the start of this one, never more than half of either scene.

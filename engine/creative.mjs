@@ -4,6 +4,7 @@
 // finished concepts (engine/localmodel.mjs); it never writes text.
 //   concepts({ name, audience?, pain?, outcome?, action?, points?, facts?, science?, plot?, model?, parts?, images?, clips?, cta?, seconds?, colors?, seed? })
 import { suggestHooks } from "./hooks.mjs";
+import { promises } from "../app/claims.mjs";
 import { filmProblems, filmClaims } from "../templates/film/scenes.mjs";
 import { open } from "../app/timeline.mjs";
 
@@ -91,7 +92,7 @@ export function concepts(r, { limit = 4 } = {}) {
     const scenes = beats.map((b, i) => { const s = { id: `${b.type}${i + 1}`, dur: BASE[b.type], ...b, seed: (k.seed + i * 7 + id.length) % 1000 }; for (const x of Object.keys(s)) if (s[x] === undefined) delete s[x]; if (!["product", "science", "image", "clip"].includes(s.type)) s.world ??= F.worlds[i % F.worlds.length]; if (i && !s.in) s.in = i === beats.length - 1 ? "fade" : "cut"; return s; });
     const { film, fixed } = refine({ look: F.look, scenes }, { seconds }), wrong = filmProblems(film, { parts: r.model ? (r.modelParts || (r.parts || []).map((p) => p.node)) : null, assets });
     if (wrong.length) throw Object.assign(new Error(wrong.join("; ")), { status: 400 });
-    out.push({ id, title: F.title, idea: F.idea, film, seconds: +film.scenes.reduce((t, s) => t + s.dur, 0).toFixed(1), claims: filmClaims(film), fixed, ...critique(film, { ...r, seconds }) });
+    out.push({ id, title: F.title, idea: F.idea, film, seconds: +film.scenes.reduce((t, s) => t + s.dur, 0).toFixed(1), claims: [...new Set([...filmClaims(film), ...promises(film).map((x) => x.text)])], fixed, ...critique(film, { ...r, seconds }) });
   }
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
 }
