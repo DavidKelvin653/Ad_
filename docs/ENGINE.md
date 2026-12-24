@@ -81,6 +81,7 @@ With `ACS_API_TOKEN` set, every `/api` and `/files` call needs `Authorization: B
 | `GET /api/openapi.json` | — | every endpoint and its scope, for code generators |
 | `GET /api/film/options` | — | scene types, worlds, shots, simulations, limits |
 | `POST /api/film/concepts` | `{name, pain?, outcome?, points?, facts?, science?, model?, seconds?, useLocalModel?}` | `{concepts: [{id, film, score, checks, claims}], director}` |
+| `POST /api/film/voice` | `{text, voice}` | `{seconds, url}`: one spoken line, made on this machine |
 | `POST /api/film/live` | `{film, aspect?, brandKitId?}` | `{url, width, height, seconds, unconfirmed}`: a page that plays the unsaved film |
 | `POST /api/projects` with `film` | `{name, film: {look, scenes, assets: [{role, path}], claims}, aspects}` | a film project; `claims` are the statements the owner confirms |
 | `PATCH /api/projects/:id` with `edits` | `{edits: [{op: "trim", id: "s2", dur: 3}]}` | the film with the edits applied, as a new version |

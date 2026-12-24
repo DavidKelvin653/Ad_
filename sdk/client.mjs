@@ -40,8 +40,9 @@ export class Studio {
   // films: concepts to choose from, a project from one of them, and edits written as data (see app/timeline.mjs)
   filmOptions() { return this.req("GET", "/api/film/options"); }
   filmConcepts(request) { return this.req("POST", "/api/film/concepts", request); }
-  createFilm({ name, film, aspects = ["16:9"], brandKitId, cta, mood }) { return this.req("POST", "/api/projects", { name, film, aspects, brandKitId, cta, mood }); }
+  createFilm({ name, film, aspects = ["16:9"], brandKitId, cta }) { return this.req("POST", "/api/projects", { name, film, aspects, brandKitId, cta }); }
   editFilm(projectId, edits, note) { return this.req("PATCH", `/api/projects/${projectId}`, { edits, note }); }
+  speak(text, voice = "af_heart") { return this.req("POST", "/api/film/voice", { text, voice }); }
   livePreview({ film, aspect, brandKitId, name, cta }) { return this.req("POST", "/api/film/live", { film, aspect, brandKitId, name, cta }); }
   job(id) { return this.req("GET", `/api/jobs/${id}`); }
   cancel(id) { return this.req("POST", `/api/jobs/${id}/cancel`); }

@@ -53,7 +53,7 @@ See [FILM.md](FILM.md) and [HARDWARE.md](HARDWARE.md).
 | Generative video, image generation, avatars, voice cloning, paid AI director | Not built | Each needs a paid provider and your approval |
 | Cloud storage, download links | Not built | Nothing is stored in a cloud |
 | API, SDK, scoped keys, signed webhooks | Done | |
-| Team sign-off | Done | Approve, request changes or reject with reasons; comments at a second of the video; history; version comparison. With approval required, a key with the render scope can still copy a rejected version into a new project |
+| Team sign-off | Done | Approve, request changes or reject with reasons; comments at a second of the video; history; version comparison. A copy of a turned-down video stays turned down; decisions made before this was added do not follow copies |
 | Notifications | Partial | In the app, on the device while a tab is open, and signed webhooks. No email or SMS: those need an outside service |
 | Shared libraries, user accounts | Not built | |
 | Long-form, chapter-level jobs | Not built | Ads up to 60 s, films up to 180 s |

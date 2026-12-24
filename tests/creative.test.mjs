@@ -55,3 +55,19 @@ test("a film through the API: concept, confirmation of claims, edits as versions
   const spec = await viewer.req("GET", "/api/openapi.json"); assert.equal(spec.paths["/api/projects/{id}"].patch["x-scope"], "render"); assert.equal(spec.paths["/api/film/concepts"].post.operationId, "postApiFilmConcepts"); assert.ok(Object.keys(spec.paths).length > 40);
   await s.stop();
 });
+
+test("voice: written from the words on screen, scenes grow to fit and never shrink, bad values are refused", () => {
+  const f = T.open({ voice: "af_heart", scenes: [{ type: "title", dur: 2, lines: ["Hello", "there"] }, { type: "chart", dur: 9, items: [{ value: 20, unit: "%", label: "Oxygen" }] }, { type: "cta", dur: 3, say: "Mine." }] }), d = T.draftVoice(f);
+  assert.deepEqual(d.scenes.map((x) => x.say), ["Hello there.", "Oxygen: 20 percent.", "Mine."]); assert.equal(f.scenes[0].say, undefined);
+  assert.deepEqual(T.fitVoice(d, { s1: 4, s2: 1, s3: 3 }).scenes.map((x) => x.dur), [4.7, 9, 4.3]); assert.equal(T.split(d, "s1", 1).scenes[1].say, undefined, "a line is not said twice");
+  const [b] = filmBriefs({ film: { ...d, claims: ["20% Oxygen"], captions: false, mood: "none" }, id: "v", name: "V" }); assert.deepEqual([b.voice.voiceId, b.voice.captions, b.voice.script.length, b.voice.script[0].scene], ["af_heart", false, 3, "s1"]);
+  assert.equal(filmBriefs({ film: { ...d, claims: ["20% Oxygen"], voice: undefined }, id: "v", name: "V" })[0].voice, undefined, "no voice, no speech");
+  for (const x of [{ voice: "../x" }, { voice: "constructor" }, { mood: "toString" }]) assert.throws(() => filmBriefs({ film: { ...d, claims: ["20% Oxygen"], ...x }, id: "v", name: "V" }), /voice: one of/);
+  assert.match(filmProblems({ scenes: [{ id: "a", type: "title", dur: 3, lines: ["x"], say: "y".repeat(301) }] }).join(), /say/);
+});
+test("voice over the API: needs a key, only known voices, only its own files", async () => {
+  const s = await studio(), a = await s.as("v", ["read", "render"]), viewer = await s.as("w", ["read"]);
+  await assert.rejects(viewer.speak("Hi"), refused(403)); await assert.rejects(a.speak("Hi", "--output"), refused(400, /voice/)); await assert.rejects(a.speak(" "), refused(400)); await assert.rejects(a.speak("x".repeat(301)), refused(400));
+  for (const k of ["..%2f..%2fkeys", "a".repeat(64)]) assert.equal((await fetch(`${s.base}/api/film/voice/${k}`, { headers: { authorization: `Bearer ${a.key}` } })).status, 404);
+  assert.equal((await fetch(`${s.base}/api/film/voice/${"a".repeat(64)}`)).status, 401);
+});

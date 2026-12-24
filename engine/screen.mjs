@@ -2,6 +2,7 @@
 // get finished motion graphics": converts the media (GIF/WebM/MOV → constant-fps MP4), analyses it,
 // plans the edit (idle time fast-forwarded to fit the slot), directs the smart-zoom camera, extracts
 // poster/end frames, derives a brand palette from the pixels, and writes one brief per aspect ratio.
+import { spoken } from "../adapters/voice/voice.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT, MEDIA_TYPES } from "../scripts/lib/brief.mjs";
@@ -129,8 +130,6 @@ export function screenBriefs(o) {
     return { at: +at.toFixed(3), text: String(k.text) };
   }).sort((p, q) => p.at - q.at);
 
-  // spoken form of a URL/brand for TTS: "ledgerly.app" -> "ledgerly dot app"
-  const spoken = (t) => String(t).replace(/([a-z0-9])\.([a-z]{2,})/gi, "$1 dot $2").replace(/\bio\b/gi, "I O");
   // auto voice-over: the hook, each step label at its moment, then the end-card line and CTA (all the user's words)
   const narrationFor = (hk, callouts) => {
     if (!o.narrate) return o.voice || { mode: "none" };

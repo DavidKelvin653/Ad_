@@ -50,7 +50,7 @@ export function filmProblems(film, { parts = null, assets = {} } = {}) {
     need(s.world == null || has(WORLDS, s.world), `world: one of ${Object.keys(WORLDS).join(", ")}`); need(s.seed == null || (Number.isInteger(s.seed) && s.seed >= 0 && s.seed < 1e6), "seed: a whole number");
     need(s.lines == null || (Array.isArray(s.lines) && s.lines.length <= LIMITS.lines && s.lines.every((l) => typeof l === "string" && l.trim() && l.length <= 60)), `lines: up to ${LIMITS.lines} lines of 60 letters`); need(s.accent == null || (Array.isArray(s.accent) && s.accent.every((l) => typeof l === "string")), "accent: a list of words");
     need(s.skip == null || num(s.skip, [0, 180]), "skip: seconds"); need(s.full == null || num(s.full, [LIMITS.minDur, 180]), "full: seconds");
-    need(str(s.kicker, 40), "kicker: up to 40 letters"); need(str(s.text, 180), "text: up to 180 letters");
+    need(s.say == null || (typeof s.say === "string" && s.say.trim() && s.say.length <= 300), "say: up to 300 letters for the voice"); need(str(s.kicker, 40), "kicker: up to 40 letters"); need(str(s.text, 180), "text: up to 180 letters");
     if (s.type === "title") need(s.lines?.length, "lines are required");
     if (s.type === "product") {
       need(parts, "needs a 3D model: an asset with role \"model\" (.glb)"); need(s.shot == null || has(SHOTS, s.shot), `shot: one of ${Object.keys(SHOTS).join(", ")}`);

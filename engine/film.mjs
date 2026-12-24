@@ -6,18 +6,21 @@ import { fileURLToPath } from "node:url";
 import { ROOT, PKG_ROOT, validateBrief } from "../scripts/lib/brief.mjs";
 import { build, STAGE_FILE } from "../templates/film/build.mjs";
 import { TYPES, WORLDS, SHOTS, SIMS, TRANSITIONS, LOOKS, LIMITS, filmClaims } from "../templates/film/scenes.mjs";
+import { spoken, VOICES } from "../adapters/voice/voice.mjs";
 import { ASPECTS } from "../templates/shared/base.mjs";
 
-export const filmOptions = () => ({ types: TYPES, worlds: WORLDS, shots: SHOTS, sims: SIMS, transitions: TRANSITIONS, looks: Object.keys(LOOKS), limits: LIMITS, aspects: Object.keys(ASPECTS) });
+export const filmOptions = () => ({ types: TYPES, worlds: WORLDS, shots: SHOTS, sims: SIMS, transitions: TRANSITIONS, looks: Object.keys(LOOKS), limits: LIMITS, aspects: Object.keys(ASPECTS), voices: VOICES, moods: MOODS });
+export const MOODS = { confident: "Confident", bright: "Bright", calm: "Calm", none: "No music" };
 const COLORS = ["#0B1324", "#F4F6FA", "#2563EB", "#7AA7FF"];
-/** `film`: {look, motionBlur, scenes, assets: [{role, path}], claims: [statements the owner confirmed]} */
-export function filmBriefs({ film, id, name, colors, logo, url, cta, tagline, disclosure, aspects = ["16:9"], mood, music = true }) {
-  const { scenes, look, motionBlur, assets = [], claims = [] } = film, first = scenes?.find((s) => s?.lines?.length), confirmed = new Set(claims);
+/** `film`: {look, motionBlur, voice (a VOICES id: reads each scene's `say`), captions, mood, scenes, assets: [{role, path}], claims: [statements the owner confirmed]} */
+export function filmBriefs({ film, id, name, colors, logo, url, cta, tagline, disclosure, aspects = ["16:9"], music = true }) {
+  const { scenes, look, motionBlur, assets = [], claims = [], voice, mood } = film, lines = voice && scenes ? scenes.flatMap((s, i) => (s?.say ? [{ scene: s.id ?? `s${i + 1}`, text: spoken(s.say), caption: s.say }] : [])) : [], first = scenes?.find((s) => s?.lines?.length), confirmed = new Set(claims);
   const missing = [...new Set(filmClaims({ scenes: scenes || [] }))].filter((c) => !confirmed.has(c));
   if (missing.length) throw Object.assign(new Error(`please confirm that these statements are true: ${missing.map((c) => `"${c}"`).join(", ")}`), { status: 400, unconfirmed: missing });
+  if ((voice && !Object.hasOwn(VOICES, voice)) || (mood && !Object.hasOwn(MOODS, mood))) throw Object.assign(new Error(`voice: one of ${Object.keys(VOICES).join(", ")}; mood: one of ${Object.keys(MOODS).join(", ")}`), { status: 400 });
   return aspects.map((aspect) => {
     if (!Object.hasOwn(ASPECTS, aspect)) throw Object.assign(new Error(`format must be one of ${Object.keys(ASPECTS).join(", ")}`), { status: 400 });
-    const brief = { projectId: `${id}-${aspect.replace(":", "x")}`, category: "film", brand: { name, colors: colors?.length >= 3 ? colors : COLORS, ...(logo ? { logo } : {}) }, hook: (first?.lines || [name]).join(" "), cta: { text: cta || "Learn more", ...(url ? { url } : {}) }, ...(tagline ? { benefitLine: tagline } : {}), ...(disclosure ? { disclosure } : {}), durationSeconds: 20, aspectRatio: aspect, verifiedClaims: [...confirmed], assets: assets.map((a) => ({ role: a.role, path: a.path, rights: "supplied by user" })), audio: music ? { music: "generate", ...(mood ? { mood } : {}) } : { music: "none" }, render: { fps: 30, allowPaidServices: false }, content: { scenes, ...(look ? { look } : {}), ...(motionBlur ? { motionBlur: true } : {}) } };
+    const brief = { projectId: `${id}-${aspect.replace(":", "x")}`, category: "film", brand: { name, colors: colors?.length >= 3 ? colors : COLORS, ...(logo ? { logo } : {}) }, hook: (first?.lines || [name]).join(" "), cta: { text: cta || "Learn more", ...(url ? { url } : {}) }, ...(tagline ? { benefitLine: tagline } : {}), ...(disclosure ? { disclosure } : {}), durationSeconds: 20, aspectRatio: aspect, verifiedClaims: [...confirmed], assets: assets.map((a) => ({ role: a.role, path: a.path, rights: "supplied by user" })), ...(lines.length ? { voice: { mode: "kokoro", language: "en", voiceId: voice, captions: film.captions !== false, timing: "fixed", script: lines } } : {}), audio: music && mood !== "none" ? { music: "generate", ...(mood ? { mood } : {}) } : { music: "none" }, render: { fps: 30, allowPaidServices: false }, content: { scenes, ...(look ? { look } : {}), ...(motionBlur ? { motionBlur: true } : {}) } };
     const v = validateBrief(structuredClone(brief)); return { ...brief, durationSeconds: v.durationSeconds };
   });
 }

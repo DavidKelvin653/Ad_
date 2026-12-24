@@ -41,10 +41,10 @@ export const settle = (projectId, type) => store.update("notifications", (ns) =>
 // ── versions ──
 const kitOf = (k) => (k ? { name: k.name, url: k.url, colors: k.colors, cta: k.cta, tagline: k.tagline, logo: k.logo, disclosure: k.disclosure?.text || null, claims: k.claims } : null);
 /** Number this exact state of the project. The same content always gets the same number back. */
-export function saveVersion(project, version, { kit, by }) {
+export function saveVersion(project, version, { kit, by, content }) {
   const mine = store.read("versions").filter((v) => v.projectId === project.id), same = mine.find((v) => v.version === version);
   if (same) return same;
-  const v = { projectId: project.id, number: Math.max(0, ...mine.map((x) => x.number)) + 1, version, name: project.name, options: structuredClone(project.options), ...(project.film ? { film: structuredClone(project.film) } : {}), brandKit: kitOf(kit), inputs: project.inputs, briefIds: project.briefIds, briefMeta: project.briefMeta, at: now(), by, previews: {} };
+  const v = { projectId: project.id, number: Math.max(0, ...mine.map((x) => x.number)) + 1, version, ...(content ? { content } : {}), name: project.name, options: structuredClone(project.options), ...(project.film ? { film: structuredClone(project.film) } : {}), brandKit: kitOf(kit), inputs: project.inputs, briefIds: project.briefIds, briefMeta: project.briefMeta, at: now(), by, previews: {} };
   store.update("versions", (vs) => [...vs, v]);
   return v;
 }
@@ -62,7 +62,7 @@ export function keepPreview(projectId, version, briefId, file) {
   for (const n of old) fs.rmSync(path.join(dir, `v${n}.mp4`), { force: true });
 }
 const existing = (f) => (f && fs.existsSync(path.join(ROOT, f)) ? f : null);
-const LABELS = { name: "Name", hooks: "Opening", callouts: "Step labels", aspects: "Formats", durations: "Lengths", cta: "Call to action", benefitLine: "End-card line", background: "Background", frame: "Frame", mood: "Music mood", narrate: "Voice-over", redact: "Hidden areas", inputs: "Footage", look: "Look", motionBlur: "Motion blur", order: "Order of scenes" };
+const LABELS = { name: "Name", hooks: "Opening", callouts: "Step labels", aspects: "Formats", durations: "Lengths", cta: "Call to action", benefitLine: "End-card line", background: "Background", frame: "Frame", mood: "Music mood", narrate: "Voice-over", redact: "Hidden areas", inputs: "Footage", look: "Look", motionBlur: "Motion blur", order: "Order of scenes", voice: "Voice", music: "Music" };
 const show = (k, v) => {
   if (v == null || v === "" || (Array.isArray(v) && !v.length)) return "none";
   if (k === "hooks") return v.map((h) => h.lines.join(" ")).join(" / ");
@@ -73,7 +73,7 @@ const show = (k, v) => {
   return Array.isArray(v) ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : String(v);
 };
 // a film is compared scene by scene
-const filmFields = (f) => (f ? { look: f.look || "cinematic", motionBlur: !!f.motionBlur, order: f.scenes.map((s) => s.lines?.join(" ") || s.type), ...Object.fromEntries(f.scenes.map((s, i) => [`scene ${s.id || i + 1}`, [s.type, `${s.dur ?? 4} s`, s.lines?.join(" "), s.text, s.shot || s.world || s.sim?.kind].filter(Boolean).join(" · ")])) } : {});
+const filmFields = (f) => (f ? { look: f.look || "cinematic", motionBlur: !!f.motionBlur, voice: f.voice ? `${f.voice}${f.captions === false ? "" : ", with captions"}` : null, music: f.mood || null, order: f.scenes.map((s) => s.lines?.join(" ") || s.type), ...Object.fromEntries(f.scenes.map((s, i) => [`scene ${s.id || i + 1}`, [s.type, `${s.dur ?? 4} s`, s.lines?.join(" "), s.text, s.say && f.voice && `says: ${s.say}`, s.shot || s.world || s.sim?.kind].filter(Boolean).join(" · ")])) } : {});
 /** What changed from version a to version b, in words, plus the matching previews side by side. */
 export function compareVersions(projectId, a, b) {
   const all = versionsOf(projectId), [A, B] = [a, b].map((n) => all.find((v) => v.number === Number(n)));
@@ -103,6 +103,12 @@ export function decision(b) {
 }
 /** The latest decision on exactly this content, however many versions came after it. */
 export const lastDecision = (projectId, version) => store.read("reviews").findLast((r) => r.projectId === projectId && r.version === version && Object.values(DECISIONS).includes(r.type)) || null;
+/** The latest decision on the same video in any project, for a copy nobody has decided on yet. */
+export function lastDecisionOnCopy(content) {
+  if (!content) return null;
+  const same = new Set(store.read("versions").filter((v) => v.content === content).map((v) => `${v.projectId} ${v.version}`));
+  return store.read("reviews").findLast((r) => Object.values(DECISIONS).includes(r.type) && same.has(`${r.projectId} ${r.version}`)) || null;
+}
 export const reasonText = (d) => [...(d.reasons || []).filter((r) => r !== "other").map((r) => REASONS[r]), d.note].filter(Boolean).join(". ");
 
 // ── comments ──

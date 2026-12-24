@@ -94,13 +94,14 @@ section{z-index:3;}.inner{z-index:3;}
 .t-cta .h{font-size:8.4cqmin!important;}.t-cta .h.long{font-size:6.4cqmin!important;}
 .wipe{position:absolute;inset:0;z-index:20;background:linear-gradient(120deg,var(--accent),var(--accent2));}
 ${CAPTION_CSS}
+.ar-tall .caption{--cap-bottom:23cqh;}
 .ar-wide .caption{bottom:4cqh;}.ar-square .caption{bottom:3cqh;}`;
   const body = `
       ${needsModel ? `<link rel="preload" as="fetch" crossorigin href="${esc(ctx.media.model)}" />` : ""}
       <canvas id="gl" data-stage="${stageHash()}" data-layout-ignore></canvas>
 ${scenes.map((s, i) => sceneHtml(s, i, T[s.id], scenes[i + 1], brief, ctx, cls)).join("\n")}
       <script src="assets/vendor/${STAGE_NAME}"></script>
-${captionsHtml(ctx.captions)}
+${captionsHtml((ctx.captions || []).filter((x) => scenes.find((s) => s.id === x.scene)?.type !== "cta"))}
 ${audioHtml(ctx.audio, total)}`;
   const script = `
       const M = Math.min(document.getElementById("root").clientWidth, document.getElementById("root").clientHeight) / 100, q = (el, s) => [...el.querySelectorAll(s)];

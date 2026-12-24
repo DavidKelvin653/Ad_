@@ -21,6 +21,30 @@ export function kokoroAvailable() {
   return false;
 }
 
+const needVoice = () => {
+  if (!kokoroAvailable()) {
+    throw new Error("voice.mode is kokoro but kokoro-onnx is not installed. Run: python -m venv .venv-voice && .venv-voice/bin/pip install kokoro-onnx soundfile  (Windows: .venv-voice\\Scripts\\pip ...), or set voice.mode to none");
+  }
+  // never let a render silently download a ~340 MB model: that is an explicit, separate step
+  if (!kokoroModelPresent()) throw new Error("the Kokoro voice model is not downloaded yet. Run `npm run models:voice` once (about 340 MB from the kokoro-onnx GitHub releases), or set voice.mode to none");
+};
+/** Spoken form of a web address or brand: "ledgerly.app" → "ledgerly dot app". */
+export const spoken = (t) => String(t).replace(/([a-z0-9])\.([a-z]{2,})/gi, "$1 dot $2").replace(/\bio\b/gi, "I O");
+export const VOICES = { af_heart: "Warm (US, female)", am_michael: "Calm (US, male)", bf_emma: "Clear (UK, female)", bm_george: "Assured (UK, male)" };
+export const spokenFile = (key) => (/^[0-9a-f]{64}$/.test(key) ? path.join(TTS_CACHE, `${key}.wav`) : null);
+/** One line of speech. The same line in the same voice at the same speed is made once and reused; kept per workspace in .cache/tts/. */
+export function speak(text, { voiceId = "af_heart", speed } = {}) {
+  const key = crypto.createHash("sha256").update(JSON.stringify(["kokoro-v1.0", voiceId, speed || 1, text])).digest("hex"), file = spokenFile(key);
+  if (!fs.existsSync(file)) {
+    needVoice(); fs.mkdirSync(TTS_CACHE, { recursive: true });
+    // the words go through a file: as an argument, "--text-file=…" or "notes.txt" would make the tool read another file aloud
+    const tmp = path.join(TTS_CACHE, `.${process.pid}-${key.slice(0, 12)}`), words = `${tmp}.txt`, wav = `${tmp}.wav`;
+    try { fs.writeFileSync(words, String(text)); hyperframesCli(["tts", "--text-file", words, "--voice", voiceId, "--output", wav, ...(speed ? ["--speed", String(speed)] : [])]); fs.renameSync(wav, file); }
+    finally { fs.rmSync(words, { force: true }); fs.rmSync(wav, { force: true }); }
+  }
+  return { key, file, seconds: +durationOf(file).toFixed(3) };
+}
+
 /**
  * Produce narration segments placed on scene starts.
  * @returns {Array<{file, start, dur, text, scene}>}
@@ -38,32 +62,14 @@ export function makeNarration(brief, timelineMap, outDir) {
     return [{ file: dst, start, dur, text: null, scene: null }];
   }
   if (v.mode !== "kokoro") return [];
-  if (!kokoroAvailable()) {
-    throw new Error("voice.mode is kokoro but kokoro-onnx is not installed. Run: python -m venv .venv-voice && .venv-voice/bin/pip install kokoro-onnx soundfile  (Windows: .venv-voice\\Scripts\\pip ...), or set voice.mode to none");
-  }
-  // never let a render silently download a ~340 MB model: that is an explicit, separate step
-  if (!kokoroModelPresent()) throw new Error("the Kokoro voice model is not downloaded yet. Run `npm run models:voice` once (about 340 MB from the kokoro-onnx GitHub releases), or set voice.mode to none");
+  needVoice();
   const segs = [];
   let cursor = 0;
   // lines may target scenes a shorter cut leaves out (e.g. feature 2 in a 15 s edit): skip those
   const lines = v.script.filter((l) => !l.scene || timelineMap[l.scene]);
   lines.forEach((line, i) => {
     const file = path.join(outDir, `vo-${String(i).padStart(2, "0")}.wav`);
-    // narration cache: the same line in the same voice at the same speed is synthesised once and reused
-    // (across variants, formats and re-renders); kept per workspace in .cache/tts/
-    const key = crypto.createHash("sha256").update(JSON.stringify(["kokoro-v1.0", v.voiceId || "af_heart", v.speed || 1, line.text])).digest("hex");
-    const cached = path.join(TTS_CACHE, `${key}.wav`);
-    if (fs.existsSync(cached)) fs.copyFileSync(cached, file);
-    else {
-      // the words go through a file: as an argument, "--text-file=…" or "notes.txt" would make the tool read another file aloud
-      const words = path.join(outDir, `vo-${String(i).padStart(2, "0")}.txt`);
-      fs.writeFileSync(words, String(line.text));
-      const args = ["tts", "--text-file", words, "--voice", v.voiceId || "af_heart", "--output", file];
-      if (v.speed) args.push("--speed", String(v.speed));
-      hyperframesCli(args);
-      fs.mkdirSync(TTS_CACHE, { recursive: true });
-      fs.copyFileSync(file, cached);
-    }
+    fs.copyFileSync(speak(line.text, v).file, file);
     const dur = durationOf(file);
     segs.push({ file, start: 0, dur: +dur.toFixed(3), text: line.text, caption: line.caption || line.text, scene: line.scene, offset: line.offset });
   });

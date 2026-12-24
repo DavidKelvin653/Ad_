@@ -20,6 +20,7 @@ import { produceInTask, runTask } from "../engine/tasks.mjs";
 import { filmClaims } from "../templates/film/scenes.mjs";
 import { filmOptions, livePage, liveFile, newNonce } from "../engine/film.mjs";
 import { concepts } from "../engine/creative.mjs";
+import { spokenFile } from "../adapters/voice/voice.mjs";
 import { chooseConcept } from "../engine/localmodel.mjs";
 import * as timeline from "../app/timeline.mjs";
 import * as reviews from "../engine/reviews.mjs";
@@ -33,7 +34,7 @@ const TOKEN = process.env.ACS_API_TOKEN || null;
 const MAX_UPLOAD = Number(process.env.ACS_MAX_UPLOAD_MB || 500) * 1024 * 1024;
 const APP_DIR = path.join(PKG_ROOT, "app");
 const UPLOADS = path.join(ROOT, "assets", "user", "uploads");
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".glb": "model/gltf-binary", ".css": "text/css; charset=utf-8", ".json": "application/json", ".mp4": "video/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".srt": "text/plain; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".svg": "image/svg+xml", ".webm": "video/webm" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".glb": "model/gltf-binary", ".css": "text/css; charset=utf-8", ".json": "application/json", ".mp4": "video/mp4", ".wav": "audio/wav", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".srt": "text/plain; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".svg": "image/svg+xml", ".webm": "video/webm" };
 
 // ───────────── helpers ─────────────
 const send = (res, code, body, type = "application/json") => {
@@ -72,7 +73,8 @@ const state = () => ({ brandKits: store.read("brandKits"), projects: store.read(
 // ───────────── project → briefs ─────────────
 // Reading a recording takes a second or more, so it happens in another process and the answer is remembered
 // until the project, its brand kit or its files change. `version` identifies exactly what would be rendered.
-const briefCache = new Map();
+const briefCache = new Map(), contents = new Map();
+const contentOf = (version) => contents.get(version) || store.read("versions").find((v) => v.version === version)?.content;
 const kitFor = (project) => store.read("brandKits").find((k) => k.id === project.brandKitId);
 function buildBriefs(project) {
   const kit = kitFor(project) || {}, o = project.options;
@@ -95,7 +97,9 @@ function buildBriefs(project) {
     briefCache.set(key, made);
     if (briefCache.size > 200) briefCache.delete(briefCache.keys().next().value);
   }
-  return briefCache.get(key).then((r) => structuredClone(r));
+  // the same video whatever its project is called: a copy of something turned down is still turned down
+  const content = crypto.createHash("sha256").update(JSON.stringify([{ ...args, id: 0, name: kit.name || 0 }, files])).digest("hex");
+  return briefCache.get(key).then((r) => { contents.set(r.version, content); return structuredClone(r); });
 }
 const updateProject = (id, fn) => { let out = null; store.update("projects", (ps) => ps.map((p) => (p.id === id ? (out = { ...p, ...fn(p), updatedAt: new Date().toISOString() }) : p))); return out; };
 const findProject = (id) => { const p = store.read("projects").find((x) => x.id === id); if (!p) throw Object.assign(new Error("no such project"), { status: 404 }); return p; };
@@ -195,7 +199,7 @@ async function createRemix(src, b = {}, extra = {}) {
 // Sign-off. With settings.requireApproval a final needs approval of exactly this version. A version that was turned
 // down stays locked either way, until the project changes or a reviewer approves it after all.
 const versionOf = async (project) => (await buildBriefs(project)).version;
-const turnedDown = (project, version) => { const d = reviews.lastDecision(project.id, version); return d && d.type !== "approved" ? d : null; };
+const turnedDown = (project, version) => { const d = reviews.lastDecision(project.id, version) || reviews.lastDecisionOnCopy(contentOf(version)); return d && d.type !== "approved" ? d : null; };
 function approvalProblem(project, version) {
   const no = turnedDown(project, version);
   if (no) return `${no.type === "rejected" ? "this version was rejected" : "changes were requested on this version"}: ${reviews.reasonText(no)}`;
@@ -230,7 +234,7 @@ async function queueRender(project, quality = "preview", by = null) {
   roomInQueue();
   const plan = applyPlan(briefs, { license: store.read("license"), usage: store.read("usage"), quality });
   if (!plan.ok) throw Object.assign(new Error(plan.reason), { status: 402 });
-  reviews.saveVersion(project, version, { kit: kitFor(project), by });
+  reviews.saveVersion(project, version, { kit: kitFor(project), by, content: contentOf(version) });
   return { job: jobs.add({ projectId: project.id, quality, version, briefs: plan.briefs }), remaining: plan.remaining };
 }
 /**
@@ -345,7 +349,7 @@ function filmFrom(f) {
   if (!f || typeof f !== "object" || !Array.isArray(f.scenes)) bad("film.scenes must be a list");
   const assets = Array.isArray(f.assets) ? f.assets.slice(0, 30) : [];
   for (const a of assets) if (!a || !/^[a-z][a-z0-9-]{0,30}$/.test(a.role) || typeof a.path !== "string" || !/^assets\/(user\/uploads|demo)\//.test(a.path) || a.path.split("/").includes("..")) bad("film.assets: each needs a role and an uploaded file");
-  return { scenes: f.scenes, ...(f.look ? { look: f.look } : {}), ...(f.motionBlur ? { motionBlur: true } : {}), assets: assets.map(({ role, path: p }) => ({ role, path: p })), claims: (Array.isArray(f.claims) ? f.claims : []).filter((c) => typeof c === "string" && c.length <= 200).slice(0, 100) };
+  return { scenes: f.scenes, ...(f.look ? { look: f.look } : {}), ...(f.motionBlur ? { motionBlur: true } : {}), ...(f.voice ? { voice: f.voice, ...(f.captions === false ? { captions: false } : {}) } : {}), ...(f.mood ? { mood: f.mood } : {}), assets: assets.map(({ role, path: p }) => ({ role, path: p })), claims: (Array.isArray(f.claims) ? f.claims : []).filter((c) => typeof c === "string" && c.length <= 200).slice(0, 100) };
 }
 on("GET", "/api/film/options", (req, res) => send(res, 200, filmOptions()));
 // several different films from one request; nothing is saved or rendered
@@ -353,6 +357,15 @@ on("POST", "/api/film/concepts", async (req, res) => {
   const b = await json(req), list = concepts(b);
   send(res, 200, b.useLocalModel === true ? await chooseConcept(list, b, { model: typeof b.model === "string" ? b.model : undefined }) : { concepts: list, director: "rules" });
 });
+// one spoken line, made on this machine; the answer says how long it takes to say. One at a time: speech uses every core.
+let speaking = Promise.resolve(), waiting = 0;
+on("POST", "/api/film/voice", async (req, res) => {
+  const b = await json(req); if (typeof b.text !== "string" || !b.text.trim() || b.text.length > 300) return fail(res, 400, "text: 1 to 300 letters");
+  if (!Object.hasOwn(filmOptions().voices, b.voice || "")) return fail(res, 400, `voice: one of ${Object.keys(filmOptions().voices).join(", ")}`); if (waiting >= 30) return fail(res, 429, "too many lines are waiting for the voice; try again in a moment");
+  waiting++; const mine = speaking.then(() => runTask("speak", { text: b.text.trim(), voice: b.voice })).finally(() => { waiting--; }); speaking = mine.catch(() => {});
+  try { const r = await mine; send(res, 201, { seconds: r.seconds, url: `/api/film/voice/${r.key}` }); } catch (e) { fail(res, 409, e.message); }
+});
+on("GET", "/api/film/voice/:key", (req, res, q, p) => { const f = spokenFile(p.key); return f ? serveFile(res, f, path.dirname(f), req) : fail(res, 404, "not found"); });
 // play an unsaved film in the browser: the page lives in memory for a while, for the person who asked
 const live = new Map();
 on("POST", "/api/film/live", async (req, res) => {
@@ -373,7 +386,7 @@ on("POST", "/api/projects", async (req, res) => {
   try {
     const { briefs, analysis, colors, version } = await buildBriefs(project);
     Object.assign(project, describe(project, briefs), { analysis, colors });
-    reviews.saveVersion(project, version, { kit: kitFor(project), by: req.who.name });
+    reviews.saveVersion(project, version, { kit: kitFor(project), by: req.who.name, content: contentOf(version) });
   } catch (e) { return fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
   store.update("projects", (ps) => [...ps, project]);
   store.track("project", { projectId: project.id });
@@ -392,7 +405,7 @@ on("PATCH", "/api/projects/:id", async (req, res, q, p) => {
   if (built.version === await versionOf(pr).catch(() => null) && next.name === pr.name) return fail(res, 409, "nothing changed");
   if (busyWith(pr.id)) return fail(res, 409, "a job of this project is still running; wait for it or cancel it first");
   reviews.settle(pr.id, "approval_needed"); // that version is no longer the one to judge
-  const v = reviews.saveVersion({ ...next, ...describe(next, built.briefs) }, built.version, { kit: kitFor(next), by: req.who.name });
+  const v = reviews.saveVersion({ ...next, ...describe(next, built.briefs) }, built.version, { kit: kitFor(next), by: req.who.name, content: contentOf(built.version) });
   const saved = updateProject(pr.id, () => ({ name: next.name, brandKitId: next.brandKitId, options: next.options, inputs: next.inputs, ...(next.film ? { film: next.film } : {}), ...describe(next, built.briefs), analysis: built.analysis, colors: built.colors }));
   reviews.record(pr.id, "changed", { by: req.who.name, version: built.version, number: v.number, note: String(b.note || "").slice(0, 500) || undefined });
   send(res, 200, saved);
@@ -417,7 +430,7 @@ async function decide(req, project, b) {
   const d = reviews.decision(b), version = await versionOf(project).catch((e) => { throw Object.assign(e, { status: 409 }); });
   const problem = previewProblem(project, version); // a decision covers only what was rendered and could be watched
   if (problem && (d.status === "approved" || problem !== "a video failed its quality check")) throw Object.assign(new Error(problem), { status: 409 });
-  const at = new Date().toISOString(), by = req.who.name, number = reviews.saveVersion(project, version, { kit: kitFor(project), by }).number;
+  const at = new Date().toISOString(), by = req.who.name, number = reviews.saveVersion(project, version, { kit: kitFor(project), by, content: contentOf(version) }).number;
   const review = { ...d, by, at, version, versionNumber: number }, approval = d.status === "approved" ? { by, at, version } : null;
   updateProject(project.id, () => ({ review, approval }));
   reviews.record(project.id, d.status, { by, version, number, reasons: d.reasons, note: d.note });

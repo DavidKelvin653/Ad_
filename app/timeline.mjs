@@ -30,7 +30,7 @@ function shift(x, by) {
 export const split = (film, id, t, local = false) => {
   const i = at(film, id), x = film.scenes[i], k = snap(local ? t : t - starts(film)[i].start);
   if (x.shot === "explode") no("a shot with labelled parts cannot be split"); if (!(k >= MIN && x.dur - k >= MIN)) no(`both pieces must be at least ${MIN} second long`); if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`);
-  return edit(film, (s) => { const a = s[i], b = clone(a), whole = a.full ?? snap((a.skip || 0) + a.dur); a.full = b.full = whole; a.dur = k; b.dur = snap(x.dur - k); b.id = freshId(s, a.id); b.in = "cut"; b.skip = snap((a.skip || 0) + k); if (b.type === "clip") b.from = snap((a.from || 0) + k * (a.rate || 1)); s.splice(i + 1, 0, b); });
+  return edit(film, (s) => { const a = s[i], b = clone(a), whole = a.full ?? snap((a.skip || 0) + a.dur); a.full = b.full = whole; a.dur = k; b.dur = snap(x.dur - k); b.id = freshId(s, a.id); b.in = "cut"; b.skip = snap((a.skip || 0) + k); delete b.say; if (b.type === "clip") b.from = snap((a.from || 0) + k * (a.rate || 1)); s.splice(i + 1, 0, b); });
 };
 export const duplicate = (film, id) => { const i = at(film, id); if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`); return edit(film, (s) => s.splice(i + 1, 0, { ...clone(s[i]), id: freshId(s, s[i].id) })); };
 export const remove = (film, id) => { const i = at(film, id); if (film.scenes.length === 1) no("a film needs at least one scene"); return edit(film, (s) => s.splice(i, 1)); };
@@ -42,7 +42,19 @@ export const setFilm = (film, patch) => edit(film, (s, f) => { for (const [k, v]
 export const setKey = (film, id, key) => { const i = at(film, id); if (!Number.isFinite(key?.t)) no("a key needs t"); return edit(film, (s) => { const t = snap(Math.max(0, key.t)), l = (s[i].keys || []).filter((k) => k.t !== t), old = (s[i].keys || []).find((k) => k.t === t); s[i].keys = [...l, { ...old, ...key, t }].sort((a, b) => a.t - b.t); }); };
 export const removeKey = (film, id, t) => { const i = at(film, id); return edit(film, (s) => { s[i].keys = (s[i].keys || []).filter((k) => Math.abs(k.t - t) > 0.5 / FPS); if (!s[i].keys.length) delete s[i].keys; }); };
 
-const OPS = { move: (f, o) => move(f, o.id, o.to), trim: (f, o) => trim(f, o.id, o.dur, o.edge), split: (f, o) => split(f, o.id, o.at), duplicate: (f, o) => duplicate(f, o.id), remove: (f, o) => remove(f, o.id), insert: (f, o) => insert(f, o.scene, o.to), update: (f, o) => update(f, o.id, o.set || {}), setKey: (f, o) => setKey(f, o.id, o.key), removeKey: (f, o) => removeKey(f, o.id, o.t), film: (f, o) => setFilm(f, o.set || {}) };
+// ── voice ──
+export const LEAD = 0.3; // the voice starts this long after its scene
+/** Seconds a sentence takes to say, before it has been made: about 2.6 words a second. */
+export const speechTime = (text) => +(0.3 + String(text).trim().split(/\s+/).length / 2.6).toFixed(2);
+/** Write what the voice says from the words already on screen, for scenes that say nothing yet. */
+export const draftVoice = (film) => edit(film, (s) => s.forEach((x) => {
+  if (x.say) return; const end = (t) => (/[.!?…]$/.test(t) ? t : `${t}.`), parts = [x.lines?.join(" "), x.text, ...(x.type === "points" ? x.items.map((i) => i.title) : x.type === "chart" ? x.items.map((i) => `${i.label}: ${i.prefix || ""}${i.value}${i.unit === "%" ? " percent" : i.unit || ""}`) : []), ...(x.parts || []).map((p) => p.title)].filter(Boolean).map(end);
+  const say = parts.reduce((a, p) => (`${a} ${p}`.trim().length <= 300 ? `${a} ${p}`.trim() : a), ""); if (say) x.say = say;
+}));
+/** Make every scene long enough for its voice. `seconds`: measured lengths by scene id; others are estimated. Scenes are never shortened. */
+export const fitVoice = (film, seconds = {}) => edit(film, (s) => s.forEach((x, i) => { if (x.say) x.dur = fit(Math.max(x.dur, Math.ceil((LEAD + (seconds[x.id] ?? speechTime(x.say)) + (i === s.length - 1 ? 1 : 0.35)) * 10) / 10)); }));
+
+const OPS = { move: (f, o) => move(f, o.id, o.to), trim: (f, o) => trim(f, o.id, o.dur, o.edge), split: (f, o) => split(f, o.id, o.at), duplicate: (f, o) => duplicate(f, o.id), remove: (f, o) => remove(f, o.id), insert: (f, o) => insert(f, o.scene, o.to), update: (f, o) => update(f, o.id, o.set || {}), setKey: (f, o) => setKey(f, o.id, o.key), removeKey: (f, o) => removeKey(f, o.id, o.t), draftVoice: (f) => draftVoice(f), fitVoice: (f, o) => fitVoice(f, o.seconds), film: (f, o) => setFilm(f, o.set || {}) };
 /** Apply a list of edits written as data, e.g. [{op: "trim", id: "s2", dur: 3}]. All or none. */
 export const apply = (film, edits) => { if (!Array.isArray(edits) || edits.length > 200) no("edits: a list of up to 200"); return edits.reduce((f, e, n) => { if (!e || !Object.hasOwn(OPS, e.op)) no(`edit ${n + 1}: op must be one of ${Object.keys(OPS).join(", ")}`); try { return OPS[e.op](f, e); } catch (x) { no(`edit ${n + 1} (${e.op}): ${x.message}`); } }, open(film)); };
 

@@ -25,6 +25,9 @@ test("turning a version down needs a reason and a reviewer; it locks the final u
   await assert.rejects(reviewer.reject(pr.id, {}), refused(400, /say why/)); await assert.rejects(reviewer.reject(pr.id, { reasons: ["constructor"] }), refused(400)); await assert.rejects(reviewer.reject(pr.id, { reasons: ["other"] }), refused(400, /needs a note/));
   const r = await reviewer.requestChanges(pr.id, { reasons: ["hook", "cta"], note: "Say who it is for" }); assert.deepEqual([r.status, r.by, r.versionNumber], ["changes_requested", "client", 1]);
   await assert.rejects(editor.render(pr.id, "final"), refused(409, /changes were requested.*Say who it is for/));
+  const copy = await editor.createProject({ name: "Same again", inputs: pr.inputs, aspects: ["1:1"], durations: [15], hooks: pr.options.hooks });
+  await assert.rejects(editor.render(copy.id, "final"), refused(409, /changes were requested/), "a copy of a turned-down video is turned down too");
+  s.edit("projects", (ps) => ps.filter((p) => p.id !== copy.id));
   assert.ok((await editor.req("GET", "/api/dashboard")).next.some((a) => a.kind === "revise"));
   await assert.rejects(editor.updateProject(pr.id, { cta: pr.options.cta }), refused(409, /nothing changed/));
   await editor.updateProject(pr.id, { hooks: [{ lines: ["Freelancers:", "get paid on time"] }], note: "New opening" });
