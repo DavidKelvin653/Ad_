@@ -24,6 +24,6 @@ torchforge system add node-payments --project <copy> --into engine/payments --ye
 
 ## Worth fixing in TorchForge
 
-1. **`node-payments` does not check the amount paid.** A correctly signed `charge.success` marks the order as captured whatever `data.amount` and `data.currency` say. A buyer who can change the amount at checkout could pay less and still have the order completed. `engine/credits.mjs` checks both first; the check belongs in the system itself.
+1. **`node-payments` does not check the amount paid.** A correctly signed `charge.success` marks the order as captured whatever `data.amount` and `data.currency` say. A buyer who can change the amount at checkout could pay less and still have the order completed. `engine/credits.mjs` checks both first; the check belongs in the system itself. Fixed on TorchForge's branch `fix/webhook-amount-check`, waiting to be merged.
 2. `system add --into <folder>` stops if the folder does not exist, instead of creating it or saying how.
 3. TorchForge has no licence of its own yet ("pending the owner's decision"). You own both projects, so your use is fine; decide it before giving the studio's source to anyone else.
