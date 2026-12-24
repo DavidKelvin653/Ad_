@@ -387,7 +387,7 @@ on("GET", "/api/film/sound/:key", (req, res, q, p) => { const f = soundFile(p.ke
 const live = new Map();
 on("POST", "/api/film/live", async (req, res) => {
   const b = await json(req), { brief, film } = await draftBrief(b, false);
-  const nonce = newNonce(), page = livePage({ ...brief, render: { ...brief.render, fx: "lite" } }, { nonce, fileUrl: (p) => `/files/${p}` }), id = crypto.randomUUID();
+  const nonce = newNonce(), page = livePage({ ...brief, render: { ...brief.render, fx: "lite" } }, { nonce, fileUrl: (p) => `/files/${p}`, spoken: b.spoken && typeof b.spoken === "object" ? b.spoken : {} }), id = crypto.randomUUID();
   live.set(id, { html: page.html, nonce, who: req.who.name }); while (live.size > 40) live.delete(live.keys().next().value);
   send(res, 201, { url: `/live/page/${id}`, width: page.width, height: page.height, seconds: page.seconds, unconfirmed: unconfirmed(film) });
 });

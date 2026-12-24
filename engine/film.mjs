@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { ROOT, PKG_ROOT, validateBrief } from "../scripts/lib/brief.mjs";
 import { build, STAGE_FILE } from "../templates/film/build.mjs";
 import { TYPES, WORLDS, SHOTS, SIMS, TRANSITIONS, LOOKS, LIMITS, filmClaims } from "../templates/film/scenes.mjs";
-import { spoken, VOICES } from "../adapters/voice/voice.mjs";
+import { spoken, VOICES, placeNarration } from "../adapters/voice/voice.mjs";
+import { speechTime } from "../app/timeline.mjs";
 import { ASPECTS } from "../templates/shared/base.mjs";
 
 export const filmOptions = () => ({ types: TYPES, worlds: WORLDS, shots: SHOTS, sims: SIMS, transitions: TRANSITIONS, looks: Object.keys(LOOKS), limits: LIMITS, aspects: Object.keys(ASPECTS), voices: VOICES, moods: MOODS });
@@ -26,10 +27,16 @@ export function filmBriefs({ film, id, name, colors, logo, url, cta, tagline, di
     const v = validateBrief(structuredClone(brief)); return { ...brief, durationSeconds: v.durationSeconds };
   });
 }
-/** The film as a page: the same markup the renderer gets, at a smaller size, with a small player added. `fileUrl` maps an asset path to a URL. */
-export function livePage(brief, { nonce, fileUrl, height = 540 }) {
+/** The film as a page: the same markup the renderer gets, at a smaller size, with a small player added. `fileUrl` maps an asset path to a URL.
+ * `spoken`: seconds of the voice lines already made, by scene id; captions of the others use an estimate. */
+export function livePage(brief, { nonce, fileUrl, height = 540, spoken = {} }) {
   const b = validateBrief(structuredClone(brief)), url = (p) => fileUrl(path.relative(ROOT, p).split(path.sep).join("/")), media = Object.fromEntries((b.assets || []).filter((a) => b._media[a.role]).map((a) => [a.role, url(b._media[a.role])]));
-  let { html } = build(b, { media, logo: b._media.logo ? url(b._media.logo) : undefined, sizes: {}, captions: [], audio: null });
+  const ctx = { media, logo: b._media.logo ? url(b._media.logo) : undefined, sizes: {}, captions: [], audio: null };
+  if (b.voice.mode === "kokoro" && b.voice.captions !== false) {
+    const known = (id) => (Object.hasOwn(spoken || {}, id) && spoken[id] > 0 && spoken[id] < 60 ? spoken[id] : null);
+    ctx.captions = placeNarration(b.voice.script.map((l) => ({ scene: l.scene, text: l.caption, dur: known(l.scene) ?? speechTime(l.text) })), build(b, ctx).timeline, { warn: false }).filter((c) => c.start < b.durationSeconds);
+  }
+  let { html } = build(b, ctx);
   const A = ASPECTS[b.aspectRatio], k = height / Math.min(A.w, A.h), w = Math.round(A.w * k), h = Math.round(A.h * k);
   html = html.replace(`html,body{width:${A.w}px;height:${A.h}px;`, `html,body{width:${w}px;height:${h}px;`).replaceAll('"assets/vendor/', '"/live/vendor/').replaceAll("assets/fonts/", "/live/fonts/").replace("<head>", `<head><script src="/live.js"></script>`).replaceAll("<script>", `<script nonce="${nonce}">`);
   return { html, width: w, height: h, seconds: b.durationSeconds };

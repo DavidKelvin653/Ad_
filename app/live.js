@@ -10,6 +10,7 @@ window.film = {
       s.style.visibility = on ? "visible" : "hidden";
       for (const v of document.querySelectorAll(`video[id="v-${s.id}"]`)) { v.style.visibility = s.style.visibility; const at = Number(v.dataset.mediaStart) + Math.max(0, t - from) * Number(v.dataset.playbackRate); if (on && Math.abs(v.currentTime - at) > 0.02) v.currentTime = at; }
     }
+    for (const c of document.querySelectorAll(".clip.caption")) { const from = Number(c.dataset.start); c.style.visibility = t >= from && t < from + Number(c.dataset.duration) ? "visible" : "hidden"; }
     window.__timelines.main.time(t);
     dispatchEvent(new CustomEvent("hf-seek", { detail: { time: t } }));
   },

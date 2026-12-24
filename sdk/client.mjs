@@ -45,7 +45,7 @@ export class Studio {
   speak(text, voice = "af_heart") { return this.req("POST", "/api/film/voice", { text, voice }); }
   /** The whole sound of an unsaved film, mixed as a render would: {seconds, url} (url is null for a silent film). */
   filmSound({ film, aspect, brandKitId, name, cta }) { return this.req("POST", "/api/film/sound", { film, aspect, brandKitId, name, cta }); }
-  livePreview({ film, aspect, brandKitId, name, cta }) { return this.req("POST", "/api/film/live", { film, aspect, brandKitId, name, cta }); }
+  livePreview({ film, aspect, brandKitId, name, cta, spoken }) { return this.req("POST", "/api/film/live", { film, aspect, brandKitId, name, cta, spoken }); }
   job(id) { return this.req("GET", `/api/jobs/${id}`); }
   cancel(id) { return this.req("POST", `/api/jobs/${id}/cancel`); }
   retry(id) { return this.req("POST", `/api/jobs/${id}/retry`); }
