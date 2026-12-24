@@ -98,5 +98,33 @@ test("sign-off: finals wait for approval by someone allowed to give it; payment 
   await assert.rejects(editor.produce(own, "final"), refused(409, /requires approval/));
   await assert.rejects(editor.req("POST", `/api/projects/${pr.id}/approve`), refused(403, /approve scope/));
   await assert.rejects(admin.req("POST", `/api/projects/${pr.id}/approve`), refused(409, /previews first/));
+  // previews are done (their results are written directly here; real renders are covered elsewhere)
+  const store = (n) => path.join(wsp, "studio-data", `${n}.json`), edit = (n, fn) => fs.writeFileSync(store(n), JSON.stringify(fn(JSON.parse(fs.readFileSync(store(n), "utf8")))));
+  const stop = async (id) => { await admin.cancel(id); await admin.wait(id, { intervalMs: 100, timeoutMs: 30000 }); };
+  const preview = async () => {
+    const { id } = await editor.render(pr.id); await stop(id);
+    const { version } = JSON.parse(fs.readFileSync(store("jobs"), "utf8")).find((j) => j.id === id);
+    edit("projects", (ps) => ps.map((p) => ({ ...p, renders: Object.fromEntries(p.briefIds.map((b) => [b, { quality: "preview", pass: true, video: "x", version }])) })));
+  };
+  assert.equal((await editor.project(pr.id)).approvalState.previews, "render the previews first");
+  await preview();
+  const ready = (await editor.project(pr.id)).approvalState; assert.deepEqual([ready.required, ready.approved, ready.previews], [true, false, null]);
+  // a change after the previews: nobody has seen this version, so it cannot be approved
+  const change = (cta) => edit("projects", (ps) => ps.map((p) => ({ ...p, options: { ...p.options, cta } })));
+  change("Book a demo"); await assert.rejects(admin.approve(pr.id), refused(409, /changed after these videos/));
+  await preview(); assert.equal((await admin.approve(pr.id)).by, "master");
+  assert.equal((await editor.project(pr.id)).approvalState.approved, true);
+  await stop((await editor.render(pr.id, "final")).id);
+  change("Start now"); await assert.rejects(editor.render(pr.id, "final"), refused(409, /changed after it was approved/));
+  // 720p through the server: it keeps answering, and a newer final makes the old copy count as missing
+  const bid = pr.briefIds[0], dir = path.join(wsp, "outputs", bid); fs.mkdirSync(dir, { recursive: true });
+  await assert.rejects(editor.export720(bid), refused(400, /render the final/));
+  ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=1080x1080:d=6:r=30", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", path.join(dir, "ad.mp4")]);
+  let busy = true, slowest = 0; const both = Promise.all([editor.export720(bid), editor.export720(bid)]).finally(() => { busy = false; });
+  while (busy) { const t = Date.now(); await admin.me(); slowest = Math.max(slowest, Date.now() - t); await new Promise((r) => setTimeout(r, 30)); }
+  const [a720] = await both; assert.equal(a720.width, 720); assert.ok(slowest < 500, `slowest answer ${slowest} ms`);
+  assert.equal((await editor.project(pr.id)).exports720[bid], a720.file); assert.ok((await editor.download(a720.file)).length > 1000);
+  fs.utimesSync(path.join(dir, "ad.mp4"), new Date(), new Date(Date.now() + 5000));
+  assert.deepEqual((await editor.project(pr.id)).exports720, {});
   assert.equal((await fetch(`${base}/api/payments/webhook`, { method: "POST", body: "{}" })).status, 401);
 });

@@ -21,6 +21,8 @@ export class Studio {
   createProject(p) { return this.req("POST", "/api/projects", p); }
   project(id) { return this.req("GET", `/api/projects/${id}`); }
   render(projectId, quality = "preview") { return this.req("POST", `/api/projects/${projectId}/render`, { quality }); }
+  approve(projectId) { return this.req("POST", `/api/projects/${projectId}/approve`); }
+  export720(briefId) { return this.req("POST", `/api/exports/${briefId}/720p`); }
   produce(brief, quality = "preview") { return this.req("POST", "/api/produce", { brief, quality }); }
   job(id) { return this.req("GET", `/api/jobs/${id}`); }
   cancel(id) { return this.req("POST", `/api/jobs/${id}/cancel`); }

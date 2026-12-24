@@ -22,10 +22,12 @@ const posterOf = (briefId, renders = {}) => {
   if (!r) return null;
   return fileUrl(`outputs/${briefId}/${r.quality === "final" ? "poster.jpg" : "preview-poster.jpg"}`);
 };
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const ago = (iso) => { if (!iso) return ""; const d = (Date.now() - new Date(iso)) / 86400000; return d < 1 ? "today" : d < 2 ? "yesterday" : `${Math.floor(d)} days ago`; };
 
 async function loadConfig() {
-  CONFIG = await api("/api/config");
+  const [c, me] = await Promise.all([api("/api/config"), api("/api/me")]);
+  CONFIG = { ...c, me };
   document.title = CONFIG.productName;
   $("#product-name").textContent = CONFIG.productName;
   const p = CONFIG.plan, used = CONFIG.usage.finalRenders;
@@ -262,10 +264,13 @@ async function project(id) {
   const active = jobs.find((j) => j.projectId === id && (j.status === "queued" || j.status === "running"));
   const failed = jobs.find((j) => j.projectId === id && j.status === "failed");
   const free = CONFIG.plan.watermark;
+  const sign = p.approvalState || {}, waiting = sign.required && !sign.approved, canApprove = CONFIG.me.scopes.includes("approve");
+  const askAgain = waiting && sign.previews && !active; // nothing current to approve yet
   view.innerHTML = `
-    <div class="row between wrap"><div><h1>${esc(p.name)}</h1><p class="sub">${(p.briefIds || []).length} videos · ${p.analysis?.duration ? `recording ${p.analysis.duration.toFixed(1)}s → edited ${p.analysis.editedDuration?.toFixed(1)}s, ${p.analysis.cameraMoves} smart-zoom moves` : `${p.analysis?.screenshots || ""} screenshots`}${p.parentId ? ` · ${p.autoRefreshOf ? "auto-refresh" : "remix"} of <a href="#/project/${esc(p.parentId)}">original</a>` : ""}${p.options?.narrate ? " · voice-over" : ""}</p></div>
-      <div class="row wrap"><button class="btn line" id="remix">Remix</button>${p.publishedAt ? `<span class="pill ok">published ${ago(p.publishedAt)}</span>` : `<button class="btn line" id="publish">Mark as published</button>`}<button class="btn" id="final" ${active ? "disabled" : ""}>Render final</button></div></div>
+    <div class="row between wrap"><div><h1>${esc(p.name)}</h1><p class="sub">${plural((p.briefIds || []).length, "video")} · ${p.analysis?.duration ? `recording ${p.analysis.duration.toFixed(1)}s → edited ${p.analysis.editedDuration?.toFixed(1)}s, ${p.analysis.cameraMoves} smart-zoom moves` : plural(p.analysis?.screenshots || 0, "screenshot")}${p.parentId ? ` · ${p.autoRefreshOf ? "auto-refresh" : "remix"} of <a href="#/project/${esc(p.parentId)}">original</a>` : ""}${p.options?.narrate ? " · voice-over" : ""}</p></div>
+      <div class="row wrap"><button class="btn line" id="remix">Remix</button>${p.publishedAt ? `<span class="pill ok">published ${ago(p.publishedAt)}</span>` : `<button class="btn line" id="publish">Mark as published</button>`}${sign.required && sign.approved ? `<span class="pill ok">approved by ${esc({ local: "you", master: "an administrator" }[p.approval.by] || p.approval.by)} ${ago(p.approval.at)}</span>` : ""}${waiting && canApprove && !sign.previews ? `<button class="btn" id="approve" ${active ? "disabled" : ""}>Approve</button>` : ""}${askAgain ? `<button class="btn" id="previews">Render previews</button>` : ""}<button class="btn ${waiting ? "line" : ""}" id="final" ${active || waiting ? "disabled" : ""}>Render final</button></div></div>
     ${active ? `<div class="notice info">Rendering ${esc(active.quality)} · ${active.progress ? `video ${active.progress.index + 1} of ${active.progress.total}: ${esc(active.progress.step)}` : "queued"}…</div>` : ""}
+    ${waiting && !active ? `<div class="notice info" id="sign-note" style="margin-top:10px">${sign.previews ? `Not ready for approval: ${esc(sign.previews)}.` : `${p.approval ? "This project changed after it was approved. " : ""}${canApprove ? "Watch every video below, then approve this version. Final rendering stays locked until you do." : "Waiting for someone with approval rights to approve this version. Final rendering is locked until then."}`}</div>` : ""}
     ${failed && !active ? `<div class="notice">Last render failed: ${esc(failed.error)}</div>` : ""}
     ${free ? `<div class="notice" style="margin-top:10px">Final videos on the ${esc(CONFIG.plan.name)} plan carry a small "${esc(free)}" mark. <a href="#/plan">Compare plans</a></div>` : ""}
     <div class="vids" style="margin-top:18px">${(p.briefIds || []).map((bid) => {
@@ -273,10 +278,18 @@ async function project(id) {
       return `<div class="card tight">${r ? `<video src="${fileUrl(r.video)}" controls preload="metadata" poster="${posterOf(bid, p.renders)}"></video>` : `<div class="thumb">${active ? "rendering…" : "not rendered"}</div>`}
         <div style="margin-top:10px" class="hook-line">${esc(m.hook || "")}</div>
         <div class="row wrap" style="gap:6px;margin-top:6px"><span class="pill grey">${esc(m.aspect)}</span><span class="pill grey">${esc(m.duration)}s</span>${r ? `<span class="pill ${r.pass ? "ok" : "bad"}">${r.quality} · QC ${r.pass ? "pass" : "fail"}</span>` : ""}</div>
-        ${r ? `<div class="row wrap" style="gap:6px;margin-top:10px"><a class="btn sm line" href="${fileUrl(r.video)}?download=1">Download</a>${r.quality === "final" ? `<button class="btn sm ghost" data-pack="${esc(bid)}">Upload pack</button>` : ""}</div>` : ""}
+        ${r ? `<div class="row wrap" style="gap:6px;margin-top:10px"><a class="btn sm line" href="${fileUrl(r.video)}?download=1">Download</a>${r.quality === "final" ? `<button class="btn sm ghost" data-pack="${esc(bid)}">Upload pack</button>${p.exports720?.[bid] ? `<a class="btn sm line" href="${fileUrl(p.exports720[bid])}?download=1">Download 720p</a>` : `<button class="btn sm ghost" data-720="${esc(bid)}">Make 720p copy</button>`}` : ""}</div>` : ""}
       </div>`;
     }).join("")}</div>`;
   $("#final").onclick = async () => { try { const j = await post(`/api/projects/${id}/render`, { quality: "final" }); toast(`${j.count} final video${j.count === 1 ? "" : "s"} queued`); loadConfig(); project(id); } catch (e) { toast(e.message); } };
+  const click = (sel, fn) => { const b = $(sel); if (b) b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { toast(e.message); } if (location.hash === `#/project/${id}`) project(id); }; };
+  click("#approve", async () => { await post(`/api/projects/${id}/approve`); toast("Approved. You can render the final now."); });
+  click("#previews", async () => { await post(`/api/projects/${id}/render`, { quality: "preview" }); toast("Previews are rendering…"); });
+  view.querySelectorAll("[data-720]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true; b.textContent = "Making 720p…";
+    try { const r = await post(`/api/exports/${b.dataset["720"]}/720p`); b.outerHTML = `<a class="btn sm line" href="${fileUrl(r.file)}?download=1">Download 720p</a>`; }
+    catch (e) { toast(e.message); b.disabled = false; b.textContent = "Make 720p copy"; }
+  }));
   $("#remix").onclick = () => remixDialog(id);
   const pub = $("#publish");
   if (pub) pub.onclick = async () => { await post(`/api/projects/${id}/publish`, {}); toast(`We'll remind you to refresh it in ${CONFIG.settings.refreshDays} days`); project(id); };
@@ -349,8 +362,10 @@ async function plan() {
       <div><label>Refresh published ads after (days)</label><input type="number" id="s-refresh" min="3" max="90" value="${CONFIG.settings.refreshDays}"></div>
       <div><label>Product name (white label)</label><input id="s-name" value="${esc(CONFIG.settings.productName)}"></div></div>
       <label class="row" style="gap:8px;margin-top:14px;font-weight:600"><input type="checkbox" id="s-auto" style="width:auto" ${CONFIG.settings.autoRefresh !== false ? "checked" : ""}> Prepare fresh variants automatically when a published video is due for a refresh</label>
+      <label class="row" style="gap:8px;margin-top:10px;font-weight:600"><input type="checkbox" id="s-approval" style="width:auto" ${CONFIG.settings.requireApproval ? "checked" : ""} ${CONFIG.me.scopes.includes("approve") ? "" : "disabled"}> Require approval before final videos are rendered</label>
+      ${CONFIG.me.scopes.includes("approve") ? "" : `<p class="muted small">Only someone with approval rights can change this.</p>`}
       <button class="btn" id="s-save" style="margin-top:14px">Save settings</button></div>`;
-  $("#s-save").onclick = async () => { await api("/api/settings", { method: "PUT", body: JSON.stringify({ weeklyGoal: Number($("#s-goal").value), refreshDays: Number($("#s-refresh").value), productName: $("#s-name").value.trim() || "Studio", autoRefresh: $("#s-auto").checked }) }); await loadConfig(); toast("Saved"); };
+  $("#s-save").onclick = async () => { await api("/api/settings", { method: "PUT", body: JSON.stringify({ weeklyGoal: Number($("#s-goal").value), refreshDays: Number($("#s-refresh").value), productName: $("#s-name").value.trim() || "Studio", autoRefresh: $("#s-auto").checked, ...(CONFIG.me.scopes.includes("approve") ? { requireApproval: $("#s-approval").checked } : {}) }) }); await loadConfig(); toast("Saved"); };
 }
 
 // ───────────────── router ─────────────────

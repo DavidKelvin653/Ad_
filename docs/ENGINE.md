@@ -71,13 +71,15 @@ With `ACS_API_TOKEN` set, every `/api` and `/files` call needs `Authorization: B
 | `GET /api/health` | | `{ok, version, workspace}` |
 | `GET /api/config` | | product name, current plan + usage, all plans, templates, hook formulas, settings |
 | `GET /api/dashboard` | | onboarding, weekly goal + streak, refresh queue, insights, next best actions, recent projects |
-| `PUT /api/settings` | `{weeklyGoal, refreshDays, productName, onboardingDismissed, autoRefresh}` | settings |
+| `PUT /api/settings` | `{weeklyGoal, refreshDays, productName, onboardingDismissed, autoRefresh, requireApproval}` (the last needs the `approve` scope) | settings |
 | `POST /api/uploads?name=file.mp4` | raw file bytes | `{path, kind, w, h, duration, idleSeconds \| palette}` |
 | `GET/POST /api/brand-kits`, `PUT/DELETE /api/brand-kits/:id` | `{name, url, colors[4], cta, tagline, logo, disclosure{text,tag}, claims[]}` | kit(s) (402 when over plan) |
 | `POST /api/hooks/suggest` | `{product, pain, outcome, action, audience}` | `[{id, angle, lines, accent}]` |
 | `GET/POST /api/projects`, `GET/DELETE /api/projects/:id` | `{name, inputs[], brandKitId, hooks[], callouts[], aspects[], durations[], background, frame, redact[], benefitLine, cta}` | project (with `briefIds`, analysis, palette) |
 | `POST /api/projects/:id/render` | `{quality: "preview"\|"final", only?: [briefId]}` | `202 {id, count, remaining}` (402 over plan) |
 | `POST /api/projects/:id/remix` | `{hooks?, aspects?, durations?, background?, frame?, name?}` | new linked project |
+| `POST /api/projects/:id/approve` | | signs off this exact version (`approve` scope); 409 if its previews are missing, failed or out of date |
+| `POST /api/exports/:briefId/720p` | | 720p copy of the final: `{file, width, height, bytes}` |
 | `POST /api/projects/:id/publish` | `{date?}` | starts its refresh clock |
 | `POST /api/projects/:id/seen` | | marks an auto-prepared refresh as reviewed |
 | `POST /api/packs/:briefId?quality=final` | | upload pack files |

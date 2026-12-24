@@ -10,7 +10,7 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | Motion graphics, product reveals, device mock-ups, process diagrams | Done | 10 templates |
 | Local narration, captions, mixing, brand kits | Done | Captions are timed per line from the script and spread over its words; they are not word-aligned by transcription |
 | Aspect ratios 16:9, 9:16, 1:1, 4:5 | Done | |
-| 720p / 1080p export | Done | `npm run export:720 -- <id>` scales the finished video |
+| 720p / 1080p export | Done | "Make 720p copy" in the app, or `npm run export:720 -- <id>`, scales the finished video |
 | 4K | Not built | Off until benchmarked, as the spec asks |
 | Deterministic director | Done | |
 | Local language model (Ollama) | Partial | `directWithModel()` lets a local model choose among the rules' own hooks and benefit order. Tested against a stand-in server, not a real model |
@@ -39,7 +39,7 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | Generative video, image generation, avatars, voice cloning, paid AI director | Not built | Each needs a paid provider and your approval |
 | Cloud storage, download links | Not built | Nothing is stored in a cloud |
 | API, SDK, scoped keys, signed webhooks | Done | |
-| Team sign-off | Partial | With `requireApproval` on, finals wait for a key with the `approve` scope, for that exact version. API only, no buttons in the app |
+| Team sign-off | Done | With `requireApproval` on, finals wait for a key with the `approve` scope, for that exact version. Buttons in the app; there is no comment or reject step |
 | Shared libraries, user accounts | Not built | |
 | Long-form, chapter-level jobs | Not built | Videos are limited to 60 s |
 
