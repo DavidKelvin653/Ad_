@@ -51,6 +51,7 @@ const running = (list) => { const now = execSync("ps -eo pid=,args=", { maxBuffe
 test("cancelling a render stops the renderer and leaves no partial output or temp copies", { skip: !have && "needs projects/accept-educational-16x9", timeout: 120000 }, async () => {
   const id = "accept-educational-16x9";
   const out = path.join(ROOT, "outputs", id);
+  const old = path.join(out, "..preview.mp4.partial.hf-transaction-test"); fs.mkdirSync(old, { recursive: true }); // left by a render that was killed
   let started = [];
   const ac = new AbortController();
   // cancel in the middle of the work: once a browser of this render has been open for a moment, however busy the machine is

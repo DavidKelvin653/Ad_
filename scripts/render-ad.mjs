@@ -117,8 +117,10 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   const name = OUTPUT[quality];
   const finalPath = path.join(outDir, name);
   const tmpPath = path.join(outDir, `.${name}.partial.mp4`);
-  fs.rmSync(tmpPath, { force: true });
-  cleanup.push(tmpPath);
+  // the renderer keeps its own working folder next to that name, and leaves it behind when it is killed
+  const partials = () => fs.readdirSync(outDir).filter((f) => f === `.${name}.partial.mp4` || f.startsWith(`..${name}.partial.hf-transaction-`)).map((f) => path.join(outDir, f));
+  for (const f of partials()) fs.rmSync(f, { recursive: true, force: true });
+  cleanup.push(partials);
   const fps = brief.render?.fps || 30;
   const common = ["--quality", quality === "preview" ? "draft" : "delivery", "--strict", ...(quality === "uhd" ? ["--resolution", UHD[brief.aspectRatio]] : [])];
   // settings that fit this computer, checked again before every piece; a crash or a memory shortage means fewer workers
@@ -205,7 +207,7 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   return manifest.renders[quality];
   } finally {
     // temp copies and partial files never outlive the render, whether it finished, failed or was cancelled
-    for (const p of cleanup) fs.rmSync(p, { recursive: true, force: true });
+    for (const p of cleanup.flatMap((c) => (typeof c === "function" ? c() : c))) fs.rmSync(p, { recursive: true, force: true });
   }
 }
 
