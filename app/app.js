@@ -1,4 +1,5 @@
 // Studio web app: vanilla JS, no build step. Talks to server/index.mjs.
+import { makeFilms } from "/film.js";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const view = $("#view");
@@ -142,7 +143,7 @@ async function create() {
       <label>Frame</label><div class="chips">${[["", "auto"], ["browser", "browser"], ["window", "window"], ["phone", "phone"], ["none", "none"]].map(([v, l]) => `<button class="chip ${draft.frame === v ? "on" : ""}" data-frame="${v}">${l}</button>`).join("")}</div>
       <div class="notice info" style="margin-top:18px">This makes <b>${count} video${count === 1 ? "" : "s"}</b> (${draft.aspects.length} format${draft.aspects.length === 1 ? "" : "s"} × ${draft.durations.length} length${draft.durations.length === 1 ? "" : "s"} × ${Math.max(1, draft.hooks.length)} hook${draft.hooks.length > 1 ? "s" : ""}). Previews are free and unlimited; final renders count toward your plan.</div>`;
   }
-  view.innerHTML = `<h1>New video</h1><p class="sub">From raw screen capture to platform-ready motion graphics.</p>
+  view.innerHTML = `<h1>New video</h1><p class="sub">From raw screen capture to platform-ready motion graphics. Showing a product, a place or an idea instead? <a href="#/film">Make a film</a></p>
     <div class="steps">${steps.map((n, i) => `<div class="${i + 1 === s ? "on" : i + 1 < s ? "done" : ""}">${i + 1 < s ? "✓" : `${i + 1}.`} ${n}</div>`).join("")}</div>
     <div class="card">${inner}</div>
     <div class="row between" style="margin-top:16px"><button class="btn line" id="back" ${s === 1 ? "disabled" : ""}>Back</button><button class="btn" id="next">${s === 4 ? "Create & preview" : "Continue"}</button></div>`;
@@ -296,7 +297,7 @@ async function project(id) {
   const finals = p.briefIds.length && p.briefIds.every((b) => p.renders?.[b]?.quality === "final" && p.renders[b].version === (versions.find((v) => v.number === st.versionNumber)?.version));
   const canDecide = can("approve") && !rendering && (!st.previews || st.previews === "a video failed its quality check") && !finals;
   // one main button: whatever moves this project forward
-  const main = rendering ? "" : st.previews && can("render") ? `<button class="btn" id="previews">Render previews</button>` : no && can("render") ? `<a class="btn" href="#/edit/${esc(id)}">Make the changes</a>` : st.required && !st.approved ? (canDecide && !st.previews ? `<button class="btn" id="approve">Approve</button>` : "") : !finals && !st.problem && can("render") ? `<button class="btn" id="final">Render final</button>` : "";
+  const main = rendering ? "" : st.previews && can("render") ? `<button class="btn" id="previews">Render previews</button>` : no && can("render") ? `<a class="btn" href="#/${p.film ? "film" : "edit"}/${esc(id)}">Make the changes</a>` : st.required && !st.approved ? (canDecide && !st.previews ? `<button class="btn" id="approve">Approve</button>` : "") : !finals && !st.problem && can("render") ? `<button class="btn" id="final">Render final</button>` : "";
   const state = no ? `<div class="notice"><b>${no.type === "rejected" ? "Rejected" : "Changes requested"}</b> by ${esc(who(no.by))}, ${esc(when(no.at))}: ${esc(reasonsOf(no))}</div>`
     : rendering ? "" : st.previews ? `<div class="notice info">${esc(st.previews[0].toUpperCase() + st.previews.slice(1))}.</div>`
     : st.required && !st.approved ? `<div class="notice info" id="sign-note">${canDecide ? "Watch every video below, then decide. The final stays locked until this version is approved." : "Waiting for someone with approval rights. The final stays locked until then."}</div>` : "";
@@ -308,7 +309,7 @@ async function project(id) {
     ${failed ? `<div class="notice row between wrap" style="margin-top:10px"><span>${esc(jobName(failed))} ${failed.status === "cancelled" ? "was cancelled." : `failed: ${esc(failed.error)}`}${failed.results?.length ? ` ${plural(failed.results.length, "video")} already finished and kept.` : ""}</span>${can("render") && failed.kind !== "cloud" && failed.kind !== "pack" ? `<button class="btn sm" data-retry="${esc(failed.id)}">Try again</button>` : ""}</div>` : ""}
     ${CONFIG.plan.watermark && !finals ? `<p class="muted small" style="margin-top:10px">Finals on the ${esc(CONFIG.plan.name)} plan carry a small “${esc(CONFIG.plan.watermark)}” mark. <a href="#/plan">Compare plans</a></p>` : ""}
     <div class="vids" style="margin-top:18px">${p.briefIds.map((bid) => videoCard(p, bid, rendering)).join("")}</div>
-    <div class="row wrap" style="margin-top:22px">${can("render") ? `<a class="btn line" href="#/edit/${esc(id)}">Edit</a><button class="btn line" id="remix">Remix</button>${finals && !p.publishedAt ? `<button class="btn line" id="publish">Mark as published</button>` : ""}` : ""}</div>
+    <div class="row wrap" style="margin-top:22px">${can("render") ? `<a class="btn line" href="#/${p.film ? "film" : "edit"}/${esc(id)}">Edit</a><button class="btn line" id="remix">Remix</button>${finals && !p.publishedAt ? `<button class="btn line" id="publish">Mark as published</button>` : ""}` : ""}</div>
     <div class="grid g2" style="margin-top:22px">
       <div class="card"><h2>History</h2><div class="tl">${history.map((h) => `<div><b>${HISTORY[h.type] || esc(h.type)}</b>${h.number ? ` · version ${h.number}` : ""}<div class="muted small">${h.by ? `${esc(who(h.by))}, ` : ""}${esc(when(h.at))}</div>${reasonsOf(h) ? `<div>${esc(reasonsOf(h))}</div>` : ""}</div>`).join("") || `<p class="muted small">Nothing yet.</p>`}</div></div>
       <div class="card"><h2>Compare versions</h2>${versions.length < 2 ? `<p class="muted small">Every change makes a new version. When there are two, you can compare them here.</p>` : `<div class="row"><select id="va" aria-label="Older version">${versions.map((v, i) => `<option value="${v.number}" ${i === 1 ? "selected" : ""}>Version ${v.number}</option>`).join("")}</select><span>→</span><select id="vb" aria-label="Newer version">${versions.map((v) => `<option value="${v.number}">Version ${v.number}</option>`).join("")}</select></div><div id="diff" style="margin-top:12px"></div>`}</div>
@@ -576,13 +577,14 @@ async function plan() {
 // ───────────────── router ─────────────────
 async function route() {
   const [, page = "home", arg] = location.hash.split("/");
-  const nav = { project: "library", edit: "library", kits: "account", plan: "account", credits: "account" }[page] || page;
+  const nav = { project: "library", edit: "library", film: arg ? "library" : "create", kits: "account", plan: "account", credits: "account" }[page] || page;
   document.querySelectorAll("[data-nav]").forEach((a) => { a.classList.toggle("on", a.dataset.nav === nav); a.toggleAttribute("aria-current", a.dataset.nav === nav); });
-  closeInbox(); $("#dialog").close();
+  closeInbox(); $("#dialog").close(); films.leave();
   try {
     if (!CONFIG) await loadConfig();
-    await ({ home, create, library, kits, results, plan, account: () => credits(), credits: () => credits(arg), project: () => project(arg), edit: () => edit(arg) }[page] || home)();
+    await ({ home, create, library, kits, results, plan, account: () => credits(), credits: () => credits(arg), project: () => project(arg), film: () => films.open(arg), edit: () => edit(arg) }[page] || home)();
   } catch (e) { view.innerHTML = `<div class="card empty">Something went wrong: ${esc(e.message)}</div>`; }
 }
+const films = makeFilms({ $, esc, api, post, toast, view });
 window.addEventListener("hashchange", route);
 route().then(() => watch());

@@ -44,7 +44,7 @@ const kitOf = (k) => (k ? { name: k.name, url: k.url, colors: k.colors, cta: k.c
 export function saveVersion(project, version, { kit, by }) {
   const mine = store.read("versions").filter((v) => v.projectId === project.id), same = mine.find((v) => v.version === version);
   if (same) return same;
-  const v = { projectId: project.id, number: Math.max(0, ...mine.map((x) => x.number)) + 1, version, name: project.name, options: structuredClone(project.options), brandKit: kitOf(kit), inputs: project.inputs, briefIds: project.briefIds, briefMeta: project.briefMeta, at: now(), by, previews: {} };
+  const v = { projectId: project.id, number: Math.max(0, ...mine.map((x) => x.number)) + 1, version, name: project.name, options: structuredClone(project.options), ...(project.film ? { film: structuredClone(project.film) } : {}), brandKit: kitOf(kit), inputs: project.inputs, briefIds: project.briefIds, briefMeta: project.briefMeta, at: now(), by, previews: {} };
   store.update("versions", (vs) => [...vs, v]);
   return v;
 }
@@ -62,7 +62,7 @@ export function keepPreview(projectId, version, briefId, file) {
   for (const n of old) fs.rmSync(path.join(dir, `v${n}.mp4`), { force: true });
 }
 const existing = (f) => (f && fs.existsSync(path.join(ROOT, f)) ? f : null);
-const LABELS = { name: "Name", hooks: "Opening", callouts: "Step labels", aspects: "Formats", durations: "Lengths", cta: "Call to action", benefitLine: "End-card line", background: "Background", frame: "Frame", mood: "Music mood", narrate: "Voice-over", redact: "Hidden areas", inputs: "Footage" };
+const LABELS = { name: "Name", hooks: "Opening", callouts: "Step labels", aspects: "Formats", durations: "Lengths", cta: "Call to action", benefitLine: "End-card line", background: "Background", frame: "Frame", mood: "Music mood", narrate: "Voice-over", redact: "Hidden areas", inputs: "Footage", look: "Look", motionBlur: "Motion blur", order: "Order of scenes" };
 const show = (k, v) => {
   if (v == null || v === "" || (Array.isArray(v) && !v.length)) return "none";
   if (k === "hooks") return v.map((h) => h.lines.join(" ")).join(" / ");
@@ -72,11 +72,13 @@ const show = (k, v) => {
   if (k === "inputs") return v.map((f) => path.basename(f)).join(", ");
   return Array.isArray(v) ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : String(v);
 };
+// a film is compared scene by scene
+const filmFields = (f) => (f ? { look: f.look || "cinematic", motionBlur: !!f.motionBlur, order: f.scenes.map((s) => s.lines?.join(" ") || s.type), ...Object.fromEntries(f.scenes.map((s, i) => [`scene ${s.id || i + 1}`, [s.type, `${s.dur ?? 4} s`, s.lines?.join(" "), s.text, s.shot || s.world || s.sim?.kind].filter(Boolean).join(" · ")])) } : {});
 /** What changed from version a to version b, in words, plus the matching previews side by side. */
 export function compareVersions(projectId, a, b) {
   const all = versionsOf(projectId), [A, B] = [a, b].map((n) => all.find((v) => v.number === Number(n)));
   if (!A || !B) throw bad("no such version", 404);
-  const flat = (v) => ({ name: v.name, inputs: v.inputs, ...v.options }), fa = flat(A), fb = flat(B), changes = [];
+  const flat = (v) => ({ name: v.name, inputs: v.inputs, ...v.options, ...filmFields(v.film) }), fa = flat(A), fb = flat(B), changes = [];
   const add = (field, label, x, y) => { if (JSON.stringify(x ?? null) !== JSON.stringify(y ?? null)) changes.push({ field, label, before: show(field, x), after: show(field, y) }); };
   for (const k of new Set([...Object.keys(fa), ...Object.keys(fb)])) add(k, LABELS[k] || k, fa[k], fb[k]);
   for (const k of new Set([...Object.keys(A.brandKit || {}), ...Object.keys(B.brandKit || {})])) add(`brandKit.${k}`, `Brand kit: ${k}`, A.brandKit?.[k], B.brandKit?.[k]);

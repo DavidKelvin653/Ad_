@@ -27,6 +27,18 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | whisper.cpp | Not built | Detected only; needed only for narration you recorded yourself |
 | Media licences | Done | Rights are required per file; non-commercial licences are refused; a credits file is written for licences that ask for one. It reads what you state, it cannot verify it |
 
+### Films
+See [FILM.md](FILM.md) and [HARDWARE.md](HARDWARE.md).
+
+| Item | Status | Notes |
+|---|---|---|
+| Cinematic 3D shots, generated worlds, effects | Done | Slow without a graphics card |
+| Science animations and graphs | Done | Six simulations, checked against their equations |
+| Creative direction | Done | Rules, not AI. The optional local-model choice is tested with a stand-in only |
+| Timeline editor with live picture | Done | One track; no audio editing |
+| Profiles for 4, 8, 16, 32 GB | Partial | 32 GB is an estimate; no real 4 or 8 GB computer was used, only enforced limits |
+| Full playback and sound check | Done | Measures the file; it cannot judge taste |
+
 ## Premium and money
 
 | Item | Status | Notes |
@@ -35,16 +47,16 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | Quote, approval, reservation, settlement, refunds, reconciliation | Done | Simulated costs, plus one real worker process on this machine |
 | $100 owner cap, category and provider caps, alerts, customer wallets | Done | Alerts are recorded, not emailed |
 | Provider adapter, on-demand worker | Partial | Real adapter and worker, tested on this machine only; no cloud host used |
-| GPU rendering / hardware encoding | Not built | No GPU here to build or measure it on |
+| Hardware encoding | Partial | Built with a real test encode and CPU fallback; never run on a graphics card: [HARDWARE.md](HARDWARE.md) |
 | Paystack credit purchases | Partial | Test-mode checkout, server-side verification, signed webhooks, refunds, each payment credited once. Tested against a local stand-in only; it has not run against Paystack itself. Live keys are refused until it has |
 | Credit statement, holds returned after failure, cancel or crash | Done | |
 | Generative video, image generation, avatars, voice cloning, paid AI director | Not built | Each needs a paid provider and your approval |
 | Cloud storage, download links | Not built | Nothing is stored in a cloud |
 | API, SDK, scoped keys, signed webhooks | Done | |
-| Team sign-off | Done | Approve, request changes or reject with reasons; comments at a second of the video; history; version comparison |
+| Team sign-off | Done | Approve, request changes or reject with reasons; comments at a second of the video; history; version comparison. With approval required, a key with the render scope can still copy a rejected version into a new project |
 | Notifications | Partial | In the app, on the device while a tab is open, and signed webhooks. No email or SMS: those need an outside service |
 | Shared libraries, user accounts | Not built | |
-| Long-form, chapter-level jobs | Not built | Videos are limited to 60 s |
+| Long-form, chapter-level jobs | Not built | Ads up to 60 s, films up to 180 s |
 
 ## Other
 

@@ -7,6 +7,7 @@ const TASKS = {
   produce: async ({ brief, opts }, ctx) => (await import("./index.mjs")).produce(brief, { ...opts, ...ctx }),
   export: async (a, ctx) => (await import("./exports.mjs")).exportVideo(a.projectId, a.preset, { ...a.opts, ...ctx }),
   briefs: async (a) => (await import("./screen.mjs")).screenBriefs(a),
+  film: async (a) => ({ briefs: (await import("./film.mjs")).filmBriefs(a) }),
   pack: async ({ id, quality }) => {
     const { exportPack } = await import("./pack.mjs"), { ROOT } = await import("../scripts/lib/brief.mjs");
     const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/"), out = exportPack(id, { quality });

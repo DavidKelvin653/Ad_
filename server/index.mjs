@@ -17,6 +17,11 @@ import { Ledger, LedgerError, Compute, mockProvider, httpWorker, cleanup, redact
 import { Credits, BadSignature } from "../engine/credits.mjs";
 import { current720, exportsFor, PRESETS } from "../engine/exports.mjs";
 import { produceInTask, runTask } from "../engine/tasks.mjs";
+import { filmClaims } from "../templates/film/scenes.mjs";
+import { filmOptions, livePage, liveFile, newNonce } from "../engine/film.mjs";
+import { concepts } from "../engine/creative.mjs";
+import { chooseConcept } from "../engine/localmodel.mjs";
+import * as timeline from "../app/timeline.mjs";
 import * as reviews from "../engine/reviews.mjs";
 import { Jobs } from "./jobs.mjs";
 import * as store from "../engine/store.mjs";
@@ -28,7 +33,7 @@ const TOKEN = process.env.ACS_API_TOKEN || null;
 const MAX_UPLOAD = Number(process.env.ACS_MAX_UPLOAD_MB || 500) * 1024 * 1024;
 const APP_DIR = path.join(PKG_ROOT, "app");
 const UPLOADS = path.join(ROOT, "assets", "user", "uploads");
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".mp4": "video/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".srt": "text/plain; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".svg": "image/svg+xml", ".webm": "video/webm" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".glb": "model/gltf-binary", ".css": "text/css; charset=utf-8", ".json": "application/json", ".mp4": "video/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".srt": "text/plain; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".svg": "image/svg+xml", ".webm": "video/webm" };
 
 // ───────────── helpers ─────────────
 const send = (res, code, body, type = "application/json") => {
@@ -80,10 +85,12 @@ function buildBriefs(project) {
     disclosure: kit.disclosure?.text ? kit.disclosure : undefined, mood: o.mood, claims: kit.claims || [],
     narrate: o.narrate ? { voiceId: o.narrate } : undefined,
   };
+  const task = project.film ? "film" : "briefs";
+  if (project.film) Object.assign(args, { film: project.film, input: undefined, hooks: undefined, headline: undefined, name: kit.name || project.name, tagline: kit.tagline });
   const files = [...project.inputs, kit.logo].filter(Boolean).map((f) => fs.statSync(path.join(ROOT, f), { throwIfNoEntry: false })?.mtimeMs ?? null);
   const key = crypto.createHash("sha256").update(JSON.stringify([args, files])).digest("hex");
   if (!briefCache.has(key)) {
-    const made = runTask("briefs", args).then((r) => ({ ...r, version: crypto.createHash("sha256").update(JSON.stringify(r.briefs)).digest("hex") }));
+    const made = runTask(task, args).then((r) => ({ ...r, version: crypto.createHash("sha256").update(JSON.stringify(r.briefs)).digest("hex") }));
     made.catch(() => briefCache.delete(key));
     briefCache.set(key, made);
     if (briefCache.size > 200) briefCache.delete(briefCache.keys().next().value);
@@ -238,7 +245,7 @@ export async function autoRefresh(now = new Date()) {
   const st = state();
   for (const due of dashboard(st, now).refresh) {
     const src = st.projects.find((p) => p.id === due.id);
-    if (!src || src.refreshDraftId || st.projects.some((p) => p.autoRefreshOf === src.id)) continue;
+    if (!src || src.film || src.refreshDraftId || st.projects.some((p) => p.autoRefreshOf === src.id)) continue;
     const used = new Set((src.options.hooks || []).map((h) => h.id).filter(Boolean));
     const fresh = src.hookSlots ? suggestHooks(src.hookSlots, { limit: 10 }).filter((h) => !used.has(h.id)).slice(0, Math.min(2, entitlementsFor(store.read("license")).variantsPerRender)) : [];
     const change = fresh.length ? { hooks: fresh } : (src.options.durations || []).includes(15) ? { background: src.options.background === "light" ? "mesh" : "light" } : { durations: [15] };
@@ -254,7 +261,7 @@ export async function autoRefresh(now = new Date()) {
 
 // ───────────── routes ─────────────
 const routes = [];
-const on = (method, pattern, fn, scope = method === "GET" ? "read" : "render") => routes.push({ method, scope, re: new RegExp("^" + pattern.replace(/:(\w+)/g, "(?<$1>[^/]+)") + "$"), fn });
+const on = (method, pattern, fn, scope = method === "GET" ? "read" : "render") => routes.push({ method, pattern, scope, re: new RegExp("^" + pattern.replace(/:(\w+)/g, "(?<$1>[^/]+)") + "$"), fn });
 
 on("GET", "/api/health", (req, res) => send(res, 200, { ok: true, version: VERSION, workspace: ROOT === PKG_ROOT ? "package" : "custom" }));
 on("GET", "/api/config", (req, res) => {
@@ -325,12 +332,44 @@ on("GET", "/api/projects/:id", async (req, res, q, p) => {
 });
 // one place decides what an option may look like, for new projects and for edits
 const optionsFrom = (b) => ({ hooks: b.hooks || [], callouts: b.callouts || [], aspects: b.aspects || ["9:16", "16:9"], durations: b.durations || [20], cta: b.cta, benefitLine: b.benefitLine, frame: b.frame, background: b.background, redact: b.redact || [], mood: b.mood, narrate: typeof b.narrate === "string" && /^[a-z]{2}_[a-z]+$/.test(b.narrate) ? b.narrate : null });
+// what other applications can call, for code generators and API tools; made from the routes themselves so it cannot go stale
+on("GET", "/api/openapi.json", (req, res) => {
+  const paths = {};
+  for (const r of routes) { const params = [...r.pattern.matchAll(/:(\w+)/g)].map((m) => ({ name: m[1], in: "path", required: true, schema: { type: "string" } })); (paths[r.pattern.replace(/:(\w+)/g, "{$1}")] ??= {})[r.method.toLowerCase()] = { operationId: `${r.method.toLowerCase()}${r.pattern.replace(/\W+(\w)/g, (m, c) => c.toUpperCase())}`, description: `Needs the ${r.scope.replace("|", " or ")} scope.`, "x-scope": r.scope, ...(params.length ? { parameters: params } : {}), ...(["POST", "PUT", "PATCH"].includes(r.method) && !/uploads$/.test(r.pattern) ? { requestBody: { content: { "application/json": { schema: { type: "object" } } } } } : {}), responses: { 200: { description: "Done" }, 400: { description: "The request is wrong; `error` says why" }, 401: { description: "Missing or wrong API key" }, 403: { description: "The key lacks the scope" } } }; }
+  send(res, 200, { openapi: "3.1.0", info: { title: "Studio API", version: VERSION, description: "See docs/ENGINE.md for the fields of each request." }, components: { securitySchemes: { key: { type: "http", scheme: "bearer" } } }, security: [{ key: [] }], paths });
+});
+// ───────────── films ─────────────
+/** Only the fields a film has, and only files the studio may show. Everything else is checked by the film's own rules. */
+function filmFrom(f) {
+  const bad = (m) => { throw Object.assign(new Error(m), { status: 400 }); };
+  if (!f || typeof f !== "object" || !Array.isArray(f.scenes)) bad("film.scenes must be a list");
+  const assets = Array.isArray(f.assets) ? f.assets.slice(0, 30) : [];
+  for (const a of assets) if (!a || !/^[a-z][a-z0-9-]{0,30}$/.test(a.role) || typeof a.path !== "string" || !/^assets\/(user\/uploads|demo)\//.test(a.path) || a.path.split("/").includes("..")) bad("film.assets: each needs a role and an uploaded file");
+  return { scenes: f.scenes, ...(f.look ? { look: f.look } : {}), ...(f.motionBlur ? { motionBlur: true } : {}), assets: assets.map(({ role, path: p }) => ({ role, path: p })), claims: (Array.isArray(f.claims) ? f.claims : []).filter((c) => typeof c === "string" && c.length <= 200).slice(0, 100) };
+}
+on("GET", "/api/film/options", (req, res) => send(res, 200, filmOptions()));
+// several different films from one request; nothing is saved or rendered
+on("POST", "/api/film/concepts", async (req, res) => {
+  const b = await json(req), list = concepts(b);
+  send(res, 200, b.useLocalModel === true ? await chooseConcept(list, b, { model: typeof b.model === "string" ? b.model : undefined }) : { concepts: list, director: "rules" });
+});
+// play an unsaved film in the browser: the page lives in memory for a while, for the person who asked
+const live = new Map();
+on("POST", "/api/film/live", async (req, res) => {
+  const b = await json(req), film = filmFrom(b.film), kit = store.read("brandKits").find((k) => k.id === b.brandKitId) || {}, aspect = b.aspect || "16:9";
+  const [brief] = (await runTask("film", { film: { ...film, claims: [...film.claims, ...unconfirmed(film)] }, id: "live", name: kit.name || String(b.name || "Film").slice(0, 80), colors: kit.colors?.length >= 3 ? kit.colors : undefined, logo: kit.logo, url: kit.url, cta: b.cta || kit.cta, tagline: kit.tagline, disclosure: kit.disclosure?.text ? kit.disclosure : undefined, aspects: [aspect], music: false })).briefs;
+  const nonce = newNonce(), page = livePage({ ...brief, render: { ...brief.render, fx: "lite" } }, { nonce, fileUrl: (p) => `/files/${p}` }), id = crypto.randomUUID();
+  live.set(id, { html: page.html, nonce, who: req.who.name }); while (live.size > 40) live.delete(live.keys().next().value);
+  send(res, 201, { url: `/live/page/${id}`, width: page.width, height: page.height, seconds: page.seconds, unconfirmed: unconfirmed(film) });
+});
+const unconfirmed = (film) => [...new Set(filmClaims(film))].filter((c) => !film.claims.includes(c));
 on("POST", "/api/projects", async (req, res) => {
   const b = await json(req);
-  if (!b.name || !Array.isArray(b.inputs) || !b.inputs.length) return fail(res, 400, "name and inputs (uploaded file paths) are required");
+  if (b.film) { b.film = filmFrom(b.film); b.inputs = b.film.assets.map((a) => a.path); b.durations = []; }
+  if (!b.name || !Array.isArray(b.inputs) || (!b.inputs.length && !b.film)) return fail(res, 400, "name and inputs (uploaded file paths) are required");
   for (const i of b.inputs) if (!String(i).startsWith("assets/")) return fail(res, 400, "inputs must be uploaded files (assets/...)");
   const slug = String(b.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28) || "video";
-  const project = { id: store.newId("prj"), name: String(b.name).slice(0, 80), slug: `${slug}-${Date.now().toString(36).slice(-4)}`, brandKitId: b.brandKitId || null, inputs: b.inputs, parentId: b.parentId || null, options: optionsFrom(b), hookSlots: b.hookSlots && typeof b.hookSlots === "object" ? Object.fromEntries(Object.entries(b.hookSlots).filter(([k, v]) => ["product", "pain", "outcome", "action", "audience"].includes(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 120)])) : null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), renders: {} };
+  const project = { id: store.newId("prj"), name: String(b.name).slice(0, 80), slug: `${slug}-${Date.now().toString(36).slice(-4)}`, brandKitId: b.brandKitId || null, inputs: b.inputs, ...(b.film ? { film: b.film } : {}), parentId: b.parentId || null, options: optionsFrom(b), hookSlots: b.hookSlots && typeof b.hookSlots === "object" ? Object.fromEntries(Object.entries(b.hookSlots).filter(([k, v]) => ["product", "pain", "outcome", "action", "audience"].includes(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 120)])) : null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), renders: {} };
   try {
     const { briefs, analysis, colors, version } = await buildBriefs(project);
     Object.assign(project, describe(project, briefs), { analysis, colors });
@@ -346,13 +385,15 @@ on("PATCH", "/api/projects/:id", async (req, res, q, p) => {
   const b = await json(req), pr = findProject(p.id);
   if (busyWith(pr.id)) return fail(res, 409, "a job of this project is still running; wait for it or cancel it first");
   const next = { ...pr, name: b.name ? String(b.name).slice(0, 80) : pr.name, brandKitId: b.brandKitId !== undefined ? b.brandKitId || null : pr.brandKitId, options: optionsFrom({ ...pr.options, ...b }) };
+  if (b.edits && !pr.film) return fail(res, 400, "only films have a timeline to edit");
+  if (pr.film && (b.film || b.edits)) { next.film = filmFrom(b.film || pr.film); if (b.edits) next.film = { ...next.film, ...timeline.apply(next.film, b.edits) }; next.film = filmFrom(next.film); next.inputs = next.film.assets.map((a) => a.path); }
   let built;
   try { built = await buildBriefs(next); } catch (e) { return fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
   if (built.version === await versionOf(pr).catch(() => null) && next.name === pr.name) return fail(res, 409, "nothing changed");
   if (busyWith(pr.id)) return fail(res, 409, "a job of this project is still running; wait for it or cancel it first");
   reviews.settle(pr.id, "approval_needed"); // that version is no longer the one to judge
   const v = reviews.saveVersion({ ...next, ...describe(next, built.briefs) }, built.version, { kit: kitFor(next), by: req.who.name });
-  const saved = updateProject(pr.id, () => ({ name: next.name, brandKitId: next.brandKitId, options: next.options, ...describe(next, built.briefs), analysis: built.analysis, colors: built.colors }));
+  const saved = updateProject(pr.id, () => ({ name: next.name, brandKitId: next.brandKitId, options: next.options, inputs: next.inputs, ...(next.film ? { film: next.film } : {}), ...describe(next, built.briefs), analysis: built.analysis, colors: built.colors }));
   reviews.record(pr.id, "changed", { by: req.who.name, version: built.version, number: v.number, note: String(b.note || "").slice(0, 500) || undefined });
   send(res, 200, saved);
 });
@@ -601,6 +642,13 @@ const server = http.createServer(async (req, res) => {
       return serveFile(res, path.join(ROOT, relp), path.join(ROOT, allowed), req);
     }
     if (req.method !== "GET") return fail(res, 405, "method not allowed");
+    if (p.startsWith("/live/")) {
+      const [, , kind, name = ""] = p.split("/"), file = kind !== "page" && liveFile(kind, name), page = kind === "page" && live.get(name);
+      if (file) return serveFile(res, file, path.dirname(file), req);
+      if (!page || !req.who?.scopes.includes("read") || req.who.name !== page.who) return fail(res, 404, "not found");
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": CSP.replace("script-src 'self'", `script-src 'self' 'nonce-${page.nonce}'`).replace("frame-ancestors 'none'", "frame-ancestors 'self'") });
+      return res.end(page.html);
+    }
     return serveFile(res, path.join(APP_DIR, p === "/" ? "index.html" : p), APP_DIR, req);
   } catch (e) {
     if (!res.headersSent) fail(res, e.status || 500, e.status ? e.message : "server error", e.status ? {} : { detail: redact(e.message).slice(0, 300) });

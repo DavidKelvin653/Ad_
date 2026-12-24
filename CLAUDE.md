@@ -11,7 +11,7 @@ Local-first ad videos: structured brief (JSON) -> deterministic template -> Hype
 - HyperFrames rules that matter here: no CSS transform on elements GSAP transforms; never tween transforms on `.clip` elements (animate an inner child); use `fromTo` for chained camera moves; everything is a function of timeline time.
 
 ## Workflow for a new ad
-1. Write `briefs/<id>.json` (copy an example; category = motion-graphics | product-commercial | software-business | tool-stack | kinetic | cinematic | story | screencast | explainer | model-3d).
+1. Write `briefs/<id>.json` (copy an example; category = motion-graphics | product-commercial | software-business | tool-stack | kinetic | cinematic | story | screencast | explainer | model-3d | film).
 2. `npm run ad:all -- --brief briefs/<id>.json --quality preview` -> look at `outputs/<id>/qc-preview/contact-sheet.jpg`.
 3. Fix copy in the brief (or hand-edit `projects/<id>/index.html` / `npm run preview -- --project <id>`).
 4. `npm run ad:all -- --brief briefs/<id>.json --quality final --force` (note: `--force` regenerates index.html from the brief).
@@ -22,6 +22,8 @@ Screen media: `npm run screen -- --input assets/user/<rec.mp4|gif|screenshots> -
 Studio app/engine: `npm run studio` (server/index.mjs + app/), public API `engine/index.mjs`, docs/ENGINE.md. App data in `studio-data/` (git-ignored). `ACS_WORKSPACE` separates data from code.
 
 Server jobs: heavy work goes through `runTask` (`engine/tasks.mjs`, one process per task) and the queue in `server/jobs.mjs`; never run FFmpeg, a render or analysis inside the server process. Reviews and versions: `engine/reviews.mjs`. Exports: `engine/exports.mjs`, docs/EXPORTS.md. Payments: `engine/credits.mjs` + `engine/paystack.mjs`; test mode only, never weaken the live-key gate or credit a wallet without provider proof.
+
+Films: `templates/film/` (docs/FILM.md). Edit `world.src.mjs`, then `node scripts/build-3d.mjs`; never edit `world.min.js`. A scene must depend only on its own local time, or the movable cache breaks. Timeline edits live in `app/timeline.mjs` (shared by app, engine, API); concepts in `engine/creative.mjs`, which may not invent words; live preview pages in `engine/film.mjs` (`/live/`, nonce CSP). Memory profiles: `engine/hardware.mjs` (docs/HARDWARE.md); mark unmeasured numbers as such.
 
 Costs: `engine/ledger.mjs` (SQLite, micro-USD), `engine/compute.mjs`, `engine/providers.mjs`; providers stay unapproved and `ACS_LOCAL_ONLY` on unless the owner asks. Never approve a provider or spend on their behalf. Mock costs are simulated: label them so.
 

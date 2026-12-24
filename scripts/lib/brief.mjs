@@ -88,7 +88,8 @@ export function validateBrief(b) {
   // a film is as long as its scenes
   if (b.category === "film" && Array.isArray(b.content?.scenes) && b.content.scenes.every((s) => s && (s.dur == null || Number.isFinite(s.dur)))) { b.durationSeconds = filmLength(b.content.scenes, b.render?.fps || 30); b.voice = { ...(b.voice || {}), timing: "fixed" }; }
   const d = b.durationSeconds;
-  need(Number.isFinite(d) && d >= 6 && d <= 60, `durationSeconds must be a number from 6 to 60 (got ${JSON.stringify(d)})`);
+  const longest = b.category === "film" ? 180 : 60; // a film is built from separate scenes, so length costs time but no memory
+  need(Number.isFinite(d) && d >= 6 && d <= longest, `durationSeconds must be a number from 6 to ${longest} (got ${JSON.stringify(d)})`);
   need(Object.keys(ASPECTS).includes(b.aspectRatio), `aspectRatio must be one of: ${Object.keys(ASPECTS).join(", ")}`);
   need(Array.isArray(b.verifiedClaims), "verifiedClaims must be an array (may be empty)");
   need(b.content && typeof b.content === "object", "content is required (category-specific copy)");
@@ -115,6 +116,8 @@ export function validateBrief(b) {
     const label = `assets[${i}]`;
     need(a && typeof a.rights === "string" && a.rights.trim(), `${label}: rights is required (who owns it / licence)`);
     if (typeof a?.rights === "string" && /non-?commercial|\bBY-NC|\bNC\b|editorial (use )?only|all rights reserved by (?!me|us)/i.test(a.rights)) p.push(`${label}: rights say "${a.rights}", which does not allow commercial use; replace the file`);
+    // the role becomes a file name inside the project
+    need(a?.role == null || (typeof a.role === "string" && /^[A-Za-z][\w-]{0,40}$/.test(a.role)), `${label}: role must be a short name of letters, digits, _ and -`);
     const abs = resolveMedia(a?.path, p, label);
     if (abs) {
       const t = typeOf(abs);

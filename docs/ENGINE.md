@@ -78,6 +78,12 @@ With `ACS_API_TOKEN` set, every `/api` and `/files` call needs `Authorization: B
 | `PUT /api/settings` | `{weeklyGoal, refreshDays, productName, onboardingDismissed, autoRefresh, requireApproval}` (the last needs the `approve` scope) | settings |
 | `POST /api/uploads?name=file.mp4` | raw file bytes | `{path, kind, w, h, duration, idleSeconds \| palette}` |
 | `GET/POST /api/brand-kits`, `PUT/DELETE /api/brand-kits/:id` | `{name, url, colors[4], cta, tagline, logo, disclosure{text,tag}, claims[]}` | kit(s) (402 when over plan) |
+| `GET /api/openapi.json` | — | every endpoint and its scope, for code generators |
+| `GET /api/film/options` | — | scene types, worlds, shots, simulations, limits |
+| `POST /api/film/concepts` | `{name, pain?, outcome?, points?, facts?, science?, model?, seconds?, useLocalModel?}` | `{concepts: [{id, film, score, checks, claims}], director}` |
+| `POST /api/film/live` | `{film, aspect?, brandKitId?}` | `{url, width, height, seconds, unconfirmed}`: a page that plays the unsaved film |
+| `POST /api/projects` with `film` | `{name, film: {look, scenes, assets: [{role, path}], claims}, aspects}` | a film project; `claims` are the statements the owner confirms |
+| `PATCH /api/projects/:id` with `edits` | `{edits: [{op: "trim", id: "s2", dur: 3}]}` | the film with the edits applied, as a new version |
 | `POST /api/hooks/suggest` | `{product, pain, outcome, action, audience}` | `[{id, angle, lines, accent}]` |
 | `GET/POST /api/projects`, `GET/PATCH/DELETE /api/projects/:id` | `{name, inputs[], brandKitId, hooks[], callouts[], aspects[], durations[], background, frame, redact[], benefitLine, cta}` | project (with `briefIds`, analysis, palette) |
 | `POST /api/projects/:id/render` | `{quality: "preview"\|"final"}` | `202 {id, count, remaining}` (402 over plan; the same request twice is one job) |

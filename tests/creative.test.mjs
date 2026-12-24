@@ -1,0 +1,54 @@
+// Creative direction, timeline edits, and film projects through the API.
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import * as T from "../app/timeline.mjs";
+import { concepts, readingTime, contrast } from "../engine/creative.mjs";
+import http from "node:http";
+import { chooseConcept } from "../engine/localmodel.mjs";
+import { filmBriefs, livePage } from "../engine/film.mjs";
+import { filmProblems, filmClaims } from "../templates/film/scenes.mjs";
+import { studio, cleanUp, refused } from "./helpers.mjs";
+after(cleanUp);
+const film = T.open({ scenes: [{ type: "title", dur: 3, lines: ["One"] }, { type: "clip", dur: 5, asset: "v", from: 2, rate: 2 }, { type: "cta", dur: 4 }] }), ids = (f) => f.scenes.map((s) => s.id);
+test("edits: order, length, cuts, copies, keys; the original is never touched", () => {
+  const was = JSON.stringify(film); assert.deepEqual(ids(T.move(film, "s3", 0)), ["s3", "s1", "s2"]); assert.equal(T.length(T.trim(film, "s1", 2.01)), 11); assert.equal(T.trim(film, "s1", 99).scenes[0].dur, 30); assert.deepEqual(T.starts(film).map((s) => s.start), [0, 3, 8]);
+  const cut = T.split(film, "s2", 5); assert.deepEqual(cut.scenes.slice(1, 3).map((s) => [s.id, s.dur, s.from, s.skip, s.full]), [["s2", 2, 2, undefined, 5], ["s2-2", 3, 6, 2, 5]]); assert.equal(T.length(cut), 12); assert.throws(() => T.split(film, "s2", 3.5), /at least 1 second/); assert.throws(() => T.split(film, "zz", 1), /no scene/);
+  const twice = T.split(cut, "s2-2", 6.5); assert.deepEqual(twice.scenes.slice(1, 4).map((s) => [s.dur, s.from, s.skip || 0, s.full]), [[2, 2, 0, 5], [1.5, 6, 2, 5], [1.5, 9, 3.5, 5]], "the motion runs on through every cut");
+  assert.equal(T.trim(film, "s2", 4, "start").scenes[1].from, 4, "cutting the beginning skips one second at double speed"); assert.deepEqual(ids(T.remove(T.duplicate(film, "s1"), "s1")), ["s1-2", "s2", "s3"]); assert.throws(() => T.remove(T.open({ scenes: [{ type: "cta" }] }), "s1"), /at least one/);
+  const k = T.setKey(T.setKey(film, "s1", { t: 2, yaw: 1 }), "s1", { t: 0, yaw: 0 }); assert.deepEqual(k.scenes[0].keys, [{ t: 0, yaw: 0 }, { t: 2, yaw: 1 }]); assert.equal(T.removeKey(T.removeKey(k, "s1", 0), "s1", 2).scenes[0].keys, undefined); assert.equal(JSON.stringify(film), was);
+  assert.throws(() => T.apply(film, [{ op: "trim", id: "s1", dur: 2 }, { op: "constructor" }]), /edit 2/);
+});
+test("undo and redo, with typing counted as one step", () => {
+  const h = new T.History(film); h.push(T.trim(h.film, "s1", 2), "a"); h.push(T.trim(h.film, "s1", 1.5), "a"); h.push(T.remove(h.film, "s2")); assert.equal(h.undo().scenes.length, 3); assert.equal(h.film.scenes[0].dur, 1.5); assert.equal(h.undo().scenes[0].dur, 3); assert.equal(h.dirty, false); h.redo(); assert.equal(h.film.scenes[0].dur, 1.5); h.push(T.duplicate(h.film, "s1")); assert.equal(h.next.length, 0);
+});
+const ask = { name: "Nordlys", pain: "cold coffee by noon", outcome: "warm drinks all day", audience: "commuters", points: ["Amber seal", "Steel inner wall"], facts: [{ value: 500, unit: " ml", label: "Volume" }], model: true, parts: [{ node: "Seal", title: "Amber seal" }, { node: "Inner wall", title: "Steel inner wall" }], seconds: 24 };
+test("concepts differ, are valid, readable, near the asked length, and only say what the customer said", () => {
+  const l = concepts(ask); assert.ok(l.length >= 3); assert.equal(new Set(l.map((c) => c.film.scenes.map((s) => s.type + (s.shot || s.world || "")).join())).size, l.length); assert.deepEqual(l.map((c) => c.score), [...l.map((c) => c.score)].sort((a, b) => b - a)); assert.deepEqual(concepts(ask), l, "the same request gives the same films");
+  const said = new Set(JSON.stringify(ask).toLowerCase().match(/[\p{L}\p{N}]+/gu)), form = new Set("still by hand stop start without if you re pov again how helps with what if ran itself before after".split(" "));
+  for (const c of l) { assert.deepEqual(filmProblems(c.film, { parts: ["Seal", "Inner wall"] }), []); assert.ok(Math.abs(c.seconds - 24) <= 3, `${c.id} ${c.seconds}`); assert.equal(c.film.scenes.at(-1).type, "cta"); for (const s of c.film.scenes) { assert.ok(s.dur + 0.06 >= Math.min(12, readingTime(s)), `${c.id} ${s.id}`); for (const w of [...(s.lines || []), s.text || ""].join(" ").toLowerCase().match(/[\p{L}\p{N}]+/gu) || []) assert.ok(said.has(w) || form.has(w), `invented word "${w}" in ${c.id}`); } }
+  assert.throws(() => concepts({}), /name is required/); assert.ok(concepts({ name: "Orbits", science: { sim: { kind: "waves" }, lines: ["Two waves"] } }).some((c) => c.id === "lesson")); assert.ok(contrast("#000000", "#ffffff") > 20.9);
+});
+test("long sentences are wrapped, broken requests are refused in words, and hostile text stays text", () => {
+  const l = concepts({ name: "The Automatic Reporting Assistant for Small Accounting Teams", pain: "losing hours every week to copying numbers between five tools", outcome: "a calm morning where every report is already in your inbox!", seconds: 20 }); assert.ok(l.length >= 2); for (const c of l) for (const s of c.film.scenes) for (const x of s.lines || []) assert.ok(x.length <= 60);
+  for (const r of [{ name: "x", points: [null] }, { name: "x", facts: "many" }, { name: "x", pain: 5 }, { name: "x", colors: ["red;}"] }, { name: "x".repeat(61) }]) assert.throws(() => concepts(r), (e) => e.status === 400);
+  const [b] = filmBriefs({ film: { scenes: [{ type: "title", dur: 3, lines: ["<script>alert(1)</script>"], kicker: "</script>" }, { type: "plot", dur: 3, plot: { x: [0, 1], y: [0, 1], fns: [{ expr: "x", label: "<script>x" }] } }, { type: "cta" }] }, id: "zz", name: "</style><script>n", cta: "<script>c", music: false }); const { html } = livePage(b, { nonce: "N", fileUrl: (p) => p });
+  assert.deepEqual([...html.matchAll(/<script[^>]*>/g)].map((m) => m[0]), ['<script src="/live.js">', '<script src="/live/vendor/gsap.min.js">', '<script src="/live/vendor/film.js">', '<script nonce="N">']); assert.equal(html.match(/<\/style/g).length, 1);
+});
+test("a local model may only choose among the concepts", async () => {
+  const l = concepts(ask); let answer; const srv = http.createServer((q, r) => r.end(JSON.stringify(q.url === "/api/tags" ? { models: [{ name: "tiny" }] } : { response: answer }))); await new Promise((r) => srv.listen(0, "127.0.0.1", r)); const o = { port: srv.address().port };
+  try { answer = '{"choice":2,"title":"Buy now, 50% off"}'; const a = await chooseConcept(l, ask, o); assert.equal(a.director, "local model (tiny)"); assert.deepEqual(a.concepts[0], l[2]); assert.equal(a.concepts.length, l.length); for (answer of ['{"choice":99}', '{"choice":"0"}', "no", "null"]) { const b = await chooseConcept(l, ask, o); assert.equal(b.director, "rules"); assert.deepEqual(b.concepts, l); } } finally { srv.close(); }
+  assert.match((await chooseConcept(l, ask, { port: 1 })).note, /unavailable/);
+});
+test("a film through the API: concept, confirmation of claims, edits as versions, live page", { timeout: 60000 }, async () => {
+  const s = await studio(), app = await s.as("app", ["read", "render"]), viewer = await s.as("viewer", ["read"]), { concepts: l } = await app.filmConcepts({ name: "Lab", points: ["Free to use"], seconds: 14 }), pick = l[0].film;
+  await assert.rejects(viewer.filmConcepts({ name: "x" }), refused(403)); await assert.rejects(app.createFilm({ name: "Lab", film: pick }), refused(400, /confirm that these statements are true: "Free to use"/));
+  const p = await app.createFilm({ name: "Lab", film: { ...pick, claims: filmClaims(pick) }, aspects: ["16:9", "9:16"] }); assert.equal(p.briefIds.length, 2); assert.ok(p.briefMeta[p.briefIds[0]].duration > 8);
+  const first = p.film.scenes[0].id, q = await app.editFilm(p.id, [{ op: "update", id: first, set: { lines: ["New words"] } }, { op: "duplicate", id: first }]); assert.equal(q.film.scenes.length, p.film.scenes.length + 1);
+  const v = await app.versions(p.id); assert.deepEqual(v.map((x) => x.number), [2, 1]); const d = await app.compare(p.id, 1, 2); assert.ok(d.changes.some((c) => /New words/.test(c.after))); await assert.rejects(app.editFilm(p.id, [{ op: "trim", id: "nope", dur: 2 }]), refused(400, /no scene/));
+  await assert.rejects(app.createFilm({ name: "x", film: { scenes: [{ type: "image", asset: "a" }], assets: [{ role: "a", path: "assets/user/uploads/../../../etc/passwd" }] } }), refused(400, /uploaded file/)); await assert.rejects(app.createFilm({ name: "x", film: { scenes: [{ type: "image", asset: "a" }], assets: [{ role: "../a", path: "assets/demo/x.png" }] } }), refused(400));
+  const live = await app.livePreview({ film: { scenes: [{ type: "title", lines: ["<img src=x onerror=alert(1)>"] }, { type: "cta" }] } }), get = (c, u) => fetch(s.base + u, { headers: c ? { authorization: `Bearer ${c.key}` } : {} }), page = await get(app, live.url), html = await page.text();
+  assert.equal(page.status, 200); assert.ok(!html.includes("<img src=x")); assert.match(page.headers.get("content-security-policy"), /script-src 'self' 'nonce-[^']{20,}';.*frame-ancestors 'self'/); assert.equal((await get(viewer, live.url)).status, 404, "only for the person who asked"); assert.equal((await get(null, live.url)).status, 404);
+  assert.equal((await get(null, "/live/vendor/film.js")).status, 200); for (const u of ["/live/vendor/package.json", "/live/fonts/..%2f..%2fpackage.json", "/live/vendor/..%2findex.mjs"]) assert.equal((await get(null, u)).status, 404);
+  const spec = await viewer.req("GET", "/api/openapi.json"); assert.equal(spec.paths["/api/projects/{id}"].patch["x-scope"], "render"); assert.equal(spec.paths["/api/film/concepts"].post.operationId, "postApiFilmConcepts"); assert.ok(Object.keys(spec.paths).length > 40);
+  await s.stop();
+});

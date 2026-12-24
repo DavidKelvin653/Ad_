@@ -1,0 +1,22 @@
+# Rendering on small and large computers
+
+The studio reads the memory it may use (container limits included) and picks a profile. Override: `ACS_MEMORY_PROFILE=4|8|16|32`.
+
+| Profile | Parallel browsers | Film effects | Piece length | Basis |
+|---|---|---|---|---|
+| 4 GB | 1, low-memory mode | lite | 6 s | measured under a memory limit |
+| 8 GB | 2 | standard | 10 s | measured under a memory limit |
+| 16 GB | 3 (films 2) | standard | 15 s | measured here |
+| 32 GB | 6 (films 4) | full | 30 s | **estimated**, never run |
+
+Peak memory of the render, 1080p, on 4 CPU cores without a graphics card: ordinary page 540 MB with 1 browser, 1248 with 2, 1577 with 3; film 662 MB with 1 (low-memory), 1297 with 2; 4K film 1255 MB with 1. Your system and other programs come on top. During a render a guard watches free memory; when it runs short the piece is stopped and retried with fewer browsers.
+
+| Technique | Verdict |
+|---|---|
+| Scene cache, incremental rendering (`--cache`) | Used. Only changed scenes are drawn again; a film's scenes can also be moved: a reordered film took 0.9 s instead of 64.7 s, with all 186 frames identical |
+| Short pieces | Used. A long scene is drawn in pieces, so little is lost when one must be retried |
+| Proxy previews | Used. Previews read smaller copies of large media; originals are never touched |
+| Hardware encoding | Optional: `render.gpu: true` or `ACS_HARDWARE_ENCODING=1`. Every encoder is tried on a real clip first and the CPU takes over when it fails. **No graphics card was available here, so only the fallback is proven** |
+| Tiled rendering | Tried and rejected: one tile of a 4K film took 1109 MB against 1255 MB for the whole picture, and four tiles take about four times as long |
+
+After each render the file is decoded from start to end: picture size, frame rate, length, missing or frozen frames, black stretches, flashes, sound present, loudness, clipping, silence and picture/sound lengths (`engine/playback.mjs`, also `node engine/playback.mjs <file>`).

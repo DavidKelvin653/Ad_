@@ -2,9 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import path from "node:path";
 import { kepler, projectile, pendulum, pendulumPeriod, MOLECULES, expression, G } from "../templates/film/physics.mjs";
 import { filmProblems, filmClaims, TYPES, SIMS, WORLDS } from "../templates/film/scenes.mjs";
-import { validateBrief, BriefError } from "../scripts/lib/brief.mjs";
+import { validateBrief, BriefError, PKG_ROOT } from "../scripts/lib/brief.mjs";
 import { build } from "../templates/film/build.mjs";
 
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what || ""} ${a} vs ${b}`);
@@ -27,7 +28,7 @@ test("a film is checked scene by scene, in words", () => {
   const bad = [[{ type: "nope" }, /type must be/], [{ type: "title" }, /lines are required/], [{ type: "title", lines: ["a"], dur: 99 }, /dur/], [{ type: "title", lines: ["a"], world: "constructor" }, /world/], [{ type: "product" }, /needs a 3D model/], [{ type: "science", sim: { kind: "toString" } }, /sim.kind/], [{ type: "science", sim: { kind: "dna", sequence: "HELLO!" } }, /sequence/], [{ type: "plot", plot: { x: [0, 1], y: [0, 1], fns: [{ expr: "alert(1)" }] } }, /cannot read/], [{ type: "image", asset: "x" }, /picture/], [{ type: "title", lines: ["a"], id: 'x"><script>' }, /id:/]];
   for (const [s, re] of bad) assert.match(filmProblems({ scenes: [s] }).join("; "), re, JSON.stringify(s));
   assert.throws(() => validateBrief(film([{ type: "points", dur: 6, items: [{ title: "Cures everything" }] }])), (e) => e instanceof BriefError && /not listed in verifiedClaims/.test(e.message)); assert.deepEqual(filmClaims({ scenes: [{ type: "chart", items: [{ value: 88, unit: "%", label: "Reuse" }] }] }), ["88% Reuse"]);
-  for (const f of fs.readdirSync("briefs/films")) assert.ok(validateBrief(JSON.parse(fs.readFileSync(`briefs/films/${f}`, "utf8"))));
+  for (const f of fs.readdirSync(path.join(PKG_ROOT, "briefs/films"))) assert.ok(validateBrief(JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "briefs/films", f), "utf8"))));
   assert.equal(Object.keys(SIMS).length, 6); assert.equal(Object.keys(WORLDS).length, 6); assert.ok(TYPES.product);
 });
 test("hostile text stays text", () => {

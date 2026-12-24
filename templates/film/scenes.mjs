@@ -22,7 +22,7 @@ export const TYPES = {
   title: { label: "Words", needs: "lines" }, product: { label: "3D product", needs: "a .glb model" }, science: { label: "Science animation", needs: "sim" }, plot: { label: "Function graph", needs: "plot" },
   chart: { label: "Figures", needs: "items with values" }, points: { label: "Points", needs: "items" }, image: { label: "Picture", needs: "asset" }, clip: { label: "Video clip", needs: "asset" }, cta: { label: "End card", needs: "nothing" },
 };
-export const LIMITS = { scenes: 24, minDur: 1, maxDur: 30, lines: 3, items: 5, keys: 12 };
+export const LIMITS = { scenes: 24, minDur: 1, maxDur: 30, total: 180, lines: 3, items: 5, keys: 12 };
 const DEFAULT_SIM = { orbits: { yearsPerSecond: 0.4 }, waves: { wavelength: 1, separation: 3, speed: 1 }, projectile: { speed: 20, angle: 45, g: 9.80665, height: 0, rate: 1 }, pendulum: { length: 1, angle: 40, g: 9.80665 }, molecule: {}, dna: {} };
 const RANGE = { yearsPerSecond: [0.05, 5], wavelength: [0.4, 3], separation: [0, 6], speed: [0.2, 1000], angle: [2, 170], g: [0.1, 30], height: [0, 1000], rate: [0.1, 5], length: [0.1, 10] };
 const KEY_RANGE = { yaw: [-20, 20], pitch: [-1.2, 1.5], dist: [0.3, 4], light: [0, 2], x: [0, 1], y: [0, 1] };
@@ -49,6 +49,7 @@ export function filmProblems(film, { parts = null, assets = {} } = {}) {
     need(s.in == null || has(TRANSITIONS, s.in), `in: one of ${Object.keys(TRANSITIONS).join(", ")}`); need(s.align == null || ["left", "right", "center", "lower"].includes(s.align), "align: left, right, center or lower");
     need(s.world == null || has(WORLDS, s.world), `world: one of ${Object.keys(WORLDS).join(", ")}`); need(s.seed == null || (Number.isInteger(s.seed) && s.seed >= 0 && s.seed < 1e6), "seed: a whole number");
     need(s.lines == null || (Array.isArray(s.lines) && s.lines.length <= LIMITS.lines && s.lines.every((l) => typeof l === "string" && l.trim() && l.length <= 60)), `lines: up to ${LIMITS.lines} lines of 60 letters`); need(s.accent == null || (Array.isArray(s.accent) && s.accent.every((l) => typeof l === "string")), "accent: a list of words");
+    need(s.skip == null || num(s.skip, [0, 180]), "skip: seconds"); need(s.full == null || num(s.full, [LIMITS.minDur, 180]), "full: seconds");
     need(str(s.kicker, 40), "kicker: up to 40 letters"); need(str(s.text, 180), "text: up to 180 letters");
     if (s.type === "title") need(s.lines?.length, "lines are required");
     if (s.type === "product") {

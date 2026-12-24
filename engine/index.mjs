@@ -21,6 +21,9 @@ export { PLANS, entitlementsFor, applyPlan } from "./plans.mjs";
 export { detectCapabilities, localOnly } from "./capabilities.mjs";
 export { memory, renderPlan, PROFILES, hardwareEncoder } from "./hardware.mjs";
 export { checkPlayback } from "./playback.mjs";
+export { concepts, critique, refine, readingTime } from "./creative.mjs";
+export { filmBriefs, filmOptions, livePage } from "./film.mjs";
+export * as timeline from "../app/timeline.mjs";
 export { direct } from "./director.mjs";
 export { Ledger, LedgerError, USD } from "./ledger.mjs";
 export { Compute } from "./compute.mjs";
@@ -28,7 +31,7 @@ export { mockProvider, httpWorker, computePrice, redact } from "./providers.mjs"
 export { cleanup } from "./cleanup.mjs";
 export { Credits } from "./credits.mjs";
 export { export720, exportVideo, PRESETS } from "./exports.mjs";
-export { directWithModel } from "./localmodel.mjs";
+export { directWithModel, chooseConcept } from "./localmodel.mjs";
 export { cutout } from "../adapters/media/cutout.mjs";
 export { sceneKeys, pruneSceneCache } from "./scenecache.mjs";
 export { ASPECTS } from "../templates/shared/base.mjs";
