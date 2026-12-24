@@ -19,4 +19,6 @@ Peak memory of the render, 1080p, on 4 CPU cores without a graphics card: ordina
 | Hardware encoding | Optional: `render.gpu: true` or `ACS_HARDWARE_ENCODING=1`. Every encoder is tried on a real clip first and the CPU takes over when it fails. **No graphics card was available here, so only the fallback is proven** |
 | Tiled rendering | Tried and rejected: one tile of a 4K film took 1109 MB against 1255 MB for the whole picture, and four tiles take about four times as long |
 
+Film finals have a peak rate limit of 16 Mbit/s per piece (4K: 50), because moving grain otherwise takes about 60. A 22.5 s film came out at 56 MB, about 20 Mbit/s over the whole file. It took 8.9 minutes to render here on 4 CPU cores without a graphics card.
+
 After each render the file is decoded from start to end: picture size, frame rate, length, missing or frozen frames, black stretches, flashes, sound present, loudness, clipping, silence and picture/sound lengths (`engine/playback.mjs`, also `node engine/playback.mjs <file>`).

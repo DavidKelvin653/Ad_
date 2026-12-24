@@ -123,6 +123,8 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   const common = ["--quality", quality === "preview" ? "draft" : "delivery", "--strict", ...(quality === "uhd" ? ["--resolution", UHD[brief.aspectRatio]] : [])];
   // settings that fit this computer, checked again before every piece; a crash or a memory shortage means fewer workers
   const kind = quality === "uhd" ? "uhd" : ["film", "model-3d"].includes(brief.category) ? "film" : "page", first = renderPlan({ kind }), retries = [], hw = wantsHardware(brief) && hardwareEncoder();
+  // film grain is noise, and a quality target alone spends 60 Mbit/s on keeping it
+  const cap = brief.category === "film" && !hw && { final: "16M", uhd: "50M" }[quality]; if (cap) common.push("--max-bitrate", cap);
   let ceiling = workers ? Number(workers) : first.workers, frugal = false;
   const guarded = async (args, cwd, onPct, logFile) => {
     const now = renderPlan({ kind }), start = { ...now, workers: workers ? ceiling : Math.min(ceiling, now.workers), lowMemory: frugal || (workers && ceiling > 1 ? false : now.lowMemory) };
@@ -136,7 +138,7 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   if (cache) {
     const logFile = path.join(outDir, `render-${quality}.log`);
     sceneStats = await renderWithSceneCache({
-      dir: workDir, out: tmpPath, quality, fps, renderArgs: common, chunkSeconds: first.chunkSeconds, encoder: hw ? hw.name : "cpu", tenant, signal: sig, onProgress: rendering,
+      dir: workDir, out: tmpPath, quality, fps, renderArgs: common, chunkSeconds: first.chunkSeconds, encoder: hw ? hw.name : cap ? `cpu-${cap}` : "cpu", tenant, signal: sig, onProgress: rendering,
       audio: fs.existsSync(path.join(workDir, "assets/audio/soundtrack.wav")) ? path.join(workDir, "assets/audio/soundtrack.wav") : null,
       renderRange: (args, cwd, onPct) => guarded(args, cwd, onPct, logFile),
     });
