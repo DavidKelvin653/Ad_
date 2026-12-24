@@ -7,6 +7,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { run, durationOf } from "../media/ffmpeg.mjs";
 import { hyperframesCli, HF_ENV } from "../../scripts/lib/hf.mjs";
+import { kokoroModelPresent } from "../../engine/capabilities.mjs";
 
 export function kokoroAvailable() {
   for (const py of [HF_ENV.HYPERFRAMES_PYTHON, "python3", "python"].filter(Boolean)) {
@@ -37,6 +38,8 @@ export function makeNarration(brief, timelineMap, outDir) {
   if (!kokoroAvailable()) {
     throw new Error("voice.mode is kokoro but kokoro-onnx is not installed. Run: python -m venv .venv-voice && .venv-voice/bin/pip install kokoro-onnx soundfile  (Windows: .venv-voice\\Scripts\\pip ...), or set voice.mode to none");
   }
+  // never let a render silently download a ~340 MB model: that is an explicit, separate step
+  if (!kokoroModelPresent()) throw new Error("the Kokoro voice model is not downloaded yet. Run `npm run models:voice` once (about 340 MB from the kokoro-onnx GitHub releases), or set voice.mode to none");
   const segs = [];
   let cursor = 0;
   // lines may target scenes a shorter cut leaves out (e.g. feature 2 in a 15 s edit): skip those

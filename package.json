@@ -15,7 +15,9 @@
     "campaign": "node scripts/campaign.mjs",
     "screen": "node scripts/from-screen.mjs",
     "assets:screen": "node scripts/record-demo-screen.mjs",
-    "studio": "node server/index.mjs"
+    "studio": "node server/index.mjs",
+    "models:voice": "node scripts/models.mjs voice",
+    "caps": "node -e \"import(\\\"./engine/capabilities.mjs\\\").then(async m=>console.log(JSON.stringify(await m.detectCapabilities(),null,2)))\""
   },
   "license": "UNLICENSED",
   "dependencies": {

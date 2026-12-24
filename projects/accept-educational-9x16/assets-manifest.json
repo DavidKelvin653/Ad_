@@ -1,0 +1,16 @@
+{
+  "projectId": "accept-educational-9x16",
+  "demo": false,
+  "assets": [
+    {
+      "role": "narration",
+      "projectPath": "assets/audio/",
+      "rights": "generated locally with Kokoro-82M (Apache-2.0 weights)"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

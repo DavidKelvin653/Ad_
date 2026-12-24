@@ -1,0 +1,111 @@
+{
+  "projectId": "accept-educational-9x16",
+  "category": "explainer",
+  "brand": {
+    "name": "This studio",
+    "colors": [
+      "#0B1324",
+      "#F4F6FA",
+      "#2563EB",
+      "#7AA7FF"
+    ]
+  },
+  "objective": "",
+  "audience": "",
+  "cta": {
+    "text": "Make your own",
+    "url": null
+  },
+  "durationSeconds": 22,
+  "aspectRatio": "9:16",
+  "captionStyle": {
+    "highlight": "#7AA7FF"
+  },
+  "voice": {
+    "mode": "kokoro",
+    "voiceId": "bf_emma",
+    "captions": true,
+    "script": [
+      {
+        "scene": "intro",
+        "text": "How a raw screen recording becomes a video"
+      },
+      {
+        "scene": "steps",
+        "text": "Analyse every frame. Cut the dead air. Zoom to each action. Render frame by frame."
+      },
+      {
+        "scene": "facts",
+        "text": "10 samples per second analysed. 4 formats from one edit."
+      },
+      {
+        "scene": "cta",
+        "text": "Make your own"
+      }
+    ]
+  },
+  "audio": {
+    "music": "generate",
+    "mood": "confident",
+    "seed": 21
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  },
+  "hook": "How a raw screen recording becomes a video",
+  "verifiedClaims": [
+    "Analyse every frame",
+    "Cut the dead air",
+    "Zoom to each action",
+    "Render frame by frame",
+    "10 samples per second analysed",
+    "4 formats from one edit"
+  ],
+  "content": {
+    "kicker": "Inside the editor",
+    "hookLines": [
+      "How a raw screen",
+      "recording becomes a video"
+    ],
+    "hookAccent": [
+      "video"
+    ],
+    "steps": [
+      {
+        "title": "Analyse every frame",
+        "text": "Ten samples a second find where the screen changes and where it sits idle.",
+        "icon": "eye"
+      },
+      {
+        "title": "Cut the dead air",
+        "text": "Idle stretches are fast-forwarded so the demo fits its slot.",
+        "icon": "clock"
+      },
+      {
+        "title": "Zoom to each action",
+        "text": "The camera frames where each click or keystroke lands.",
+        "icon": "target"
+      },
+      {
+        "title": "Render frame by frame",
+        "text": "A local browser draws every frame; FFmpeg encodes the video.",
+        "icon": "layers"
+      }
+    ],
+    "facts": [
+      {
+        "value": "10",
+        "label": "samples per second analysed"
+      },
+      {
+        "value": "4",
+        "label": "formats from one edit"
+      }
+    ],
+    "stepsTitle": "How it works",
+    "factsTitle": "Key facts",
+    "benefitLine": "How a raw screen recording becomes a video"
+  }
+}

@@ -19,6 +19,7 @@ const TEMPLATES = {
   cinematic: () => import("../templates/cinematic/build.mjs"),
   story: () => import("../templates/story/build.mjs"),
   screencast: () => import("../templates/screencast/build.mjs"),
+  explainer: () => import("../templates/explainer/build.mjs"),
 };
 
 export async function createAd({ briefPath, aspect, id, force = false, duration, quiet = false }) {

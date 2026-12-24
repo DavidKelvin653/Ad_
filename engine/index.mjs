@@ -22,6 +22,7 @@ export const VERSION = JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "package.j
 
 /** The templates with what each needs, for pickers in a UI. */
 export const TEMPLATES = [
+  { id: "explainer", name: "Educational explainer", input: "steps + verified facts", description: "A process diagram that builds itself, key facts that count up, summary and CTA." },
   { id: "screencast", name: "Screen demo", input: "a screen recording or screenshots", description: "Auto-edited recording with smart zoom, fast-forwarded idle time, device frame and callouts." },
   { id: "story", name: "Problem → automation story", input: "screenshots + chores + steps", description: "Notifications pile up, sticky-note to-dos, a Manual→Automatic switch, numbered steps on the real screen." },
   { id: "software-business", name: "Laptop demo", input: "screenshots", description: "Laptop mock-up with cursor, clicks and feature cards." },

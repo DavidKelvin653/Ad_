@@ -1,0 +1,65 @@
+{
+  "durationSeconds": 22,
+  "fps": 30,
+  "scenes": {
+    "intro": {
+      "start": 0,
+      "dur": 4,
+      "end": 4,
+      "label": "Title"
+    },
+    "steps": {
+      "start": 4,
+      "dur": 8.0333,
+      "end": 12.033333333333333,
+      "label": "How it works"
+    },
+    "facts": {
+      "start": 12.033333333333333,
+      "dur": 5.9667,
+      "end": 18,
+      "label": "Key facts"
+    },
+    "cta": {
+      "start": 18,
+      "dur": 4,
+      "end": 22,
+      "label": "Summary + CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.389,
+      "text": "How a raw screen recording becomes a video",
+      "caption": "How a raw screen recording becomes a video",
+      "scene": "intro",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 4.3,
+      "dur": 5.269,
+      "text": "Analyse every frame. Cut the dead air. Zoom to each action. Render frame by frame.",
+      "caption": "Analyse every frame. Cut the dead air. Zoom to each action. Render frame by frame.",
+      "scene": "steps",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 12.333,
+      "dur": 3.861,
+      "text": "10 samples per second analysed. 4 formats from one edit.",
+      "caption": "10 samples per second analysed. 4 formats from one edit.",
+      "scene": "facts",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 18.3,
+      "dur": 1.109,
+      "text": "Make your own",
+      "caption": "Make your own",
+      "scene": "cta",
+      "file": "assets/audio/vo-03.wav"
+    }
+  ],
+  "expectAudio": true
+}

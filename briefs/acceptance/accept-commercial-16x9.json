@@ -1,0 +1,77 @@
+{
+  "projectId": "accept-commercial-16x9",
+  "category": "product-commercial",
+  "brand": {
+    "name": "Aurora Cold Brew",
+    "colors": [
+      "#0B111E",
+      "#F5F6FA",
+      "#2563EB",
+      "#719AF2"
+    ]
+  },
+  "objective": "",
+  "audience": "",
+  "cta": {
+    "text": "Find a stockist",
+    "url": "aurora.example"
+  },
+  "durationSeconds": 15,
+  "aspectRatio": "16:9",
+  "captionStyle": {
+    "highlight": "#719AF2"
+  },
+  "voice": {
+    "mode": "none"
+  },
+  "audio": {
+    "music": "generate",
+    "mood": "confident",
+    "seed": 21
+  },
+  "render": {
+    "quality": "final",
+    "fps": 30,
+    "allowPaidServices": false
+  },
+  "hook": "Aurora Cold Brew",
+  "verifiedClaims": [
+    "Steeped for 18 hours",
+    "No added sugar"
+  ],
+  "assets": [
+    {
+      "type": "image",
+      "role": "product",
+      "path": "assets/demo/aurora-can.png",
+      "rights": "DEMO: generated product render (fictional brand)"
+    }
+  ],
+  "content": {
+    "hookLines": [
+      "Good coffee",
+      "takes time."
+    ],
+    "hookAccent": [
+      "time."
+    ],
+    "kicker": "Introducing",
+    "productName": "Aurora Cold Brew",
+    "descriptor": "Slow-steeped coffee, chilled and ready when you are.",
+    "backType": "AURORA COL",
+    "benefits": [
+      {
+        "kicker": "Process",
+        "title": "Steeped for 18 hours",
+        "text": "Cold water, coarse grounds, patience."
+      },
+      {
+        "kicker": "Ingredients",
+        "title": "No added sugar",
+        "text": "Just coffee and water."
+      }
+    ],
+    "closing": "Good coffee takes time.",
+    "closingAccent": []
+  }
+}

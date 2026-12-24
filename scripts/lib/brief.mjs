@@ -9,7 +9,7 @@ import { ASPECTS } from "../../templates/shared/base.mjs";
 // outputs/, briefs/). They are the same folder unless an embedding app sets ACS_WORKSPACE.
 export const PKG_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const ROOT = process.env.ACS_WORKSPACE ? path.resolve(process.env.ACS_WORKSPACE) : PKG_ROOT;
-export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic", "story", "screencast"];
+export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic", "story", "screencast", "explainer"];
 export const MEDIA_TYPES = {
   image: [".png", ".jpg", ".jpeg", ".webp", ".svg"],
   audio: [".wav", ".mp3", ".m4a"],
@@ -137,6 +137,10 @@ export function validateBrief(b) {
   if (c.together?.line) claims.push(c.together.line);
   if (Array.isArray(c.fixes)) claims.push(...c.fixes.map((x) => x.title));
   if (Array.isArray(c.callouts)) claims.push(...c.callouts.map((x) => x.text));
+  if (b.category === "explainer") {
+    if (Array.isArray(c.steps)) claims.push(...c.steps.map((x) => x.title));
+    if (Array.isArray(c.facts)) claims.push(...c.facts.map((f) => `${f.value} ${f.label}`));
+  }
   for (const claim of claims) {
     if (claim && !verified.has(String(claim).trim().toLowerCase())) {
       p.push(`claim "${claim}" is not listed in verifiedClaims; add it there only once it is verified`);
@@ -182,6 +186,10 @@ export function validateBrief(b) {
     screensExist(c.features, "features");
   }
 
+  if (b.category === "explainer") {
+    need(Array.isArray(c.steps) && c.steps.length >= 2 && c.steps.length <= 5 && c.steps.every((s) => s.title), "content.steps: 2-5 items, each {title, text?, icon?}");
+    need(c.facts == null || (Array.isArray(c.facts) && c.facts.length <= 3 && c.facts.every((f) => f.value != null && f.label)), "content.facts: up to 3 items {value, label}; list each as \"<value> <label>\" in verifiedClaims");
+  }
   if (b.category === "screencast") {
     const dm = c.demo || {};
     need(dm.kind === "video" || dm.kind === "images", "content.demo.kind must be video or images (build it with npm run screen)");
