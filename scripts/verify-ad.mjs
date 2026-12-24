@@ -8,12 +8,12 @@ import { parseArgs } from "node:util";
 import { ROOT } from "./lib/brief.mjs";
 import { ASPECTS } from "../templates/shared/base.mjs";
 import { probe, ffmpeg } from "../adapters/media/ffmpeg.mjs";
-import { moovFirst } from "./render-ad.mjs";
+import { moovFirst, OUTPUT } from "./render-ad.mjs";
 
 export function verifyAd({ project, quality = "final" }) {
   const projDir = path.join(ROOT, "projects", project);
   const outDir = path.join(ROOT, "outputs", project);
-  const file = path.join(outDir, quality === "final" ? "ad.mp4" : "preview.mp4");
+  const file = path.join(outDir, OUTPUT[quality]);
   const results = [];
   const add = (name, pass, detail, hard = true) => results.push({ name, pass: !!pass, hard, detail });
   if (!fs.existsSync(file)) {
@@ -30,7 +30,7 @@ export function verifyAd({ project, quality = "final" }) {
   const a = p.streams.find((s) => s.codec_type === "audio");
   const A = ASPECTS[brief.aspectRatio];
   const half = (x) => Math.round(x / 2 / 2) * 2; // same even rounding as the preview render
-  const expW = quality === "final" ? A.w : half(A.w), expH = quality === "final" ? A.h : half(A.h);
+  const [expW, expH] = [A.w, A.h].map((x) => ({ final: x, uhd: x * 2 })[quality] ?? half(x));
   const dur = Number(p.format.duration);
   const fps = brief.render?.fps || 30;
   add("video stream present", !!v, v ? `${v.codec_name} ${v.profile} ${v.pix_fmt}` : "none");
@@ -73,7 +73,7 @@ export function verifyAd({ project, quality = "final" }) {
   }
 
   // Frame sheets: beginning, middle, end + one frame either side of every scene cut
-  const qcDir = path.join(outDir, quality === "final" ? "qc" : "qc-preview");
+  const qcDir = path.join(outDir, { final: "qc", uhd: "qc-4k" }[quality] || "qc-preview");
   fs.rmSync(qcDir, { recursive: true, force: true });
   fs.mkdirSync(qcDir, { recursive: true });
   const scenes = Object.entries(tl.scenes);

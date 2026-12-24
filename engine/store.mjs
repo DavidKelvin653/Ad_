@@ -19,6 +19,10 @@ const DEFAULTS = {
   events: [],
   apiKeys: [],
   webhooks: [],
+  versions: [],
+  reviews: [],
+  comments: [],
+  notifications: [],
 };
 
 export function newId(prefix) {

@@ -10,7 +10,7 @@ import path from "node:path";
 import os from "node:os";
 import { parseArgs } from "node:util";
 import { ROOT, PKG_ROOT } from "./lib/brief.mjs";
-import { hyperframesCli, hyperframesStream } from "./lib/hf.mjs";
+import { hyperframesStream } from "./lib/hf.mjs";
 import { probe, ffmpeg, run } from "../adapters/media/ffmpeg.mjs";
 
 function versions() {
@@ -48,17 +48,29 @@ function halveCanvas(dir) {
   return { w: w2, h: h2 };
 }
 
-export async function renderAd({ project, quality = "preview", workers, skipCheck = false, cache = false, signal, timeoutMs, tenant }) {
+/** File name per quality. `uhd` is a real 4K render (twice the pixels each way), not an enlarged 1080p file. */
+export const OUTPUT = { preview: "preview.mp4", final: "ad.mp4", uhd: "ad-4k.mp4" };
+export const UHD = { "16:9": "landscape-4k", "9:16": "portrait-4k", "1:1": "square-4k" }; // sizes the renderer offers; none for 4:5
+
+export async function renderAd(o) {
+  try { return await render(o); } catch (e) {
+    // running out of time is a failure, not something the user asked for
+    if (e.cancelled && !o.signal?.aborted && o.timeoutMs) throw Object.assign(new Error(`render stopped: over the ${Math.round(o.timeoutMs / 1000)} s limit`), { final: true });
+    throw e;
+  }
+}
+async function render({ project, quality = "preview", workers, skipCheck = false, cache = false, signal, timeoutMs, tenant, onProgress = () => {} }) {
   // cancellation and a hard time limit share one signal
   const signals = [signal, timeoutMs ? AbortSignal.timeout(timeoutMs) : null].filter(Boolean);
   const sig = signals.length > 1 ? AbortSignal.any(signals) : signals[0];
   const projDir = path.join(ROOT, "projects", project);
   if (!fs.existsSync(path.join(projDir, "index.html"))) throw new Error(`projects/${project}/index.html not found. Run ad:create first.`);
-  if (!["preview", "final"].includes(quality)) throw new Error("--quality must be preview or final");
+  if (!OUTPUT[quality]) throw new Error("--quality must be preview, final or uhd");
   const outDir = path.join(ROOT, "outputs", project);
   fs.mkdirSync(outDir, { recursive: true });
   const brief = JSON.parse(fs.readFileSync(path.join(projDir, "brief.json"), "utf8"));
   const errors = [];
+  if (quality === "uhd" && !UHD[brief.aspectRatio]) throw Object.assign(new Error(`the renderer has no 4K size for ${brief.aspectRatio}`), { final: true });
 
   let workDir = projDir;
   const cleanup = [];
@@ -79,11 +91,13 @@ export async function renderAd({ project, quality = "preview", workers, skipChec
   if (!skipCheck && fs.existsSync(checkMemo)) { skipCheck = true; check = JSON.parse(fs.readFileSync(checkMemo, "utf8")); console.log(`• check ${project}: unchanged since last pass (cached)`); }
   if (!skipCheck) {
     console.log(`• check ${project}`);
-    const r = hyperframesCli(["check", "--json"], { cwd: workDir, allowFail: true });
+    onProgress({ step: "check", percent: 0 });
+    const r = await hyperframesStream(["check", "--json"], { cwd: workDir, signal: sig });
+    if (r.cancelled) throw Object.assign(new Error("render cancelled"), { cancelled: true });
     try {
       check = JSON.parse(r.stdout);
     } catch {
-      check = { ok: r.status === 0, raw: (r.stdout || "").slice(-2000) };
+      check = { ok: r.code === 0, raw: (r.stdout || "").slice(-2000) };
     }
     fs.writeFileSync(path.join(outDir, `check-${quality}.json`), JSON.stringify(check, null, 2));
     const n = (k) => (check?.[k]?.findings || []).filter((f) => f.severity === "error").length;
@@ -95,26 +109,28 @@ export async function renderAd({ project, quality = "preview", workers, skipChec
   }
 
   // 2) Render to a temp name, then move into place (a failed render never clobbers a good file)
-  const name = quality === "final" ? "ad.mp4" : "preview.mp4";
+  const name = OUTPUT[quality];
   const finalPath = path.join(outDir, name);
   const tmpPath = path.join(outDir, `.${name}.partial.mp4`);
   fs.rmSync(tmpPath, { force: true });
   cleanup.push(tmpPath);
   const fps = brief.render?.fps || 30;
-  const common = ["--quality", quality === "final" ? "delivery" : "draft", "--strict", ...(workers ? ["--workers", String(workers)] : [])];
+  const common = ["--quality", quality === "preview" ? "draft" : "delivery", "--strict", ...(quality === "uhd" ? ["--resolution", UHD[brief.aspectRatio]] : []), ...(workers ? ["--workers", String(workers)] : [])];
   console.log(`• render ${project} (${quality}${cache ? ", scene cache" : ""}) ...`);
   const t0 = Date.now();
   let sceneStats = null;
+  onProgress({ step: "render", percent: 0 });
+  const rendering = (percent) => onProgress({ step: "render", percent });
   if (cache) {
     const logFile = path.join(outDir, `render-${quality}.log`);
     sceneStats = await renderWithSceneCache({
-      dir: workDir, out: tmpPath, quality, fps, renderArgs: common, tenant, signal: sig,
+      dir: workDir, out: tmpPath, quality, fps, renderArgs: common, tenant, signal: sig, onProgress: rendering,
       audio: fs.existsSync(path.join(workDir, "assets/audio/soundtrack.wav")) ? path.join(workDir, "assets/audio/soundtrack.wav") : null,
-      renderRange: (args, cwd) => hyperframesStream(args, { cwd, logFile, signal: sig }),
+      renderRange: (args, cwd, onPct) => hyperframesStream(args, { cwd, logFile, signal: sig, onProgress: onPct }),
     });
     console.log(`  scenes: ${sceneStats.hits.length} reused, ${sceneStats.misses.length} rendered${sceneStats.misses.length ? ` (${sceneStats.misses.join(", ")})` : ""}`);
   } else {
-    const res = await hyperframesStream(["render", "--output", tmpPath, "--fps", String(fps), ...common], { cwd: workDir, logFile: path.join(outDir, `render-${quality}.log`), signal: sig });
+    const res = await hyperframesStream(["render", "--output", tmpPath, "--fps", String(fps), ...common], { cwd: workDir, logFile: path.join(outDir, `render-${quality}.log`), signal: sig, onProgress: rendering });
     if (res.cancelled) throw Object.assign(new Error(timeoutMs && !signal?.aborted ? `render stopped: over the ${Math.round(timeoutMs / 1000)} s limit` : "render cancelled"), { cancelled: true });
     if (res.code !== 0 || !fs.existsSync(tmpPath)) {
       errors.push(`render exited ${res.code}`);
@@ -134,7 +150,7 @@ export async function renderAd({ project, quality = "preview", workers, skipChec
   // 4) Poster frame from the CTA hold
   const p = probe(finalPath);
   const dur = Number(p.format.duration);
-  ffmpeg(["-ss", String(Math.max(0, dur - 1.2)), "-i", finalPath, "-frames:v", "1", "-q:v", "3", path.join(outDir, quality === "final" ? "poster.jpg" : "preview-poster.jpg")]);
+  if (quality !== "uhd") ffmpeg(["-ss", String(Math.max(0, dur - 1.2)), "-i", finalPath, "-frames:v", "1", "-q:v", "3", path.join(outDir, quality === "final" ? "poster.jpg" : "preview-poster.jpg")]);
 
   // 5) Manifest
   const v = p.streams.find((s) => s.codec_type === "video");

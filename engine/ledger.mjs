@@ -177,6 +177,30 @@ export class Ledger {
     });
   }
 
+  /**
+   * Give back holds whose job is gone (a crash or restart): one job's by its key, or any older than a job can live.
+   * The customer pays nothing for them. What a provider may still bill shows up in reconcile().
+   */
+  releaseStale({ tenants, idemKey, olderThanMs = 0, now = Date.now() }) {
+    const rows = this.db.prepare("SELECT id, tenant, idem_key, created_at FROM reservations WHERE status='held'").all()
+      .filter((r) => tenants.includes(r.tenant) && (idemKey ? r.idem_key === idemKey : now - Date.parse(r.created_at) >= olderThanMs));
+    return rows.map((r) => this.release(r.id, { reason: "interrupted" }));
+  }
+
+  /** Customer view: every movement in a wallet, newest first, in words, with the balance after it. */
+  statement({ tenant, before = Infinity, limit = 50 }) {
+    const rows = this.db.prepare("SELECT e.id, e.at, e.kind, e.micros, e.note, e.provider, e.reservation_id AS reservation, r.job_id AS video FROM entries e LEFT JOIN reservations r ON r.id=e.reservation_id WHERE e.tenant=? AND e.funding='customer' AND e.kind IN ('topup','refund','reserve','commit','release') ORDER BY e.id").all(tenant);
+    const why = { failed: "the job failed", cancelled: "the job was cancelled", interrupted: "the job was interrupted" };
+    let balance = 0;
+    const items = rows.map((e) => {
+      const change = { topup: e.micros, refund: -e.micros, commit: -e.micros }[e.kind] || 0;
+      balance += change;
+      const text = { topup: "Credits added", refund: "Payment refunded, credits taken back", reserve: `Held for ${e.video}`, commit: `Charged for ${e.video}${e.note.startsWith("SIMULATED") ? " (simulated)" : ""}`, release: e.note === "unused reservation" ? "Unused part of the hold returned" : `Hold returned: ${why[e.note] || e.note}` }[e.kind];
+      return { id: e.id, at: e.at, kind: e.kind, text, change, amount: e.micros, balance, provider: e.provider, reservation: e.reservation };
+    }).filter((e) => e.id < before).reverse();
+    return { wallet: this.wallet(tenant), items: items.slice(0, limit), next: items.length > limit ? items[limit - 1].id : null, currency: "micro-USD" };
+  }
+
   /** Record a billed-but-failed attempt of a job that later succeeded: the operator's cost, never the customer's. */
   recordFailedCost(reservationId, micros) {
     return this.tx(() => {

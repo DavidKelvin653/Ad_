@@ -63,24 +63,27 @@ export function sceneKeys(dir, { quality, fps }) {
  * @param {string|null} o.audio soundtrack to lay over the stitched video (or null)
  * @returns {Promise<{hits: string[], misses: string[], segments: number}>}
  */
-export async function renderWithSceneCache({ dir, renderRange, out, audio, quality, fps, renderArgs = [], tenant, signal }) {
+export async function renderWithSceneCache({ dir, renderRange, out, audio, quality, fps, renderArgs = [], tenant, signal, onProgress = () => {} }) {
   const cdir = cacheDir(tenant);
   const keys = sceneKeys(dir, { quality, fps });
-  const hits = [], misses = [];
+  const hits = [], misses = [], total = keys.at(-1).f1;
+  let done = 0; // frames finished, reused scenes included
   const tmp = fs.mkdtempSync(path.join(path.dirname(out), ".scenes-"));
   try {
     for (const k of keys) {
+      const frames = k.f1 - k.f0;
       if (signal?.aborted) throw Object.assign(new Error("render cancelled"), { cancelled: true });
       const cached = path.join(cdir, `${k.key}.mp4`);
-      if (fs.existsSync(cached) && fs.statSync(cached).size > 0) { hits.push(k.id); fs.utimesSync(cached, new Date(), new Date()); continue; }
+      if (fs.existsSync(cached) && fs.statSync(cached).size > 0) { hits.push(k.id); fs.utimesSync(cached, new Date(), new Date()); done += frames; onProgress((100 * done) / total); continue; }
       const part = path.join(tmp, `${k.id}.mp4`);
-      const res = await renderRange(["render", "--start", k.start.toFixed(6), "--end", k.end.toFixed(6), "--output", part, "--fps", String(fps), ...renderArgs], dir);
+      const res = await renderRange(["render", "--start", k.start.toFixed(6), "--end", k.end.toFixed(6), "--output", part, "--fps", String(fps), ...renderArgs], dir, (pct) => onProgress((100 * (done + (frames * pct) / 100)) / total));
       if (res.code !== 0 || !fs.existsSync(part)) throw Object.assign(new Error(`scene "${k.id}" failed to render (exit ${res.code})`), { cancelled: res.cancelled });
       // video only into the cache (audio comes from the full soundtrack); atomic move
       const v = path.join(tmp, `${k.id}.v.mp4`);
       ffmpeg(["-i", part, "-an", "-c:v", "copy", v]);
       fs.renameSync(v, cached);
       misses.push(k.id);
+      done += frames;
     }
     const list = path.join(tmp, "list.txt");
     fs.writeFileSync(list, keys.map((k) => `file '${path.join(cdir, `${k.key}.mp4`).replace(/'/g, "'\\''")}'`).join("\n") + "\n");

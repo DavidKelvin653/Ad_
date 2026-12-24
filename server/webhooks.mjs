@@ -5,7 +5,7 @@ import * as store from "../engine/store.mjs";
 import { localOnly } from "../engine/capabilities.mjs";
 import { isLoopback } from "./auth.mjs";
 
-export const EVENTS = ["job.done", "job.failed", "job.cancelled"];
+export const EVENTS = ["job.done", "job.failed", "job.cancelled", "review.approval_needed", "review.approved", "review.changes_requested", "review.rejected", "comment.added"];
 export function urlProblem(url) {
   let u; try { u = new URL(url); } catch { return "invalid URL"; }
   if (isLoopback(u.hostname)) return /^https?:$/.test(u.protocol) ? null : "http(s) only";

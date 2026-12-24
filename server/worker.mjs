@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { ROOT } from "../engine/index.mjs";
-import { produceInThread } from "../engine/render-thread.mjs";
+import { produceInTask } from "../engine/tasks.mjs";
 
 const token = process.env.ACS_WORKER_TOKEN, port = Number(process.env.ACS_WORKER_PORT || 4400), idle = Number(process.env.ACS_WORKER_IDLE_SECONDS || 0);
 if (!token || token.length < 16) { console.error("ACS_WORKER_TOKEN (16+ characters) is required"); process.exit(2); }
@@ -39,7 +39,7 @@ export const worker = http.createServer(async (req, res) => {
       fs.mkdirSync(path.dirname(f), { recursive: true });
       fs.writeFileSync(f, Buffer.from(a.data, "base64"));
     }
-    const r = await produceInThread(brief, { quality: quality === "preview" ? "preview" : "final", signal: ac.signal, timeoutMs: Math.min(Number(maxSeconds) || 900, 900) * 1000 });
+    const r = await produceInTask(brief, { quality: quality === "preview" ? "preview" : "final", signal: ac.signal, timeoutMs: Math.min(Number(maxSeconds) || 900, 900) * 1000 });
     if (!r.pass) return reply(500, "quality checks failed", secs());
     const out = { file: path.join(ROOT, r.video), seconds: secs() };
     done.set(key, out); send(out);

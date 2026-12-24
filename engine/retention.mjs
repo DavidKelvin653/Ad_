@@ -100,6 +100,7 @@ export function fatigue({ performanceHistory = [], projects = [], minImpressions
 
 export function nextActions(state, now = new Date()) {
   const acts = [];
+  for (const p of (state.projects || []).filter((p) => !p.archived && ["waiting", "changes_requested"].includes(p.review?.status) && (p.review.status !== "waiting" || state.settings.requireApproval)).slice(-3)) acts.push(p.review.status === "waiting" ? { kind: "approve", label: `"${p.name}" is waiting for approval`, projectId: p.id } : { kind: "revise", label: `Changes were requested on "${p.name}"`, projectId: p.id });
   const ob = onboarding(state).find((s) => !s.done);
   if (ob && !state.settings.onboardingDismissed) acts.push({ kind: "onboarding", label: ob.label, key: ob.key });
   for (const r of (state.projects || []).filter((p) => p.autoRefreshOf && !p.seenAt && !p.archived).slice(0, 2)) acts.push({ kind: "ready", label: `Fresh variants of "${r.name.replace(/ — refresh.*$/, "")}" ${r.renders && Object.keys(r.renders).length ? "are ready to review" : "are being prepared"}`, projectId: r.id });

@@ -60,12 +60,12 @@ test("background removal matches the true outline of a product on a busy backgro
   const d = direct({ name: "Aurora", media: [path.relative(ROOT, photo)], points: ["No added sugar", "Steeped for 18 hours"], aspects: ["1:1"] });
   assert.equal(d.briefs[0].assets[0].path, r.path);
 });
-test("720p export keeps length and sound; it needs a finished video", () => {
+test("720p export keeps length and sound; it needs a finished video", async () => {
   const id = `t720-${process.pid}`, dir = path.join(ROOT, "outputs", id);
-  assert.throws(() => export720(id), /render the final/); assert.throws(() => export720("../x"), /bad project/);
+  await assert.rejects(export720(id), /render the final/); await assert.rejects(export720("../x"), /bad project/);
   fs.mkdirSync(dir, { recursive: true });
   ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=1080x1920:d=2:r=30", "-f", "lavfi", "-i", "sine=d=2", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", path.join(dir, "ad.mp4")]);
-  const r = export720(id); assert.deepEqual([r.width, r.height], [720, 1280]);
+  const r = await export720(id); assert.deepEqual([r.width, r.height], [720, 1280]);
   assert.ok(!fs.readdirSync(dir).some((f) => f.includes("partial")));
 });
 test("media whose licence forbids commercial use is refused", () => {

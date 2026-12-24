@@ -29,7 +29,7 @@ export function hyperframesCli(args, opts = {}) {
 }
 
 /** Streaming variant for long renders: shows progress lines, returns {code, output}. */
-export function hyperframesStream(args, { cwd, logFile, signal } = {}) {
+export function hyperframesStream(args, { cwd, logFile, signal, onProgress } = {}) {
   return new Promise((resolve) => {
     if (signal?.aborted) return resolve({ code: null, output: "", cancelled: true });
     // own process group, so cancelling also stops the Chrome workers it launched
@@ -42,22 +42,24 @@ export function hyperframesStream(args, { cwd, logFile, signal } = {}) {
       setTimeout(() => k("SIGKILL"), 3000).unref();
     };
     signal?.addEventListener("abort", kill, { once: true });
-    let output = "";
+    let output = "", stdout = "", tail = "";
     const log = logFile ? fs.createWriteStream(logFile) : null;
     const onData = (d) => {
       const s = d.toString();
       output += s;
+      // the renderer reports machine-readable progress lines: @hf-progress {"code":"capture","pct":42}
+      if (onProgress) { const lines = (tail + s).split(/\r?\n/); tail = lines.pop(); for (const l of lines) { const m = /@hf-progress .*"pct":(\d+(?:\.\d+)?)/.exec(l); if (m) onProgress(Number(m[1])); } }
       log?.write(s);
       for (const line of s.split(/\r?\n/)) {
         if (/Render complete|rendered in|error|Error|warn/i.test(line) && !line.startsWith("@hf-")) process.stdout.write("  " + line.trim() + "\n");
       }
     };
-    child.stdout.on("data", onData);
+    child.stdout.on("data", (d) => { stdout += d; onData(d); });
     child.stderr.on("data", onData);
     child.on("close", (code) => {
       signal?.removeEventListener("abort", kill);
       log?.end();
-      resolve({ code: cancelled ? null : code, output, cancelled });
+      resolve({ code: cancelled ? null : code, output, stdout, cancelled });
     });
   });
 }

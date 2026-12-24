@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT } from "../scripts/lib/brief.mjs";
 
-const PREVIEW = ["preview.mp4", "preview-poster.jpg", "qc-preview", "render-preview.log"];
+const PREVIEW = ["preview.mp4", "preview-poster.jpg", "qc-preview", "render-preview.log", "versions"];
 const sizeOf = (p) => { const s = fs.lstatSync(p); return s.isDirectory() ? fs.readdirSync(p).reduce((a, f) => a + sizeOf(path.join(p, f)), 0) : s.size; };
 export function cleanup({ days, dryRun = true, now = Date.now(), root = ROOT }) {
   if (!(Number.isFinite(days) && days >= 1)) throw new Error("days must be 1 or more");

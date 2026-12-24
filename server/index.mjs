@@ -8,16 +8,17 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ROOT, PKG_ROOT, screenBriefs, suggestHooks, FORMULAS, TEMPLATES, exportPack, analyzeImage, analyzeVideo, brandPalette, normaliseVideo, entitlementsFor, applyPlan, VERSION, ASPECTS, validateBrief } from "../engine/index.mjs";
+import { ROOT, PKG_ROOT, suggestHooks, FORMULAS, TEMPLATES, entitlementsFor, applyPlan, VERSION, ASPECTS, validateBrief } from "../engine/index.mjs";
 import { recordUsage, PLANS } from "../engine/plans.mjs";
 import { detectCapabilities } from "../engine/capabilities.mjs";
 import { authenticate, openSession, originProblem, isLoopback, createKey, listKeys, revokeKey } from "./auth.mjs";
 import { addWebhook, deliver } from "./webhooks.mjs";
-import { Ledger, LedgerError, Compute, mockProvider, httpWorker, cleanup, redact, createAd, verifyAd } from "../engine/index.mjs";
-import { inspectGlb } from "../adapters/media/glb.mjs";
+import { Ledger, LedgerError, Compute, mockProvider, httpWorker, cleanup, redact } from "../engine/index.mjs";
 import { Credits, BadSignature } from "../engine/credits.mjs";
-import { current720, export720InBackground } from "../engine/exports.mjs";
-import { produceInThread } from "../engine/render-thread.mjs";
+import { current720, exportsFor, PRESETS } from "../engine/exports.mjs";
+import { produceInTask, runTask } from "../engine/tasks.mjs";
+import * as reviews from "../engine/reviews.mjs";
+import { Jobs } from "./jobs.mjs";
 import * as store from "../engine/store.mjs";
 import { dashboard, parsePerformanceCsv, insights } from "../engine/retention.mjs";
 
@@ -62,10 +63,13 @@ function serveFile(res, abs, rootDir, req) {
 const state = () => ({ brandKits: store.read("brandKits"), projects: store.read("projects"), events: store.read("events"), performance: store.read("performance"), performanceHistory: store.read("performanceHistory"), settings: store.read("settings") });
 
 // ───────────── project → briefs ─────────────
+// Reading a recording takes a second or more, so it happens in another process and the answer is remembered
+// until the project, its brand kit or its files change. `version` identifies exactly what would be rendered.
+const briefCache = new Map();
+const kitFor = (project) => store.read("brandKits").find((k) => k.id === project.brandKitId);
 function buildBriefs(project) {
-  const kit = store.read("brandKits").find((k) => k.id === project.brandKitId) || {};
-  const o = project.options;
-  const { briefs, analysis, colors } = screenBriefs({
+  const kit = kitFor(project) || {}, o = project.options;
+  const args = {
     input: project.inputs, name: kit.name || project.name, id: project.slug,
     url: kit.url, domain: kit.url, colors: kit.colors?.length >= 3 ? kit.colors : undefined, logo: kit.logo,
     hooks: o.hooks?.length ? o.hooks : undefined, headline: o.hooks?.[0]?.lines,
@@ -73,100 +77,150 @@ function buildBriefs(project) {
     frame: o.frame, background: o.background, redact: o.redact, kicker: kit.name,
     disclosure: kit.disclosure?.text ? kit.disclosure : undefined, mood: o.mood, claims: kit.claims || [],
     narrate: o.narrate ? { voiceId: o.narrate } : undefined,
-  });
-  return { briefs, analysis, colors };
+  };
+  const files = [...project.inputs, kit.logo].filter(Boolean).map((f) => fs.statSync(path.join(ROOT, f), { throwIfNoEntry: false })?.mtimeMs ?? null);
+  const key = crypto.createHash("sha256").update(JSON.stringify([args, files])).digest("hex");
+  if (!briefCache.has(key)) {
+    const made = runTask("briefs", args).then((r) => ({ ...r, version: crypto.createHash("sha256").update(JSON.stringify(r.briefs)).digest("hex") }));
+    made.catch(() => briefCache.delete(key));
+    briefCache.set(key, made);
+    if (briefCache.size > 200) briefCache.delete(briefCache.keys().next().value);
+  }
+  return briefCache.get(key).then((r) => structuredClone(r));
 }
+const updateProject = (id, fn) => { let out = null; store.update("projects", (ps) => ps.map((p) => (p.id === id ? (out = { ...p, ...fn(p), updatedAt: new Date().toISOString() }) : p))); return out; };
+const findProject = (id) => { const p = store.read("projects").find((x) => x.id === id); if (!p) throw Object.assign(new Error("no such project"), { status: 404 }); return p; };
+/** What the project list and the app need to know about its videos, from freshly built briefs. */
+const describe = (project, briefs) => ({ briefIds: briefs.map((x) => x.projectId), briefMeta: Object.fromEntries(briefs.map((x) => [x.projectId, { aspect: x.aspectRatio, duration: x.durationSeconds, hook: x.hook, angle: project.options.hooks[(x.variant?.hook || 1) - 1]?.angle || null }])) });
 
-// ───────────── render queue (one at a time: renders are CPU-bound) ─────────────
-let running = false;
-let current = null; // { jobId, ac }
+// ───────────── jobs: everything heavy runs in its own process (engine/tasks.mjs), queued by server/jobs.mjs ─────────────
 const ledger = new Ledger();
 const TENANT = process.env.ACS_TENANT || "default"; // one workspace per tenant: files, caches, keys and ledger never mix
 const compute = new Compute({ ledger, providers: [httpWorker(), ...(process.env.ACS_MOCK_PROVIDERS === "1" ? [mockProvider()] : [])] });
-const credits = new Credits({ ledger, tenant: TENANT });
+const credits = new Credits({ ledger, tenant: TENANT, onCredited: ({ micros, test }) => reviews.notify({ type: "credits_added", title: `${test ? "Test credits" : "Credits"} added: $${(micros / 1e6).toFixed(2)}`, scope: "spend" }) });
 const LIMITS = { maxQueued: Number(process.env.ACS_MAX_QUEUED || 25), maxRenderSeconds: Number(process.env.ACS_MAX_RENDER_SECONDS || 900) };
-async function pump() {
-  if (running) return;
-  const jobs = store.read("jobs");
-  const job = jobs.find((j) => j.status === "queued");
-  if (!job) return;
-  running = true;
-  const save = (patch) => store.update("jobs", (js) => js.map((j) => (j.id === job.id ? { ...j, ...patch, updatedAt: new Date().toISOString() } : j)));
-  save({ status: "running", startedAt: new Date().toISOString() });
-  const results = [];
-  const ac = new AbortController();
-  current = { jobId: job.id, ac };
-  try {
-    for (const [i, b] of job.briefs.entries()) {
-      save({ progress: { index: i, total: job.briefs.length, projectId: b.projectId, step: "starting" } });
-      if (ac.signal.aborted) throw Object.assign(new Error("cancelled"), { cancelled: true });
-      const r = await produceInThread(b, { quality: job.quality, pack: job.quality === "final", cache: true, signal: ac.signal, timeoutMs: LIMITS.maxRenderSeconds * 1000, onProgress: (e) => save({ progress: { index: i, total: job.briefs.length, projectId: e.projectId, step: e.step } }) });
-      results.push(r);
-      store.update("projects", (ps) => ps.map((p) => (p.id === job.projectId ? { ...p, renders: { ...(p.renders || {}), [b.projectId]: { ...r, version: job.version, at: new Date().toISOString() } }, updatedAt: new Date().toISOString() } : p)));
-    }
-    if (job.quality === "final") {
-      store.update("usage", (u) => recordUsage(u, results.length));
-      store.track("render", { quality: "final", count: results.length, projectId: job.projectId });
-    } else store.track("render", { quality: "preview", count: results.length, projectId: job.projectId });
-    save({ status: "done", results, finishedAt: new Date().toISOString() });
-  } catch (e) {
-    if (e.cancelled || ac.signal.aborted) save({ status: "cancelled", results, finishedAt: new Date().toISOString() });
-    else save({ status: "failed", error: String(e.problems ? e.problems.join("; ") : e.message).slice(0, 2000), results });
-  } finally {
-    running = false;
-    current = null;
-    const fin = store.read("jobs").find((j) => j.id === job.id);
-    if (fin) deliver(`job.${fin.status}`, { id: fin.id, projectId: fin.projectId, quality: fin.quality, status: fin.status, error: fin.error, videos: (fin.results || []).map((r) => ({ projectId: r.projectId, pass: r.pass, video: r.video })) }).catch(() => {});
-    setImmediate(pump);
-  }
+const saveRender = (job, b, r) => job.projectId && updateProject(job.projectId, (p) => ({ renders: { ...(p.renders || {}), [b.projectId]: { ...r, version: job.version, at: new Date().toISOString() } } }));
+
+const jobs = new Jobs({
+  handlers: {
+    async render(job, ctx) {
+      if (job.kind === "export") return exportJob(job, ctx);
+      const total = job.briefs.length, done = new Map((job.results || []).map((r) => [r.projectId, r])); // finished before a retry or restart
+      for (const [index, b] of job.briefs.entries()) {
+        if (done.has(b.projectId)) continue;
+        if (ctx.signal.aborted) throw Object.assign(new Error("cancelled"), { cancelled: true });
+        const r = await produceInTask(b, { quality: job.quality, pack: job.quality === "final", cache: true, signal: ctx.signal, timeoutMs: LIMITS.maxRenderSeconds * 1000,
+          onProgress: (e) => ctx.progress({ index, total, projectId: e.projectId, step: e.step, percent: (100 * index + (e.percent || 0)) / total }) });
+        done.set(b.projectId, r);
+        ctx.save({ results: [...done.values()] });
+        saveRender(job, b, r);
+        if (job.projectId && job.quality === "preview") reviews.keepPreview(job.projectId, job.version, b.projectId, r.video);
+      }
+      return [...done.values()];
+    },
+    async export(job, ctx) { return job.kind === "pack" ? runTask("pack", job.args, { signal: ctx.signal }) : exportJob(job, ctx); },
+    async cloud(job, ctx) {
+      const { brief, ...a } = job.args, dir = path.join(ROOT, "outputs", brief.projectId), tmp = path.join(dir, `.worker-${job.id}`);
+      let made = null;
+      try {
+        ctx.progress({ projectId: brief.projectId, step: "render", percent: 5 });
+        const r = await compute.run({ ...a, brief, outDir: tmp, signal: ctx.signal,
+          accept: async (file) => { if (!file) return; ctx.progress({ step: "verify", percent: 85 }); made = await runTask("accept", { brief, file }, { signal: ctx.signal }); } });
+        ctx.save({ compute: { ...r, file: made?.video || null } });
+        if (made) saveRender(job, brief, made);
+        if (r.status !== "committed") throw Object.assign(new Error(r.duplicate ? `this request already ended: ${r.status}` : `${r.error || r.status}. Your credits were returned.`), { final: true });
+        return made ? [made] : [];
+      } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+    },
+  },
+  onEnd(job) {
+    const project = job.projectId && store.read("projects").find((p) => p.id === job.projectId), what = project ? `"${project.name}"` : "your video";
+    if (job.status === "done" && job.kind === "pack") store.track("pack", { briefId: job.briefId });
+    else if (job.status === "done" && job.kind === "export") reviews.notify({ type: "export_ready", projectId: job.projectId, title: `${PRESETS[job.preset].label} export of ${what} is ready` });
+    else if (job.status === "done" && this.lane(job) === "render") {
+      if (job.quality === "final") store.update("usage", (u) => recordUsage(u, job.results.length));
+      store.track("render", { quality: job.quality, count: job.results.length, projectId: job.projectId });
+      const failed = job.results.filter((r) => !r.pass).length;
+      if (failed) reviews.notify({ type: "quality", projectId: job.projectId, title: `${failed} of ${job.results.length} videos of ${what} failed a quality check`, scope: "render" });
+      else if (project && job.quality === "preview") waitForReview(project, job, what);
+      else reviews.notify({ type: "final_ready", projectId: job.projectId, title: `${job.quality === "final" ? "Final" : "Preview"} video of ${what} is ready` });
+    } else if (job.status === "failed") reviews.notify({ type: "job_failed", projectId: job.projectId, title: `${job.kind === "export" || job.kind === "pack" ? "Export" : "Render"} of ${what} failed`, body: job.error, scope: "render" });
+    deliver(`job.${job.status}`, { id: job.id, projectId: job.projectId, kind: job.kind || "render", quality: job.quality, status: job.status, error: job.error || undefined, videos: Array.isArray(job.results) ? job.results.map((r) => ({ projectId: r.projectId, pass: r.pass, video: r.video })) : [] }).catch(() => {});
+  },
+});
+async function exportJob(job, ctx) {
+  return runTask("export", { projectId: job.briefId, preset: job.preset }, { signal: ctx.signal, onProgress: (e) => ctx.progress({ projectId: job.briefId, step: e.step, percent: e.percent }) });
 }
-// resume anything interrupted by a restart
-store.update("jobs", (js) => js.map((j) => (j.status === "running" ? { ...j, status: "queued" } : j)));
-setImmediate(pump);
+function waitForReview(project, job, what) {
+  const required = store.read("settings").requireApproval, n = store.read("versions").find((v) => v.projectId === project.id && v.version === job.version)?.number;
+  if (!required) return void reviews.notify({ type: "previews_ready", projectId: project.id, title: `Previews of ${what} are ready` });
+  if (reviews.lastDecision(project.id, job.version)) return;
+  updateProject(project.id, () => ({ review: { status: "waiting", version: job.version, at: new Date().toISOString() } }));
+  reviews.record(project.id, "submitted", { version: job.version, number: n });
+  reviews.notify({ type: "approval_needed", projectId: project.id, title: `${what} needs your approval`, body: `Version ${n} is ready to watch.`, scope: "approve" });
+  deliver("review.approval_needed", { projectId: project.id, name: project.name, versionNumber: n }).catch(() => {});
+}
+// Money held for a job that no longer exists goes back to the customer: at start, and for anything older than a job can live.
+const reservationKey = (k) => `${TENANT}:${k}`;
+function returnCredits(only) {
+  const back = ledger.releaseStale({ tenants: [TENANT, credits.testTenant], ...only });
+  for (const r of back) reviews.notify({ type: "credits_returned", title: `$${(r.authorised / 1e6).toFixed(2)} of held credits returned`, body: "The job they were held for did not finish.", scope: "spend" });
+}
+jobs.recover({ cloud: (j) => returnCredits({ idemKey: j.args.idemKey }) });
+returnCredits({ olderThanMs: 45 * 60000 });
 
 // remix: a new project from an existing one (fresh hooks, other formats/lengths, other look)
-function createRemix(src, b = {}, extra = {}) {
+async function createRemix(src, b = {}, extra = {}) {
   const o = structuredClone(src.options);
   for (const k of ["hooks", "aspects", "durations", "background", "frame", "narrate"]) if (b[k] !== undefined) o[k] = b[k];
   const name = b.name || `${src.name} (remix)`;
   const slug = String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28);
-  const project = { ...structuredClone(src), id: store.newId("prj"), name, slug: `${slug}-${Date.now().toString(36).slice(-4)}`, parentId: src.id, options: o, renders: {}, publishedAt: null, seenAt: null, refreshDraftId: null, autoRefreshOf: null, approval: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), ...extra };
-  const { briefs } = buildBriefs(project);
-  project.briefIds = briefs.map((x) => x.projectId);
-  project.briefMeta = Object.fromEntries(briefs.map((x) => [x.projectId, { aspect: x.aspectRatio, duration: x.durationSeconds, hook: x.hook, angle: o.hooks[(x.variant?.hook || 1) - 1]?.angle || null }]));
+  const project = { ...structuredClone(src), id: store.newId("prj"), name, slug: `${slug}-${Date.now().toString(36).slice(-4)}`, parentId: src.id, options: o, renders: {}, publishedAt: null, seenAt: null, refreshDraftId: null, autoRefreshOf: null, approval: null, review: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), ...extra };
+  Object.assign(project, describe(project, (await buildBriefs(project)).briefs));
   store.update("projects", (ps) => [...ps, project]);
   store.track("remix", { projectId: project.id, from: src.id, auto: !!extra.autoRefreshOf });
   return project;
 }
-// optional sign-off: with settings.requireApproval, a final render needs approval of exactly this version
-const versionOf = (project) => crypto.createHash("sha256").update(JSON.stringify(buildBriefs(project).briefs)).digest("hex");
-const approvalProblem = (project) => (!store.read("settings").requireApproval ? null : !project.approval ? "this video needs approval before the final render" : project.approval.version !== versionOf(project) ? "the video changed after it was approved; approve it again" : null);
-// what the project screen shows: can it be approved, and if not, why
-const previewProblem = (project, version = versionOf(project)) => { const rs = (project.briefIds || []).map((id) => project.renders?.[id]); return rs.some((r) => !r) || !rs.length ? "render the previews first" : rs.some((r) => !r.pass) ? "a video failed its quality check" : rs.some((r) => r.version !== version) ? "the project changed after these videos were rendered; render the previews again" : null; };
-function approvalState(project) {
-  if (!store.read("settings").requireApproval) return { required: false };
-  try { const problem = approvalProblem(project); return { required: true, approved: !problem, problem, previews: previewProblem(project) }; }
-  catch (e) { return { required: true, approved: false, problem: e.message, previews: e.message }; } // e.g. the recording is gone
+// Sign-off. With settings.requireApproval a final needs approval of exactly this version. A version that was turned
+// down stays locked either way, until the project changes or a reviewer approves it after all.
+const versionOf = async (project) => (await buildBriefs(project)).version;
+const turnedDown = (project, version) => { const d = reviews.lastDecision(project.id, version); return d && d.type !== "approved" ? d : null; };
+function approvalProblem(project, version) {
+  const no = turnedDown(project, version);
+  if (no) return `${no.type === "rejected" ? "this version was rejected" : "changes were requested on this version"}: ${reviews.reasonText(no)}`;
+  if (!store.read("settings").requireApproval) return null;
+  return !project.approval ? "this video needs approval before the final render" : project.approval.version !== version ? "the video changed after it was approved; approve it again" : null;
 }
-function queueRender(project, quality = "preview") {
-  const hold = quality === "final" && approvalProblem(project);
+// what the project screen shows: can it be approved, and if not, why
+const previewProblem = (project, version) => { const rs = (project.briefIds || []).map((id) => project.renders?.[id]); return rs.some((r) => !r) || !rs.length ? "render the previews first" : rs.some((r) => !r.pass) ? "a video failed its quality check" : rs.some((r) => r.version !== version) ? "the project changed after these videos were rendered; render the previews again" : null; };
+async function approvalState(project) {
+  const required = !!store.read("settings").requireApproval;
+  try {
+    const version = await versionOf(project), problem = approvalProblem(project, version);
+    return { required, approved: !!project.approval && project.approval.version === version, problem, turnedDown: !!turnedDown(project, version), previews: previewProblem(project, version), versionNumber: reviews.versionsOf(project.id).find((v) => v.version === version)?.number || null };
+  } catch (e) { return { required, approved: false, problem: e.message, previews: e.message }; } // e.g. the recording is gone
+}
+const busyWith = (projectId, lane) => jobs.open().find((j) => j.projectId === projectId && (!lane || jobs.lane(j) === lane));
+const roomInQueue = () => { if (jobs.open().filter((j) => j.status === "queued").length >= LIMITS.maxQueued) throw Object.assign(new Error(`the render queue is full (${LIMITS.maxQueued} jobs); try again when some finish`), { status: 429 }); };
+async function queueRender(project, quality = "preview", by = null) {
+  const { briefs, version } = await buildBriefs(project); // the version is taken before the plan adds its limits
+  const hold = quality === "final" && approvalProblem(project, version);
   if (hold) throw Object.assign(new Error(hold), { status: 409 });
-  if (store.read("jobs").filter((j) => j.status === "queued").length >= LIMITS.maxQueued) throw Object.assign(new Error(`the render queue is full (${LIMITS.maxQueued} jobs); try again when some finish`), { status: 429 });
-  const { briefs } = buildBriefs(project);
-  const version = crypto.createHash("sha256").update(JSON.stringify(briefs)).digest("hex"); // before the plan adds its limits
+  const same = jobs.open().find((j) => j.projectId === project.id && !j.kind && j.quality === quality && j.version === version);
+  if (same) return { job: same, already: true }; // a double click is one job
+  if (busyWith(project.id, "cloud")) throw Object.assign(new Error("a provider is already rendering a video of this project"), { status: 409 });
+  roomInQueue();
   const plan = applyPlan(briefs, { license: store.read("license"), usage: store.read("usage"), quality });
   if (!plan.ok) throw Object.assign(new Error(plan.reason), { status: 402 });
-  const job = { id: store.newId("job"), projectId: project.id, quality, status: "queued", version, briefs: plan.briefs, createdAt: new Date().toISOString() };
-  store.update("jobs", (js) => [...js.slice(-200), job]);
-  setImmediate(pump);
-  return { job, remaining: plan.remaining };
+  reviews.saveVersion(project, version, { kit: kitFor(project), by });
+  return { job: jobs.add({ projectId: project.id, quality, version, briefs: plan.briefs }), remaining: plan.remaining };
 }
 /**
  * Auto-refresh: when a published video reaches the refresh cadence, prepare fresh variants (new hooks from
  * the formula library when the project kept its hook inputs, otherwise a 15 s cut / another look) and
  * render their previews, so they are waiting the next time the customer opens the studio.
  */
-export function autoRefresh(now = new Date()) {
+export async function autoRefresh(now = new Date()) {
   const settings = store.read("settings");
   if (settings.autoRefresh === false) return [];
   const made = [];
@@ -178,9 +232,9 @@ export function autoRefresh(now = new Date()) {
     const fresh = src.hookSlots ? suggestHooks(src.hookSlots, { limit: 10 }).filter((h) => !used.has(h.id)).slice(0, Math.min(2, entitlementsFor(store.read("license")).variantsPerRender)) : [];
     const change = fresh.length ? { hooks: fresh } : (src.options.durations || []).includes(15) ? { background: src.options.background === "light" ? "mesh" : "light" } : { durations: [15] };
     try {
-      const remix = createRemix(src, { ...change, name: `${src.name} — refresh ${now.toISOString().slice(0, 10)}` }, { autoRefreshOf: src.id });
+      const remix = await createRemix(src, { ...change, name: `${src.name} — refresh ${now.toISOString().slice(0, 10)}` }, { autoRefreshOf: src.id });
       store.update("projects", (ps) => ps.map((x) => (x.id === src.id ? { ...x, refreshDraftId: remix.id } : x)));
-      queueRender(remix, "preview");
+      await queueRender(remix, "preview");
       made.push(remix.id);
     } catch (e) { console.error(`auto-refresh ${src.id}: ${e.message}`); }
   }
@@ -217,9 +271,7 @@ on("POST", "/api/uploads", async (req, res, q) => {
   fs.writeFileSync(file, buf);
   let info;
   try {
-    if (kind === "video") { const a = analyzeVideo(normaliseVideo(file)); info = { w: a.w, h: a.h, duration: +a.duration.toFixed(2), idleSeconds: +a.idle.reduce((x, [s, e]) => x + e - s, 0).toFixed(1) }; }
-    else if (kind === "model") { const g = inspectGlb(file); if (g.problems.length) throw new Error(g.problems.join("; ")); info = { parts: g.parts.map((x) => x.name), triangles: g.triangles, copyright: g.copyright }; }
-    else { const a = analyzeImage(file); info = { w: a.w, h: a.h, palette: brandPalette([a.palette]) }; }
+    info = await runTask("analyse", { file, kind });
   } catch (e) { fs.rmSync(file, { force: true }); return fail(res, 422, `could not read that file: ${e.message.slice(0, 200)}`); }
   store.track("upload", { kind });
   send(res, 201, { path: rel(file), kind, name, ...info });
@@ -250,54 +302,112 @@ on("POST", "/api/hooks/suggest", async (req, res) => send(res, 200, suggestHooks
 
 // projects
 on("GET", "/api/projects", (req, res) => send(res, 200, store.read("projects").filter((p) => !p.archived)));
-on("GET", "/api/projects/:id", (req, res, q, p) => { const pr = store.read("projects").find((x) => x.id === p.id); pr ? send(res, 200, { ...pr, approvalState: approvalState(pr), exports720: Object.fromEntries((pr.briefIds || []).map((id) => [id, current720(id)]).filter(([, f]) => f)) }) : fail(res, 404, "no such project"); });
+on("GET", "/api/projects/:id", async (req, res, q, p) => {
+  const pr = findProject(p.id), ids = pr.briefIds || [];
+  send(res, 200, { ...pr, approvalState: await approvalState(pr), openJobs: jobs.open().filter((j) => j.projectId === pr.id).map((j) => jobs.view(j)),
+    exports: Object.fromEntries(ids.map((id) => [id, exportsFor(id, { aspect: pr.briefMeta?.[id]?.aspect, seconds: pr.briefMeta?.[id]?.duration })])),
+    exports720: Object.fromEntries(ids.map((id) => [id, current720(id)]).filter(([, f]) => f)) });
+});
+// one place decides what an option may look like, for new projects and for edits
+const optionsFrom = (b) => ({ hooks: b.hooks || [], callouts: b.callouts || [], aspects: b.aspects || ["9:16", "16:9"], durations: b.durations || [20], cta: b.cta, benefitLine: b.benefitLine, frame: b.frame, background: b.background, redact: b.redact || [], mood: b.mood, narrate: typeof b.narrate === "string" && /^[a-z]{2}_[a-z]+$/.test(b.narrate) ? b.narrate : null });
 on("POST", "/api/projects", async (req, res) => {
   const b = await json(req);
   if (!b.name || !Array.isArray(b.inputs) || !b.inputs.length) return fail(res, 400, "name and inputs (uploaded file paths) are required");
   for (const i of b.inputs) if (!String(i).startsWith("assets/")) return fail(res, 400, "inputs must be uploaded files (assets/...)");
   const slug = String(b.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28) || "video";
-  const project = { id: store.newId("prj"), name: String(b.name).slice(0, 80), slug: `${slug}-${Date.now().toString(36).slice(-4)}`, brandKitId: b.brandKitId || null, inputs: b.inputs, parentId: b.parentId || null, options: { hooks: b.hooks || [], callouts: b.callouts || [], aspects: b.aspects || ["9:16", "16:9"], durations: b.durations || [20], cta: b.cta, benefitLine: b.benefitLine, frame: b.frame, background: b.background, redact: b.redact || [], mood: b.mood, narrate: typeof b.narrate === "string" && /^[a-z]{2}_[a-z]+$/.test(b.narrate) ? b.narrate : null }, hookSlots: b.hookSlots && typeof b.hookSlots === "object" ? Object.fromEntries(Object.entries(b.hookSlots).filter(([k, v]) => ["product", "pain", "outcome", "action", "audience"].includes(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 120)])) : null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), renders: {} };
+  const project = { id: store.newId("prj"), name: String(b.name).slice(0, 80), slug: `${slug}-${Date.now().toString(36).slice(-4)}`, brandKitId: b.brandKitId || null, inputs: b.inputs, parentId: b.parentId || null, options: optionsFrom(b), hookSlots: b.hookSlots && typeof b.hookSlots === "object" ? Object.fromEntries(Object.entries(b.hookSlots).filter(([k, v]) => ["product", "pain", "outcome", "action", "audience"].includes(k) && typeof v === "string").map(([k, v]) => [k, v.slice(0, 120)])) : null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), renders: {} };
   try {
-    const { briefs, analysis, colors } = buildBriefs(project);
-    project.briefIds = briefs.map((x) => x.projectId);
-    project.briefMeta = Object.fromEntries(briefs.map((x) => [x.projectId, { aspect: x.aspectRatio, duration: x.durationSeconds, hook: x.hook, angle: project.options.hooks[(x.variant?.hook || 1) - 1]?.angle || null }]));
-    project.analysis = analysis;
-    project.colors = colors;
+    const { briefs, analysis, colors, version } = await buildBriefs(project);
+    Object.assign(project, describe(project, briefs), { analysis, colors });
+    reviews.saveVersion(project, version, { kit: kitFor(project), by: req.who.name });
   } catch (e) { return fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
   store.update("projects", (ps) => [...ps, project]);
   store.track("project", { projectId: project.id });
+  reviews.record(project.id, "created", { by: req.who.name, number: 1 });
   send(res, 201, project);
 });
+// change a project in place (how a revision request is answered); the result is a new version
+on("PATCH", "/api/projects/:id", async (req, res, q, p) => {
+  const b = await json(req), pr = findProject(p.id);
+  if (busyWith(pr.id)) return fail(res, 409, "a job of this project is still running; wait for it or cancel it first");
+  const next = { ...pr, name: b.name ? String(b.name).slice(0, 80) : pr.name, brandKitId: b.brandKitId !== undefined ? b.brandKitId || null : pr.brandKitId, options: optionsFrom({ ...pr.options, ...b }) };
+  let built;
+  try { built = await buildBriefs(next); } catch (e) { return fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
+  if (built.version === await versionOf(pr).catch(() => null) && next.name === pr.name) return fail(res, 409, "nothing changed");
+  if (busyWith(pr.id)) return fail(res, 409, "a job of this project is still running; wait for it or cancel it first");
+  const v = reviews.saveVersion({ ...next, ...describe(next, built.briefs) }, built.version, { kit: kitFor(next), by: req.who.name });
+  const saved = updateProject(pr.id, () => ({ name: next.name, brandKitId: next.brandKitId, options: next.options, ...describe(next, built.briefs), analysis: built.analysis, colors: built.colors }));
+  reviews.record(pr.id, "changed", { by: req.who.name, version: built.version, number: v.number, note: String(b.note || "").slice(0, 500) || undefined });
+  send(res, 200, saved);
+});
 on("POST", "/api/projects/:id/render", async (req, res, q, p) => {
-  const b = await json(req);
-  const quality = b.quality === "final" ? "final" : "preview";
-  const project = store.read("projects").find((x) => x.id === p.id);
-  if (!project) return fail(res, 404, "no such project");
+  const b = await json(req), project = findProject(p.id);
   try {
-    const { job, remaining } = queueRender(project, quality);
-    send(res, 202, { id: job.id, status: job.status, count: job.briefs.length, remaining });
-  } catch (e) { fail(res, e.status || 400, e.message, e.status === 402 ? { upgrade: true } : {}); }
+    const { job, remaining, already } = await queueRender(project, b.quality === "final" ? "final" : "preview", req.who.name);
+    send(res, 202, { id: job.id, status: job.status, count: job.briefs?.length ?? job.count, remaining, already });
+  } catch (e) { fail(res, e.status || 400, e.problems ? e.problems.join("; ") : e.message, e.status === 402 ? { upgrade: true } : {}); }
 });
 // remix: a new project from an existing one (fresh hooks, other formats/lengths, other look)
 on("POST", "/api/projects/:id/remix", async (req, res, q, p) => {
   const b = await json(req);
   const src = store.read("projects").find((x) => x.id === p.id);
   if (!src) return fail(res, 404, "no such project");
-  try { send(res, 201, createRemix(src, b)); } catch (e) { fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
+  try { send(res, 201, await createRemix(src, b)); } catch (e) { fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
 });
 on("POST", "/api/projects/:id/seen", (req, res, q, p) => { store.update("projects", (ps) => ps.map((x) => (x.id === p.id && !x.seenAt ? { ...x, seenAt: new Date().toISOString() } : x))); send(res, 200, { ok: true }); });
-on("POST", "/api/projects/:id/approve", (req, res, q, p) => {
-  const pr = store.read("projects").find((x) => x.id === p.id);
-  if (!pr) return fail(res, 404, "no such project");
-  let version;
-  try { version = versionOf(pr); } catch (e) { return fail(res, 409, e.message); }
-  const problem = previewProblem(pr, version); // approval covers only what was rendered and could be watched
-  if (problem) return fail(res, 409, problem);
-  const approval = { by: req.who.name, at: new Date().toISOString(), version };
-  store.update("projects", (ps) => ps.map((x) => (x.id === pr.id ? { ...x, approval } : x)));
-  send(res, 200, approval);
-}, "approve");
-on("POST", "/api/exports/:briefId/720p", async (req, res, q, p) => { try { send(res, 200, await export720InBackground(safeName(p.briefId))); } catch (e) { fail(res, 400, e.message); } });
+// ───────────── reviews ─────────────
+async function decide(req, project, b) {
+  const d = reviews.decision(b), version = await versionOf(project).catch((e) => { throw Object.assign(e, { status: 409 }); });
+  const problem = previewProblem(project, version); // a decision covers only what was rendered and could be watched
+  if (problem && (d.status === "approved" || problem !== "a video failed its quality check")) throw Object.assign(new Error(problem), { status: 409 });
+  const at = new Date().toISOString(), by = req.who.name, number = reviews.saveVersion(project, version, { kit: kitFor(project), by }).number;
+  const review = { ...d, by, at, version, versionNumber: number }, approval = d.status === "approved" ? { by, at, version } : null;
+  updateProject(project.id, () => ({ review, approval }));
+  reviews.record(project.id, d.status, { by, version, number, reasons: d.reasons, note: d.note });
+  const why = reviews.reasonText(d), title = { approved: `"${project.name}" was approved`, changes_requested: `Changes requested on "${project.name}"`, rejected: `"${project.name}" was rejected` }[d.status];
+  reviews.notify({ type: d.status, projectId: project.id, title, body: why, scope: "render", by });
+  deliver(`review.${d.status}`, { projectId: project.id, name: project.name, versionNumber: number, by, reasons: d.reasons, note: d.note }).catch(() => {});
+  return { review, approval };
+}
+on("POST", "/api/projects/:id/approve", async (req, res, q, p) => send(res, 200, (await decide(req, findProject(p.id), { decision: "approve" })).approval), "approve");
+on("POST", "/api/projects/:id/review", async (req, res, q, p) => { const b = await json(req); send(res, 200, (await decide(req, findProject(p.id), b)).review); }, "approve");
+on("GET", "/api/review-reasons", (req, res) => send(res, 200, reviews.REASONS));
+on("GET", "/api/projects/:id/history", (req, res, q, p) => { findProject(p.id); send(res, 200, store.read("reviews").filter((r) => r.projectId === p.id).reverse()); });
+on("GET", "/api/projects/:id/versions", (req, res, q, p) => { findProject(p.id); send(res, 200, reviews.versionsOf(p.id).map(({ version, number, at, by, name }) => ({ version, number, at, by, name }))); });
+on("GET", "/api/projects/:id/compare", (req, res, q, p) => { findProject(p.id); send(res, 200, reviews.compareVersions(p.id, q.get("a"), q.get("b"))); });
+on("GET", "/api/projects/:id/comments", (req, res, q, p) => { findProject(p.id); send(res, 200, reviews.commentsOf(p.id)); });
+on("POST", "/api/projects/:id/comments", async (req, res, q, p) => {
+  const b = await json(req), pr = findProject(p.id), c = reviews.addComment(pr, b, req.who), at = `${Math.floor(c.time / 60)}:${String(Math.floor(c.time % 60)).padStart(2, "0")}`;
+  reviews.notify({ type: "comment", projectId: pr.id, title: `New comment on "${pr.name}" at ${at}`, body: c.text, by: req.who.name });
+  deliver("comment.added", { projectId: pr.id, briefId: c.briefId, time: c.time, text: c.text, by: c.by }).catch(() => {});
+  send(res, 201, c);
+}, "render|approve");
+on("PATCH", "/api/comments/:id", async (req, res, q, p) => { const b = await json(req); send(res, 200, reviews.resolveComment(p.id, b.resolved !== false, req.who)); }, "render|approve");
+on("DELETE", "/api/comments/:id", (req, res, q, p) => { reviews.removeComment(p.id, req.who); send(res, 200, { ok: true }); }, "render|approve");
+on("GET", "/api/notifications", (req, res) => send(res, 200, { ...reviews.inbox(req.who), active: jobs.open().length }));
+on("POST", "/api/notifications/read", async (req, res) => { const b = await json(req); send(res, 200, reviews.markRead(req.who, Array.isArray(b.ids) ? b.ids : null)); }, "read");
+
+// ───────────── exports ─────────────
+const ownerOf = (briefId) => store.read("projects").find((x) => x.briefIds?.includes(briefId));
+on("GET", "/api/exports/:briefId", (req, res, q, p) => {
+  const id = safeName(p.briefId), m = ownerOf(id)?.briefMeta?.[id];
+  m ? send(res, 200, exportsFor(id, { aspect: m.aspect, seconds: m.duration })) : fail(res, 404, "no such video");
+});
+// Starts an export job. `720p` waits for the result unless ?background=1 (its original contract); the others wait with ?wait=1.
+on("POST", "/api/exports/:briefId/:preset", async (req, res, q, p) => {
+  const id = safeName(p.briefId), preset = p.preset, owner = ownerOf(id), m = owner?.briefMeta?.[id];
+  if (!Object.hasOwn(PRESETS, preset)) return fail(res, 400, `unknown export; choose one of: ${Object.keys(PRESETS).join(", ")}`);
+  const wait = q.get("wait") === "1" || (preset === "720p" && q.get("background") !== "1");
+  const info = m && exportsFor(id, { aspect: m.aspect, seconds: m.duration }).find((x) => x.preset === preset);
+  if (m && !info) return fail(res, 400, `${PRESETS[preset].label} needs ${PRESETS[preset].aspects.join(" or ")}; this video is ${m.aspect}`);
+  if (info?.problem) return fail(res, 400, info.problem);
+  if (info?.ready && !wait) return send(res, 200, { status: "done", ...info.ready });
+  let job = jobs.open().find((j) => j.kind === "export" && j.briefId === id && j.preset === preset); // repeated requests share one export
+  if (!job) { roomInQueue(); job = jobs.add({ kind: "export", lane: info?.heavy || PRESETS[preset].native || PRESETS[preset].from ? "render" : "export", projectId: owner?.id || null, briefId: id, preset }); }
+  if (!wait) return send(res, 202, { id: job.id, status: job.status });
+  const done = await jobs.wait(job.id);
+  done.status === "done" ? send(res, 200, done.results) : fail(res, 400, done.error || `the export was ${done.status}`);
+});
 on("POST", "/api/projects/:id/publish", async (req, res, q, p) => {
   const b = await json(req);
   let found = null;
@@ -305,23 +415,38 @@ on("POST", "/api/projects/:id/publish", async (req, res, q, p) => {
   found ? (store.track("publish", { projectId: p.id }), send(res, 200, found)) : fail(res, 404, "no such project");
 });
 on("DELETE", "/api/projects/:id", (req, res, q, p) => { store.update("projects", (ps) => ps.map((x) => (x.id === p.id ? { ...x, archived: true } : x))); send(res, 200, { ok: true }); });
-on("POST", "/api/packs/:briefId", (req, res, q, p) => {
+on("POST", "/api/packs/:briefId", async (req, res, q, p) => {
   const id = safeName(p.briefId);
-  try { const out = exportPack(id, { quality: q.get("quality") === "preview" ? "preview" : "final" }); store.track("pack", { briefId: id }); send(res, 200, { dir: rel(out.dir), files: Object.fromEntries(Object.entries(out.files).map(([k, f]) => [k, rel(f)])), manifest: out.manifest }); }
-  catch (e) { fail(res, 400, e.message); }
+  roomInQueue();
+  const j = await jobs.wait(jobs.add({ kind: "pack", lane: "export", projectId: ownerOf(id)?.id || null, briefId: id, args: { id, quality: q.get("quality") === "preview" ? "preview" : "final" } }).id);
+  j.status === "done" ? send(res, 200, j.results) : fail(res, 400, j.error || `the export was ${j.status}`);
 });
 
 // jobs
-on("GET", "/api/jobs", (req, res) => send(res, 200, store.read("jobs").slice(-50).reverse().map(({ briefs, ...j }) => ({ ...j, count: briefs?.length }))));
+on("GET", "/api/jobs", (req, res, q) => send(res, 200, q.get("active") === "1" ? jobs.open().map((j) => jobs.view(j)) : jobs.list()));
 on("POST", "/api/jobs/:id/cancel", (req, res, q, p) => {
+  const status = jobs.cancel(p.id);
+  if (!status) return fail(res, 404, "no such job");
+  if (status === "cancelling") return send(res, 202, { id: p.id, status });
+  status === "cancelled" ? send(res, 200, { id: p.id, status }) : fail(res, 409, `job is ${status}`);
+});
+on("POST", "/api/jobs/:id/retry", async (req, res, q, p) => {
   const j = store.read("jobs").find((x) => x.id === p.id);
   if (!j) return fail(res, 404, "no such job");
-  if (j.status === "queued") { store.update("jobs", (js) => js.map((x) => (x.id === j.id ? { ...x, status: "cancelled", finishedAt: new Date().toISOString() } : x))); return send(res, 200, { id: j.id, status: "cancelled" }); }
-  if (j.status === "running" && current?.jobId === j.id) { current.ac.abort(); return send(res, 202, { id: j.id, status: "cancelling" }); }
-  send(res, 409, { error: `job is ${j.status}` });
+  if (!["failed", "cancelled"].includes(j.status)) return fail(res, 409, `job is ${j.status}`);
+  if (jobs.lane(j) === "cloud") return fail(res, 409, "a paid job needs a new quote: nothing is spent again without your approval");
+  if (j.version) {
+    const project = findProject(j.projectId), version = await versionOf(project);
+    if (version !== j.version) return fail(res, 409, "the project changed since; start a new render instead");
+    const hold = j.quality === "final" && approvalProblem(project, version);
+    if (hold) return fail(res, 409, hold);
+  }
+  roomInQueue();
+  const again = jobs.retry(j.id);
+  again ? send(res, 202, again) : fail(res, 409, "this job is already running again");
 });
 on("GET", "/api/capabilities", async (req, res) => send(res, 200, await detectCapabilities()));
-on("GET", "/api/jobs/:id", (req, res, q, p) => { const j = store.read("jobs").find((x) => x.id === p.id); if (!j) return fail(res, 404, "no such job"); const { briefs, ...rest } = j; send(res, 200, { ...rest, count: briefs.length }); });
+on("GET", "/api/jobs/:id", (req, res, q, p) => { const j = jobs.get(p.id); j ? send(res, 200, j) : fail(res, 404, "no such job"); });
 
 // performance import (CSV text body)
 on("POST", "/api/performance", async (req, res) => {
@@ -345,55 +470,57 @@ on("POST", "/api/produce", async (req, res) => {
   if (quality === "final" && store.read("settings").requireApproval) return fail(res, 409, "this studio requires approval: create a project, approve its previews, then render the final");
   const plan = applyPlan([b.brief], { license: store.read("license"), usage: store.read("usage"), quality });
   if (!plan.ok) return fail(res, 402, plan.reason, { upgrade: true });
-  const job = { id: store.newId("job"), projectId: null, quality, status: "queued", briefs: plan.briefs, createdAt: new Date().toISOString() };
-  store.update("jobs", (js) => [...js.slice(-200), job]);
-  setImmediate(pump);
+  roomInQueue();
+  const job = jobs.add({ projectId: null, quality, briefs: plan.briefs });
   send(res, 202, { id: job.id, status: "queued" });
 });
 
 // ───────────── access, budgets, providers ─────────────
-const ledgerErr = (res, e) => { if (!(e instanceof LedgerError)) throw e; fail(res, { budget_exceeded: 402, insufficient_credits: 402, provider_cap: 402, provider_not_approved: 403, provider_unavailable: 409, quote_expired: 410, quote_mismatch: 409, too_many_jobs: 429 }[e.code] || 400, e.message, { code: e.code }); };
+const ledgerErr = (res, e) => { if (!(e instanceof LedgerError)) throw e; fail(res, { budget_exceeded: 402, insufficient_credits: 402, provider_cap: 402, provider_not_approved: 403, provider_unavailable: 409, quote_expired: 410, quote_mismatch: 409, too_many_jobs: 429, payments_off: 503, payments_locked: 403, provider_error: 502, unknown_order: 404 }[e.code] || 400, e.message, { code: e.code }); };
 on("GET", "/api/me", (req, res) => send(res, 200, { name: req.who.name, scopes: req.who.scopes }));
 on("GET", "/api/providers", (req, res) => send(res, 200, compute.list()));
-on("GET", "/api/wallet", (req, res) => send(res, 200, { ...ledger.wallet(TENANT), currency: "micro-USD" }));
-function findBrief(b) {
-  const project = store.read("projects").find((x) => x.id === b.projectId);
-  if (!project) throw Object.assign(new Error("no such project"), { status: 404 });
-  const plan = applyPlan(buildBriefs(project).briefs.filter((x) => x.projectId === b.briefId), { license: store.read("license"), usage: {}, quality: "preview" });
+on("GET", "/api/wallet", (req, res) => send(res, 200, { ...ledger.wallet(TENANT), currency: "micro-USD", test: ledger.wallet(credits.testTenant) }));
+async function findBrief(b) {
+  const project = findProject(b.projectId), built = await buildBriefs(project);
+  const plan = applyPlan(built.briefs.filter((x) => x.projectId === b.briefId), { license: store.read("license"), usage: {}, quality: "preview" });
   if (!plan.briefs.length) throw Object.assign(new Error("no such video in this project"), { status: 404 });
-  return plan.briefs[0];
+  return { project, brief: plan.briefs[0], version: built.version };
 }
+// a simulated provider never touches real credits, and a real one never accepts test credits
+const purse = (provider) => (compute.providers.get(provider)?.simulated ? credits.testTenant : TENANT);
 on("POST", "/api/quotes", async (req, res) => {
-  const b = await json(req), brief = findBrief(b);
-  try { send(res, 201, { ...compute.quote({ brief, provider: b.provider, tenant: TENANT }), free: "rendering on this machine costs nothing" }); } catch (e) { ledgerErr(res, e); }
+  const b = await json(req), { brief } = await findBrief(b);
+  try { send(res, 201, { ...compute.quote({ brief, provider: b.provider, tenant: purse(b.provider) }), free: "rendering on this machine costs nothing" }); } catch (e) { ledgerErr(res, e); }
 }, "spend");
+// Run an approved quote. Waits for the video, or returns the job at once with {"background": true}.
 on("POST", "/api/compute", async (req, res) => {
-  const b = await json(req), brief = findBrief(b), id = brief.projectId;
-  const owner = b.funding === "owner";
+  const b = await json(req), { project, brief, version } = await findBrief(b), owner = b.funding === "owner";
   if (owner && !req.who.scopes.includes("admin")) return fail(res, 403, "owner-funded jobs need the admin scope");
-  const hold = approvalProblem(store.read("projects").find((x) => x.id === b.projectId));
+  const hold = approvalProblem(project, version);
   if (hold) return fail(res, 409, hold);
-  const dir = path.join(ROOT, "outputs", id), tmp = path.join(dir, ".worker");
-  try {
-    const r = await compute.run({
-      quote: { id: b.quoteId, provider: b.provider }, brief, maxAuthorised: b.maxAuthorised, idemKey: b.idempotencyKey && `${TENANT}:${b.idempotencyKey}`, funding: owner ? "owner" : "customer", outDir: tmp,
-      accept: async (file) => {
-        if (!file) return; // simulated provider: no video
-        const f = path.join(ROOT, "briefs", "generated", `${id}.json`);
-        fs.mkdirSync(path.dirname(f), { recursive: true });
-        fs.writeFileSync(f, JSON.stringify(brief, null, 2));
-        await createAd({ briefPath: f, force: true, quiet: true });
-        const final = path.join(dir, "ad.mp4"), old = `${final}.previous`;
-        if (fs.existsSync(final)) fs.renameSync(final, old);
-        fs.renameSync(file, final);
-        if (!verifyAd({ project: id, quality: "final" }).pass) { fs.rmSync(final); if (fs.existsSync(old)) fs.renameSync(old, final); throw new Error("the provider's video failed quality checks"); }
-        fs.rmSync(old, { force: true });
-      },
-    });
-    send(res, r.status === "committed" ? 200 : 502, { ...r, file: r.file ? `outputs/${id}/ad.mp4` : null });
-  } catch (e) { ledgerErr(res, e); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  if (busyWith(project.id, "render")) return fail(res, 409, "this project is being rendered on this machine; wait for it or cancel it first");
+  if (!b.idempotencyKey) return fail(res, 400, "an idempotency key is required", { code: "idempotency_required" });
+  const idemKey = reservationKey(b.idempotencyKey);
+  let job = jobs.open().find((j) => jobs.lane(j) === "cloud" && j.args.idemKey === idemKey);
+  if (!job) { roomInQueue(); job = jobs.add({ kind: "cloud", lane: "cloud", projectId: project.id, briefId: brief.projectId, quality: "final", version, args: { quote: { id: b.quoteId, provider: b.provider }, brief, maxAuthorised: b.maxAuthorised, idemKey, funding: owner ? "owner" : "customer" } }); }
+  if (b.background) return send(res, 202, { id: job.id, status: job.status });
+  const j = await jobs.wait(job.id);
+  if (j.compute) return send(res, j.compute.status === "committed" ? 200 : 502, j.compute);
+  if (j.code) return ledgerErr(res, new LedgerError(j.code, j.error));
+  fail(res, 502, j.error || `the job was ${j.status}`);
 }, "spend");
 on("GET", "/api/credits/packs", (req, res) => send(res, 200, credits.packs()));
+// every movement of credits, newest first, with the balance after it
+on("GET", "/api/credits/history", (req, res, q) => send(res, 200, ledger.statement({ tenant: q.get("wallet") === "test" ? credits.testTenant : TENANT, before: Number(q.get("before")) || undefined, limit: Math.min(Number(q.get("limit")) || 50, 200) })), "read");
+on("GET", "/api/credits/orders", (req, res) => send(res, 200, credits.orders()), "spend");
+on("GET", "/api/payments/status", (req, res) => send(res, 200, credits.status()));
+// checkout: the server creates the order and the Paystack page; the buyer types their own email address
+on("POST", "/api/credits/checkout", async (req, res) => {
+  const b = await json(req), base = process.env.ACS_PUBLIC_URL?.replace(/\/$/, "") || `http://${req.headers.host}`;
+  try { send(res, 201, await credits.checkout({ packId: b.packId, email: b.email, callbackUrl: `${base}/payments/return` })); } catch (e) { ledgerErr(res, e); }
+}, "spend");
+// the page a buyer returns to proves nothing: this asks Paystack itself
+on("POST", "/api/credits/orders/:reference/verify", async (req, res, q, p) => { try { send(res, 200, await credits.verify(p.reference)); } catch (e) { ledgerErr(res, e); } }, "spend");
 on("POST", "/api/credits/orders", async (req, res) => { const b = await json(req); try { send(res, 201, credits.order(b.packId)); } catch (e) { ledgerErr(res, e); } }, "spend");
 on("PUT", "/api/credits/packs", async (req, res) => { const b = await json(req); try { send(res, 200, credits.setPack(b)); } catch (e) { ledgerErr(res, e); } }, "admin");
 on("DELETE", "/api/credits/packs/:id", (req, res, q, p) => send(res, 200, credits.removePack(p.id)), "admin");
@@ -419,6 +546,11 @@ const server = http.createServer(async (req, res) => {
     const p = decodeURIComponent(url.pathname);
     const bad = originProblem(req, HOST);
     if (bad) return fail(res, 403, bad);
+    if (p === "/payments/return" && req.method === "GET") { // back from the payment page: open the credits screen, which verifies the order
+      const ref = url.searchParams.get("reference") || "";
+      res.writeHead(302, { location: `/#/credits/${/^acs-[0-9a-f]{24}$/.test(ref) ? ref : ""}`, "cache-control": "no-store" });
+      return res.end();
+    }
     if (p === "/api/session" && req.method === "POST") {
       const c = openSession(String((await json(req)).token || ""), TOKEN);
       if (!c) return fail(res, 401, "wrong token");
@@ -429,7 +561,7 @@ const server = http.createServer(async (req, res) => {
     if (p === "/api/payments/webhook" && req.method === "POST") {
       const raw = await body(req, 1024 * 1024);
       try { return send(res, 200, { result: credits.webhook(raw, req.headers["x-paystack-signature"] || req.headers["x-signature"]) }); }
-      catch (e) { if (e instanceof BadSignature) return fail(res, 401, "bad signature"); if (e instanceof LedgerError || e.name === "PaymentError" || e.name === "InvalidTransition") return fail(res, e.code === "payments_off" ? 503 : 422, e.message, { code: e.code }); throw e; }
+      catch (e) { if (e instanceof BadSignature) return fail(res, 401, "bad signature"); if (e instanceof LedgerError || e.name === "PaymentError" || e.name === "InvalidTransition") return fail(res, ["payments_off", "payments_locked"].includes(e.code) ? 503 : 422, e.message, { code: e.code }); throw e; }
     }
     req.who = authenticate(req, { master: TOKEN, host: HOST });
     if ((p.startsWith("/api/") || p.startsWith("/files/")) && !req.who) return fail(res, 401, "missing or wrong API token");
@@ -437,7 +569,7 @@ const server = http.createServer(async (req, res) => {
       for (const r of routes) {
         if (r.method !== req.method) continue;
         const m = r.re.exec(p);
-        if (m && !req.who.scopes.includes(r.scope)) return fail(res, 403, `this needs the ${r.scope} scope`);
+        if (m && !r.scope.split("|").some((x) => req.who.scopes.includes(x))) return fail(res, 403, `this needs the ${r.scope.replace("|", " or ")} scope`);
         if (m) return await r.fn(req, res, url.searchParams, m.groups || {});
       }
       return fail(res, 404, "no such endpoint");
@@ -460,6 +592,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (!isLoopback(HOST) && !TOKEN) { console.error("Refusing to listen beyond this machine without ACS_API_TOKEN."); process.exit(2); }
   setTimeout(autoRefresh, 5000).unref();
   setInterval(autoRefresh, 30 * 60 * 1000).unref();
+  // a payment whose webhook never arrived (a computer at home has no public address) is still credited
+  setTimeout(() => credits.checkPending().catch(() => {}), 3000).unref();
+  setInterval(() => { credits.checkPending().catch(() => {}); returnCredits({ olderThanMs: 45 * 60000 }); }, 5 * 60 * 1000).unref();
+  for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, async () => { server.close(); await jobs.stop(); process.exit(0); }); // unfinished local jobs resume at the next start
   server.listen(PORT, HOST, () => console.log(`Studio ${VERSION} on http://${HOST}:${PORT}  (workspace ${ROOT})${TOKEN ? "  API token required" : ""}`));
 }
 export { server };

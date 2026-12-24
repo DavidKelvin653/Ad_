@@ -24,7 +24,7 @@ export { Compute } from "./compute.mjs";
 export { mockProvider, httpWorker, computePrice, redact } from "./providers.mjs";
 export { cleanup } from "./cleanup.mjs";
 export { Credits } from "./credits.mjs";
-export { export720 } from "./exports.mjs";
+export { export720, exportVideo, PRESETS } from "./exports.mjs";
 export { directWithModel } from "./localmodel.mjs";
 export { cutout } from "../adapters/media/cutout.mjs";
 export { sceneKeys, pruneSceneCache } from "./scenecache.mjs";
@@ -69,16 +69,20 @@ export async function produce(brief, { quality = "preview", pack = false, onProg
   const file = path.join(dir, `${brief.projectId}.json`);
   fs.writeFileSync(file, JSON.stringify(brief, null, 2) + "\n");
   const id = brief.projectId;
-  onProgress({ step: "create", projectId: id });
+  const report = (step, percent) => onProgress({ step, projectId: id, percent });
+  report("create", 1);
   await createAd({ briefPath: file, force: true, quiet: true });
-  onProgress({ step: "render", projectId: id });
-  const render = await renderAd({ project: id, quality, cache, signal, timeoutMs, workers });
-  onProgress({ step: "verify", projectId: id });
+  if (signal?.aborted) throw Object.assign(new Error("render cancelled"), { cancelled: true });
+  // shares of the whole job, measured: preparing and checking about 10%, rendering 80%, quality checks the rest
+  const render = await renderAd({ project: id, quality, cache, signal, timeoutMs, workers, onProgress: (p) => (p.step === "check" ? report("check", 4) : report("render", 10 + 0.8 * p.percent)) });
+  report("verify", 91);
   const qc = verifyAd({ project: id, quality });
+  // what this final was made from: a later 4K version must show exactly the same film, whatever the project looks like by then
+  if (quality === "final") fs.writeFileSync(path.join(ROOT, "outputs", id, "final-brief.json"), JSON.stringify(brief));
   let packOut = null;
-  if (pack && qc.pass) { onProgress({ step: "pack", projectId: id }); packOut = exportPack(id, { quality }); }
+  if (pack && qc.pass) { report("pack", 96); packOut = exportPack(id, { quality }); }
   const video = path.join(ROOT, "outputs", id, quality === "final" ? "ad.mp4" : "preview.mp4");
   const result = { warnings, sceneCache: render?.sceneCache || null, projectId: id, quality, pass: qc.pass, video: path.relative(ROOT, video).split(path.sep).join("/"), seconds: render?.seconds, qc: qc.results, pack: packOut && path.relative(ROOT, packOut.dir).split(path.sep).join("/") };
-  onProgress({ step: "done", projectId: id, detail: { pass: qc.pass } });
+  onProgress({ step: "done", projectId: id, percent: 100, detail: { pass: qc.pass } });
   return result;
 }

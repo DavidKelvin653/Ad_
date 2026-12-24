@@ -22,10 +22,24 @@ export class Studio {
   project(id) { return this.req("GET", `/api/projects/${id}`); }
   render(projectId, quality = "preview") { return this.req("POST", `/api/projects/${projectId}/render`, { quality }); }
   approve(projectId) { return this.req("POST", `/api/projects/${projectId}/approve`); }
+  updateProject(id, changes) { return this.req("PATCH", `/api/projects/${id}`, changes); }
+  requestChanges(projectId, { reasons = [], note = "" }) { return this.req("POST", `/api/projects/${projectId}/review`, { decision: "request_changes", reasons, note }); }
+  reject(projectId, { reasons = [], note = "" }) { return this.req("POST", `/api/projects/${projectId}/review`, { decision: "reject", reasons, note }); }
+  history(projectId) { return this.req("GET", `/api/projects/${projectId}/history`); }
+  versions(projectId) { return this.req("GET", `/api/projects/${projectId}/versions`); }
+  compare(projectId, a, b) { return this.req("GET", `/api/projects/${projectId}/compare?a=${a}&b=${b}`); }
+  comments(projectId) { return this.req("GET", `/api/projects/${projectId}/comments`); }
+  comment(projectId, { briefId, time, text }) { return this.req("POST", `/api/projects/${projectId}/comments`, { briefId, time, text }); }
+  resolveComment(id, resolved = true) { return this.req("PATCH", `/api/comments/${id}`, { resolved }); }
+  notifications() { return this.req("GET", "/api/notifications"); }
+  // sizes and platform versions of a finished video; returns a job to wait for, or the file when it already exists
+  exports(briefId) { return this.req("GET", `/api/exports/${briefId}`); }
+  exportVideo(briefId, preset) { return this.req("POST", `/api/exports/${briefId}/${preset}?background=1`); }
   export720(briefId) { return this.req("POST", `/api/exports/${briefId}/720p`); }
   produce(brief, quality = "preview") { return this.req("POST", "/api/produce", { brief, quality }); }
   job(id) { return this.req("GET", `/api/jobs/${id}`); }
   cancel(id) { return this.req("POST", `/api/jobs/${id}/cancel`); }
+  retry(id) { return this.req("POST", `/api/jobs/${id}/retry`); }
   async wait(id, { intervalMs = 2000, timeoutMs = 30 * 60e3 } = {}) {
     for (const end = Date.now() + timeoutMs; Date.now() < end; await new Promise((r) => setTimeout(r, intervalMs))) { const j = await this.job(id); if (["done", "failed", "cancelled"].includes(j.status)) return j; }
     throw new Error("timed out waiting for the job");
@@ -34,6 +48,11 @@ export class Studio {
   // optional paid compute: show the quote to the person who pays, then pass the maximum they approved
   quote(q) { return this.req("POST", "/api/quotes", q); }
   runQuote(q) { return this.req("POST", "/api/compute", q); }
+  // credits: send the buyer to `url`; ask verifyOrder() when they return (never trust the return itself)
+  wallet() { return this.req("GET", "/api/wallet"); }
+  checkout({ packId, email }) { return this.req("POST", "/api/credits/checkout", { packId, email }); }
+  verifyOrder(reference) { return this.req("POST", `/api/credits/orders/${reference}/verify`); }
+  creditHistory({ test = false, before } = {}) { return this.req("GET", `/api/credits/history?wallet=${test ? "test" : "main"}${before ? `&before=${before}` : ""}`); }
 }
 
 /** Verify a webhook. `rawBody` is the exact request text; rejects signatures older than `toleranceSeconds`. */
