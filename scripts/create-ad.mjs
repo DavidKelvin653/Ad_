@@ -6,8 +6,8 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { loadBrief, BriefError, ROOT, PKG_ROOT } from "./lib/brief.mjs";
 import { FONT_FILES, ASPECTS, setSceneOverrides } from "../templates/shared/base.mjs";
-import { synthesize, writeWav } from "../adapters/audio/synth.mjs";
-import { mixSoundtrack, durationOf, probe } from "../adapters/media/ffmpeg.mjs";
+import { makeSoundtrack } from "../engine/soundtrack.mjs";
+import { durationOf, probe } from "../adapters/media/ffmpeg.mjs";
 import { makeNarration, sceneNeeds, placeNarration } from "../adapters/voice/voice.mjs";
 
 const TEMPLATES = {
@@ -92,24 +92,11 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
   if (voiceEnd > brief.durationSeconds - 0.2) throw new Error(`narration ends at ${voiceEnd.toFixed(2)} s but the ad is ${brief.durationSeconds} s: shorten the script, slow fewer lines into one scene, or raise durationSeconds`);
   if (narration.length) rights.push({ role: "narration", projectPath: "assets/audio/", rights: brief.voice.mode === "kokoro" ? "generated locally with Kokoro-82M (Apache-2.0 weights)" : "supplied by user" });
   rights.push({ role: "fonts", projectPath: "assets/fonts/", rights: "Inter, Space Grotesk, Playfair Display, Manrope: SIL OFL 1.1 (via @fontsource)" }, { role: "animation library", projectPath: "assets/vendor/gsap.min.js", rights: "GSAP Standard no-charge licence" });
-  let musicFile = null;
-  if (brief.audio.music === "generate") {
-    const cuts = Object.values(T).slice(1).map((s) => s.start);
-    const ctaStart = T.cta?.start ?? null;
-    const wav = synthesize({ duration: brief.durationSeconds, cuts, impact: ctaStart, mood: brief.audio.mood || "confident", seed: brief.audio.seed ?? 7, dropAt: Object.values(T)[1]?.start ?? 0 });
-    musicFile = path.join(audioDir, "music.wav");
-    writeWav(musicFile, wav);
-    rights.push({ role: "music", projectPath: "assets/audio/music.wav", rights: "original, synthesised locally by adapters/audio/synth.mjs (no samples)" });
-  } else if (brief.audio.music === "file") {
-    musicFile = path.join(audioDir, "music" + path.extname(brief._media.music));
-    fs.copyFileSync(brief._media.music, musicFile);
-    rights.push({ role: "music", projectPath: path.relative(dir, musicFile), rights: brief.audio.musicRights || "supplied by user" });
-  }
-  if (musicFile || narration.length) {
-    const out = path.join(audioDir, "soundtrack.wav");
-    mixSoundtrack({ out, total: brief.durationSeconds, music: musicFile, musicGainDb: narration.length ? -2 : 0, voices: narration });
+  const sound = makeSoundtrack(brief, T, narration, audioDir);
+  rights.push(...sound.rights.map(({ file, ...r }) => ({ role: r.role, projectPath: path.relative(dir, file).split(path.sep).join("/"), rights: r.rights })));
+  if (sound.file) {
     audioRel = "assets/audio/soundtrack.wav";
-    log(`  audio: ${path.relative(ROOT, out)} (${durationOf(out).toFixed(2)}s)`);
+    log(`  audio: ${path.relative(ROOT, sound.file)} (${durationOf(sound.file).toFixed(2)}s)`);
   }
   if (brief.voice.captions !== false) captions = narration.filter((s) => s.text).map((s) => ({ start: s.start, dur: s.dur, text: s.caption || s.text, scene: s.scene })); // caption may differ from the spoken spelling
 

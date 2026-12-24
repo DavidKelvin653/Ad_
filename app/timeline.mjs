@@ -30,7 +30,7 @@ function shift(x, by) {
 export const split = (film, id, t, local = false) => {
   const i = at(film, id), x = film.scenes[i], k = snap(local ? t : t - starts(film)[i].start);
   if (x.shot === "explode") no("a shot with labelled parts cannot be split"); if (!(k >= MIN && x.dur - k >= MIN)) no(`both pieces must be at least ${MIN} second long`); if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`);
-  return edit(film, (s) => { const a = s[i], b = clone(a), whole = a.full ?? snap((a.skip || 0) + a.dur); a.full = b.full = whole; a.dur = k; b.dur = snap(x.dur - k); b.id = freshId(s, a.id); b.in = "cut"; b.skip = snap((a.skip || 0) + k); delete b.say; if (b.type === "clip") b.from = snap((a.from || 0) + k * (a.rate || 1)); s.splice(i + 1, 0, b); });
+  return edit(film, (s) => { const a = s[i], b = clone(a), whole = a.full ?? snap((a.skip || 0) + a.dur); a.full = b.full = whole; a.dur = k; b.dur = snap(x.dur - k); b.id = freshId(s, a.id); b.in = "cut"; b.skip = snap((a.skip || 0) + k); delete b.say; delete b.inFor; if (b.type === "clip") b.from = snap((a.from || 0) + k * (a.rate || 1)); s.splice(i + 1, 0, b); });
 };
 export const duplicate = (film, id) => { const i = at(film, id); if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`); return edit(film, (s) => s.splice(i + 1, 0, { ...clone(s[i]), id: freshId(s, s[i].id) })); };
 export const remove = (film, id) => { const i = at(film, id); if (film.scenes.length === 1) no("a film needs at least one scene"); return edit(film, (s) => s.splice(i, 1)); };

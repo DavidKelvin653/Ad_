@@ -30,13 +30,13 @@ export function durationOf(file) {
  * - narration segments are placed at absolute times with adelay
  * - result is loudness-normalised to about -16 LUFS integrated, -1.5 dBTP
  */
-export function mixSoundtrack({ out, total, music, musicGainDb = -4, voices = [] }) {
+export function mixSoundtrack({ out, total, music, musicGainDb = -4, musicFrom = 0, musicLoop = false, voices = [] }) {
   const inputs = [];
   const filters = [];
   let idx = 0;
   const labels = {};
   if (music) {
-    inputs.push("-i", music);
+    inputs.push(...(musicLoop ? ["-stream_loop", "-1"] : []), ...(musicFrom ? ["-ss", String(musicFrom)] : []), ...(musicLoop ? ["-t", String(total + 1)] : []), "-vn", "-i", music);
     filters.push(`[${idx}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${musicGainDb}dB,apad,atrim=0:${total}[mus]`);
     labels.music = "mus";
     idx++;

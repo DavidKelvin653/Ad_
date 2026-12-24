@@ -21,6 +21,7 @@ import { filmClaims } from "../templates/film/scenes.mjs";
 import { filmOptions, livePage, liveFile, newNonce } from "../engine/film.mjs";
 import { concepts } from "../engine/creative.mjs";
 import { spokenFile } from "../adapters/voice/voice.mjs";
+import { soundFile } from "../engine/soundtrack.mjs";
 import { chooseConcept } from "../engine/localmodel.mjs";
 import * as timeline from "../app/timeline.mjs";
 import * as reviews from "../engine/reviews.mjs";
@@ -34,7 +35,7 @@ const TOKEN = process.env.ACS_API_TOKEN || null;
 const MAX_UPLOAD = Number(process.env.ACS_MAX_UPLOAD_MB || 500) * 1024 * 1024;
 const APP_DIR = path.join(PKG_ROOT, "app");
 const UPLOADS = path.join(ROOT, "assets", "user", "uploads");
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".glb": "model/gltf-binary", ".css": "text/css; charset=utf-8", ".json": "application/json", ".mp4": "video/mp4", ".wav": "audio/wav", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".srt": "text/plain; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".svg": "image/svg+xml", ".webm": "video/webm" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".glb": "model/gltf-binary", ".css": "text/css; charset=utf-8", ".json": "application/json", ".mp4": "video/mp4", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".srt": "text/plain; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".svg": "image/svg+xml", ".webm": "video/webm" };
 
 // ───────────── helpers ─────────────
 const send = (res, code, body, type = "application/json") => {
@@ -60,7 +61,7 @@ function serveFile(res, abs, rootDir, req) {
   const type = MIME[path.extname(real).toLowerCase()] || "application/octet-stream";
   const size = fs.statSync(real).size;
   const range = req.headers.range && /bytes=(\d*)-(\d*)/.exec(req.headers.range);
-  if (range && type.startsWith("video/")) { // seeking in the app's <video> players
+  if (range && /^(video|audio)\//.test(type)) { // seeking in the app's <video> players
     const start = range[1] ? Number(range[1]) : 0, end = range[2] ? Number(range[2]) : size - 1;
     res.writeHead(206, { "content-type": type, "content-range": `bytes ${start}-${end}/${size}`, "accept-ranges": "bytes", "content-length": end - start + 1 });
     return fs.createReadStream(real, { start, end }).pipe(res);
@@ -288,8 +289,8 @@ on("PUT", "/api/settings", async (req, res) => {
 on("POST", "/api/uploads", async (req, res, q) => {
   const name = safeName(q.get("name"));
   const ext = path.extname(name).toLowerCase();
-  const kind = [".mp4", ".webm", ".mov", ".mkv", ".gif", ".m4v"].includes(ext) ? "video" : [".png", ".jpg", ".jpeg", ".webp"].includes(ext) ? "image" : ext === ".glb" ? "model" : null;
-  if (!kind) return fail(res, 415, "upload a screen recording (mp4, webm, mov, mkv, gif), a screenshot (png, jpg, webp) or a 3D model (glb)");
+  const kind = [".mp4", ".webm", ".mov", ".mkv", ".gif", ".m4v"].includes(ext) ? "video" : [".png", ".jpg", ".jpeg", ".webp"].includes(ext) ? "image" : ext === ".glb" ? "model" : [".mp3", ".wav", ".m4a"].includes(ext) ? "audio" : null;
+  if (!kind) return fail(res, 415, "upload a screen recording (mp4, webm, mov, mkv, gif), a screenshot (png, jpg, webp), a 3D model (glb) or music (mp3, wav, m4a)");
   const dir = path.join(UPLOADS, new Date().toISOString().slice(0, 7));
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${Date.now().toString(36)}-${name}`);
@@ -348,9 +349,12 @@ function filmFrom(f) {
   const bad = (m) => { throw Object.assign(new Error(m), { status: 400 }); };
   if (!f || typeof f !== "object" || !Array.isArray(f.scenes)) bad("film.scenes must be a list");
   const assets = Array.isArray(f.assets) ? f.assets.slice(0, 30) : [];
-  for (const a of assets) if (!a || !/^[a-z][a-z0-9-]{0,30}$/.test(a.role) || typeof a.path !== "string" || !/^assets\/(user\/uploads|demo)\//.test(a.path) || a.path.split("/").includes("..")) bad("film.assets: each needs a role and an uploaded file");
-  return { scenes: f.scenes, ...(f.look ? { look: f.look } : {}), ...(f.motionBlur ? { motionBlur: true } : {}), ...(f.voice ? { voice: f.voice, ...(f.captions === false ? { captions: false } : {}) } : {}), ...(f.mood ? { mood: f.mood } : {}), assets: assets.map(({ role, path: p }) => ({ role, path: p })), claims: (Array.isArray(f.claims) ? f.claims : []).filter((c) => typeof c === "string" && c.length <= 200).slice(0, 100) };
+  const ours = (p) => typeof p === "string" && /^assets\/(user\/uploads|demo)\//.test(p) && !p.split("/").includes("..");
+  if (f.track && !ours(f.track.path)) bad("film.track.path: an uploaded music file");
+  for (const a of assets) if (!a || !/^[a-z][a-z0-9-]{0,30}$/.test(a.role) || !ours(a.path)) bad("film.assets: each needs a role and an uploaded file");
+  return { scenes: f.scenes, ...(f.look ? { look: f.look } : {}), ...(f.motionBlur ? { motionBlur: true } : {}), ...(f.voice ? { voice: f.voice, ...(f.captions === false ? { captions: false } : {}) } : {}), ...(f.mood ? { mood: f.mood } : {}), ...(f.track ? { track: { path: f.track.path, ...(f.track.from ? { from: f.track.from } : {}) } } : {}), ...(f.musicDb ? { musicDb: f.musicDb } : {}), assets: assets.map(({ role, path: p }) => ({ role, path: p })), claims: (Array.isArray(f.claims) ? f.claims : []).filter((c) => typeof c === "string" && c.length <= 200).slice(0, 100) };
 }
+const filmFiles = (f) => [...f.assets.map((a) => a.path), ...(f.track ? [f.track.path] : [])];
 on("GET", "/api/film/options", (req, res) => send(res, 200, filmOptions()));
 // several different films from one request; nothing is saved or rendered
 on("POST", "/api/film/concepts", async (req, res) => {
@@ -366,11 +370,23 @@ on("POST", "/api/film/voice", async (req, res) => {
   try { const r = await mine; send(res, 201, { seconds: r.seconds, url: `/api/film/voice/${r.key}` }); } catch (e) { fail(res, 409, e.message); }
 });
 on("GET", "/api/film/voice/:key", (req, res, q, p) => { const f = spokenFile(p.key); return f ? serveFile(res, f, path.dirname(f), req) : fail(res, 404, "not found"); });
+/** The brief of an unsaved film, as the live picture and the sound preview need it. */
+async function draftBrief(b, music) {
+  const film = filmFrom(b.film), kit = store.read("brandKits").find((k) => k.id === b.brandKitId) || {}, aspect = b.aspect || "16:9";
+  const [brief] = (await runTask("film", { film: { ...film, claims: [...film.claims, ...unconfirmed(film)] }, id: "live", name: kit.name || String(b.name || "Film").slice(0, 80), colors: kit.colors?.length >= 3 ? kit.colors : undefined, logo: kit.logo, url: kit.url, cta: b.cta || kit.cta, tagline: kit.tagline, disclosure: kit.disclosure?.text ? kit.disclosure : undefined, aspects: [aspect], music }).catch((e) => { throw e.status ? e : Object.assign(e, { status: 400 }); })).briefs;
+  return { brief, film };
+}
+// everything one hears, mixed as a render would; waits its turn with the voice, because both use every core
+on("POST", "/api/film/sound", async (req, res) => {
+  const { brief } = await draftBrief(await json(req), true); if (waiting >= 30) return fail(res, 429, "too many sounds are waiting; try again in a moment");
+  waiting++; const mine = speaking.then(() => runTask("filmSound", { brief })).finally(() => { waiting--; }); speaking = mine.catch(() => {});
+  try { const r = await mine; send(res, 201, { seconds: r.seconds, url: r.key && `/api/film/sound/${r.key}` }); } catch (e) { fail(res, 409, e.message); }
+});
+on("GET", "/api/film/sound/:key", (req, res, q, p) => { const f = soundFile(p.key); return f ? serveFile(res, f, path.dirname(f), req) : fail(res, 404, "not found"); });
 // play an unsaved film in the browser: the page lives in memory for a while, for the person who asked
 const live = new Map();
 on("POST", "/api/film/live", async (req, res) => {
-  const b = await json(req), film = filmFrom(b.film), kit = store.read("brandKits").find((k) => k.id === b.brandKitId) || {}, aspect = b.aspect || "16:9";
-  const [brief] = (await runTask("film", { film: { ...film, claims: [...film.claims, ...unconfirmed(film)] }, id: "live", name: kit.name || String(b.name || "Film").slice(0, 80), colors: kit.colors?.length >= 3 ? kit.colors : undefined, logo: kit.logo, url: kit.url, cta: b.cta || kit.cta, tagline: kit.tagline, disclosure: kit.disclosure?.text ? kit.disclosure : undefined, aspects: [aspect], music: false })).briefs;
+  const b = await json(req), { brief, film } = await draftBrief(b, false);
   const nonce = newNonce(), page = livePage({ ...brief, render: { ...brief.render, fx: "lite" } }, { nonce, fileUrl: (p) => `/files/${p}` }), id = crypto.randomUUID();
   live.set(id, { html: page.html, nonce, who: req.who.name }); while (live.size > 40) live.delete(live.keys().next().value);
   send(res, 201, { url: `/live/page/${id}`, width: page.width, height: page.height, seconds: page.seconds, unconfirmed: unconfirmed(film) });
@@ -378,7 +394,7 @@ on("POST", "/api/film/live", async (req, res) => {
 const unconfirmed = (film) => [...new Set(filmClaims(film))].filter((c) => !film.claims.includes(c));
 on("POST", "/api/projects", async (req, res) => {
   const b = await json(req);
-  if (b.film) { b.film = filmFrom(b.film); b.inputs = b.film.assets.map((a) => a.path); b.durations = []; }
+  if (b.film) { b.film = filmFrom(b.film); b.inputs = filmFiles(b.film); b.durations = []; }
   if (!b.name || !Array.isArray(b.inputs) || (!b.inputs.length && !b.film)) return fail(res, 400, "name and inputs (uploaded file paths) are required");
   for (const i of b.inputs) if (!String(i).startsWith("assets/")) return fail(res, 400, "inputs must be uploaded files (assets/...)");
   const slug = String(b.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28) || "video";
@@ -399,7 +415,7 @@ on("PATCH", "/api/projects/:id", async (req, res, q, p) => {
   if (busyWith(pr.id)) return fail(res, 409, "a job of this project is still running; wait for it or cancel it first");
   const next = { ...pr, name: b.name ? String(b.name).slice(0, 80) : pr.name, brandKitId: b.brandKitId !== undefined ? b.brandKitId || null : pr.brandKitId, options: optionsFrom({ ...pr.options, ...b }) };
   if (b.edits && !pr.film) return fail(res, 400, "only films have a timeline to edit");
-  if (pr.film && (b.film || b.edits)) { next.film = filmFrom(b.film || pr.film); if (b.edits) next.film = { ...next.film, ...timeline.apply(next.film, b.edits) }; next.film = filmFrom(next.film); next.inputs = next.film.assets.map((a) => a.path); }
+  if (pr.film && (b.film || b.edits)) { next.film = filmFrom(b.film || pr.film); if (b.edits) next.film = { ...next.film, ...timeline.apply(next.film, b.edits) }; next.film = filmFrom(next.film); next.inputs = filmFiles(next.film); }
   let built;
   try { built = await buildBriefs(next); } catch (e) { return fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
   if (built.version === await versionOf(pr).catch(() => null) && next.name === pr.name) return fail(res, 409, "nothing changed");

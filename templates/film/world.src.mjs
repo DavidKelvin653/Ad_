@@ -260,7 +260,7 @@ async function mount({ canvas, fps, colors, level, look, model }) {
     const s = scenes.findLast((x) => T >= x.start - 1e-4) || scenes[0], frame = Math.round((T - s.start) * fps), t = clamp(frame / fps, 0, s.dur), now = `${s.el.id}:${frame}`; if (now === last) return; last = now; // the renderer may ask for a frame more than once
     const w = world(s), left = s.dur - t; let state;
     // half of a cut's effect belongs to the scene before it and half to the scene after
-    const D = 0.35, a = clamp(1 - t / D), b = clamp(1 - (left - 1 / fps) / D), cover = [0, 0, 0, 0], tint = (c, k) => { cover[0] = c[0]; cover[1] = c[1]; cover[2] = c[2]; cover[3] = Math.max(cover[3], k); };
+    const a = clamp(1 - t / s.c.inD), b = clamp(1 - (left - 1 / fps) / s.c.outD), cover = [0, 0, 0, 0], tint = (c, k) => { cover[0] = c[0]; cover[1] = c[1]; cover[2] = c[2]; cover[3] = Math.max(cover[3], k); };
     for (const [kind, k] of [[s.c.in, a], [s.c.out, b]]) { if (kind === "fade") tint([0, 0, 0], k); if (kind === "flash") tint([1, 1, 1], k ** 3); }
     const zoom = Math.max(s.c.in === "zoom" ? a : 0, s.c.out === "zoom" ? b : 0) ** 2 * 0.45, n = look.motionBlur ? 4 : 1;
     base.fx.render(Array.from({ length: n }, (_, i) => () => { state = { exposure: s.c.dim, ...w.step(Math.max(0, t + (s.c.skip || 0) - ((n - 1 - i) / n) * (0.5 / fps)), s.c.full || s.dur) }; return { scene: w.scene, camera: w.camera, ...state }; }), look, { frame, cover, zoom });

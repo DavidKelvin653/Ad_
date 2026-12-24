@@ -40,7 +40,7 @@ export function sceneKeys(dir, { quality, fps, chunkSeconds = Infinity, encoder 
   const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
   const tl = JSON.parse(fs.readFileSync(path.join(dir, "timeline.json"), "utf8"));
   const sections = {}, local = html.includes(" data-scene-local");
-  let shared = html.replace(/<section id="([\w-]+)"[\s\S]*?<\/section>/g, (m, id) => { sections[id] = m; return local ? "" : `<section ${id}/>`; });
+  let shared = html.replace(/(?:<video id="v-[\w-]+"[^>]*><\/video>\s*)?<section id="([\w-]+)"[\s\S]*?<\/section>/g, (m, id) => { sections[id] = m; return local ? "" : `<section ${id}/>`; });
   const caps = [];
   shared = shared.replace(/<div id="cap-\d+" class="clip caption" data-start="([\d.]+)" data-duration="([\d.]+)"[\s\S]*?<\/span><\/div>/g, (m, s, d) => { caps.push({ s: +s, e: +s + +d, html: m }); return ""; });
   shared = shared.replace(/<audio\b[^>]*>(?:<\/audio>)?/g, "");

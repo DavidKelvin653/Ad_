@@ -8,7 +8,7 @@ window.film = {
     for (const s of document.querySelectorAll("section[data-start]")) {
       const from = Number(s.dataset.start), on = t >= from - 1e-4 && t < from + Number(s.dataset.duration) - 1e-4;
       s.style.visibility = on ? "visible" : "hidden";
-      for (const v of s.querySelectorAll("video")) { v.style.visibility = s.style.visibility; const at = Number(v.dataset.mediaStart) + Math.max(0, t - from) * Number(v.dataset.playbackRate); if (on && Math.abs(v.currentTime - at) > 0.02) v.currentTime = at; }
+      for (const v of document.querySelectorAll(`video[id="v-${s.id}"]`)) { v.style.visibility = s.style.visibility; const at = Number(v.dataset.mediaStart) + Math.max(0, t - from) * Number(v.dataset.playbackRate); if (on && Math.abs(v.currentTime - at) > 0.02) v.currentTime = at; }
     }
     window.__timelines.main.time(t);
     dispatchEvent(new CustomEvent("hf-seek", { detail: { time: t } }));

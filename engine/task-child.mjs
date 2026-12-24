@@ -8,6 +8,7 @@ const TASKS = {
   export: async (a, ctx) => (await import("./exports.mjs")).exportVideo(a.projectId, a.preset, { ...a.opts, ...ctx }),
   briefs: async (a) => (await import("./screen.mjs")).screenBriefs(a),
   speak: async ({ text, voice }) => { const v = await import("../adapters/voice/voice.mjs"), { key, seconds } = v.speak(v.spoken(text), { voiceId: voice }); return { key, seconds }; },
+  filmSound: async ({ brief }) => (await import("./soundtrack.mjs")).filmSound(brief),
   film: async (a) => ({ briefs: (await import("./film.mjs")).filmBriefs(a) }),
   pack: async ({ id, quality }) => {
     const { exportPack } = await import("./pack.mjs"), { ROOT } = await import("../scripts/lib/brief.mjs");
@@ -20,6 +21,10 @@ const TASKS = {
       const g = (await import("../adapters/media/glb.mjs")).inspectGlb(file);
       if (g.problems.length) throw new Error(g.problems.join("; "));
       return { parts: g.parts.map((x) => x.name), triangles: g.triangles, copyright: g.copyright };
+    }
+    if (kind === "audio") {
+      const { probe } = await import("../adapters/media/ffmpeg.mjs"), p = probe(file); if (!p.streams.some((s) => s.codec_type === "audio") || !(p.format.duration > 0)) throw new Error("there is no sound in it");
+      return { duration: +Number(p.format.duration).toFixed(2) };
     }
     const m = await import("../adapters/media/analyze.mjs");
     if (kind === "video") {
