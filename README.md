@@ -84,6 +84,18 @@ In 9:16, text stays inside the platform safe zone (clear of the top bar, caption
 - `captionStyle.enabled` adds animated word-by-word captions from the narration (or from `caption` per script line, so the spoken and written forms can differ, e.g. "System dot I O" spoken, "Systeme.io" shown).
 - With `voice.mode: "kokoro"`, scene lengths follow the measured narration (each scene is at least as long as its line); creation stops if the voice would end after the video. Set `voice.timing: "fixed"` to keep the template's own scene lengths.
 
+## Free by default, paid compute optional
+
+```bash
+npm run caps                 # what this computer can do, and the safe settings
+npm run acceptance           # make the three sample productions and measure them here
+npm run acceptance:offline   # the same with networking disabled (Linux, root)
+npm run ad:all -- --brief <file> --cache   # re-render only the scenes that changed
+npm test
+```
+
+Everything runs locally at no extra cost. Paid render workers are off until an administrator approves one, with a hard monthly cap: [docs/COST_ARCHITECTURE.md](docs/COST_ARCHITECTURE.md). What is and isn't built: [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md). Measurements: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+
 ## Studio app & engine
 
 ```bash

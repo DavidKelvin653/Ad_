@@ -1,0 +1,54 @@
+{
+  "durationSeconds": 18,
+  "fps": 30,
+  "scenes": {
+    "intro": {
+      "start": 0,
+      "dur": 2.5667,
+      "end": 2.566666666666667,
+      "label": "Intro"
+    },
+    "demo": {
+      "start": 2.566666666666667,
+      "dur": 11.4333,
+      "end": 14,
+      "label": "Screen demo"
+    },
+    "cta": {
+      "start": 14,
+      "dur": 4,
+      "end": 18,
+      "label": "CTA"
+    }
+  },
+  "narration": [
+    {
+      "start": 0.25,
+      "dur": 1.856,
+      "text": "Invoices that chase themselves.",
+      "caption": "Invoices that chase themselves.",
+      "scene": "intro",
+      "offset": 0.25,
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 7.707,
+      "dur": 1.728,
+      "text": "Send the invoice in one click.",
+      "caption": "Send the invoice in one click.",
+      "scene": "demo",
+      "offset": 5.14,
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 14.3,
+      "dur": 1.813,
+      "text": "Try it free at ledgerly dot app.",
+      "caption": "Try it free at ledgerly.app.",
+      "scene": "cta",
+      "offset": 0.3,
+      "file": "assets/audio/vo-02.wav"
+    }
+  ],
+  "expectAudio": true
+}

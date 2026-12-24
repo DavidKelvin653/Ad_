@@ -64,7 +64,7 @@ npm run studio                                    # http://127.0.0.1:4317, local
 ACS_HOST=0.0.0.0 ACS_PORT=8080 ACS_API_TOKEN=… ACS_WORKSPACE=/data/tenant-a npm run studio
 ```
 
-With `ACS_API_TOKEN` set, every `/api` call needs `Authorization: Bearer <token>`. Uploads are capped by `ACS_MAX_UPLOAD_MB` (default 500). Renders run one at a time in a persistent queue (`studio-data/jobs.json`); a restart resumes queued work.
+With `ACS_API_TOKEN` set, every `/api` and `/files` call needs `Authorization: Bearer <token or scoped key>` (the web app asks for it once and keeps an HttpOnly session cookie). It is required to listen beyond this machine. Scopes, budgets, paid compute, webhooks and the SDK are in [COST_ARCHITECTURE.md](COST_ARCHITECTURE.md). Uploads are capped by `ACS_MAX_UPLOAD_MB` (default 500). Renders run one at a time in a persistent queue (`studio-data/jobs.json`); a restart resumes queued work.
 
 | Method & path | Body | Returns |
 |---|---|---|
@@ -81,6 +81,8 @@ With `ACS_API_TOKEN` set, every `/api` call needs `Authorization: Bearer <token>
 | `POST /api/projects/:id/publish` | `{date?}` | starts its refresh clock |
 | `POST /api/projects/:id/seen` | | marks an auto-prepared refresh as reviewed |
 | `POST /api/packs/:briefId?quality=final` | | upload pack files |
+| `POST /api/jobs/:id/cancel` | | stops a queued or running job |
+| `GET /api/capabilities` | | hardware, tools, models, safe preset |
 | `GET /api/jobs`, `GET /api/jobs/:id` | | status, progress `{index,total,projectId,step}`, results |
 | `POST /api/performance` | CSV text (Meta/TikTok/Google exports work) | insights: winners, by format, by hook angle, totals; each import is kept (last 24) for fatigue detection |
 | `GET /api/performance` | | insights from the last import |

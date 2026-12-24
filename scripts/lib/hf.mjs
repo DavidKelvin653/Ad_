@@ -27,9 +27,19 @@ export function hyperframesCli(args, opts = {}) {
 }
 
 /** Streaming variant for long renders: shows progress lines, returns {code, output}. */
-export function hyperframesStream(args, { cwd, logFile } = {}) {
+export function hyperframesStream(args, { cwd, logFile, signal } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [HF_BIN, ...args], { cwd, env: HF_ENV });
+    if (signal?.aborted) return resolve({ code: null, output: "", cancelled: true });
+    // own process group, so cancelling also stops the Chrome workers it launched
+    const child = spawn(process.execPath, [HF_BIN, ...args], { cwd, env: HF_ENV, detached: process.platform !== "win32" });
+    let cancelled = false;
+    const kill = () => {
+      cancelled = true;
+      const k = (sig) => { try { process.platform === "win32" ? child.kill(sig) : process.kill(-child.pid, sig); } catch {} };
+      k("SIGTERM");
+      setTimeout(() => k("SIGKILL"), 3000).unref();
+    };
+    signal?.addEventListener("abort", kill, { once: true });
     let output = "";
     const log = logFile ? fs.createWriteStream(logFile) : null;
     const onData = (d) => {
@@ -43,8 +53,9 @@ export function hyperframesStream(args, { cwd, logFile } = {}) {
     child.stdout.on("data", onData);
     child.stderr.on("data", onData);
     child.on("close", (code) => {
+      signal?.removeEventListener("abort", kill);
       log?.end();
-      resolve({ code, output });
+      resolve({ code: cancelled ? null : code, output, cancelled });
     });
   });
 }

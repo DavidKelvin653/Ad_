@@ -77,8 +77,9 @@ export async function detectCapabilities() {
     ollama: await ollama(),
   };
   const gpu = gpuInfo();
-  // Preset: one heavy job at a time; render workers bounded by free memory (each Chrome worker ~256-350 MB)
-  const workers = Math.max(1, Math.min(machine.cores - 1 || 1, Math.floor((machine.freeRamGB - 1.5) / 0.4), 6));
+  // Preset: one heavy job at a time; render workers bounded by free memory (measured: 4.3-6.0 GB resident
+  // for 3 workers at 1080p, see docs/BENCHMARKS.md, so budget ~1.8 GB per worker plus 0.5 GB)
+  const workers = Math.max(1, Math.min(machine.cores - 1 || 1, Math.floor((machine.freeRamGB - 0.5) / 1.8), 6));
   const preset = {
     heavyJobConcurrency: 1,
     renderWorkers: workers,
@@ -91,7 +92,7 @@ export async function detectCapabilities() {
     gpuEncoding: gpu.usable && gpu.ffmpegHardwareEncoders.length > 0,
   };
   const warnings = [];
-  if (machine.freeRamGB < 2) warnings.push(`only ${machine.freeRamGB} GB RAM free: renders use 1 worker and may be slow; close other apps`);
+  if (machine.freeRamGB < 4.1) warnings.push(`only ${machine.freeRamGB} GB RAM free: renders use 1 worker and may be slow; close other apps`);
   if (machine.diskFreeGB != null && machine.diskFreeGB < 3) warnings.push(`only ${machine.diskFreeGB} GB disk free in the workspace: renders need ~1-2 GB of temporary space`);
   if (models.kokoroRuntime && !models.kokoroModel) warnings.push("narration runtime is installed but the voice model is not downloaded; run `npm run models:voice` (about 340 MB, once) or keep voice off");
   if (!tools.ffmpeg) warnings.push("FFmpeg not found: install it (required)");

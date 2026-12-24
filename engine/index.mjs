@@ -9,6 +9,7 @@ import { createAd } from "../scripts/create-ad.mjs";
 import { renderAd } from "../scripts/render-ad.mjs";
 import { verifyAd } from "../scripts/verify-ad.mjs";
 import { exportPack } from "./pack.mjs";
+import { detectCapabilities } from "./capabilities.mjs";
 
 export { ROOT, PKG_ROOT, validateBrief, loadBrief, BriefError, CATEGORIES, createAd, renderAd, verifyAd };
 export { screenBriefs, collectScreenMedia, normaliseVideo, writeSrt } from "./screen.mjs";
@@ -16,6 +17,13 @@ export { analyzeVideo, analyzeImage, planEdit, directCamera, brandPalette, srcTo
 export { suggestHooks, FORMULAS } from "./hooks.mjs";
 export { exportPack, PLACEMENTS } from "./pack.mjs";
 export { PLANS, entitlementsFor, applyPlan } from "./plans.mjs";
+export { detectCapabilities, localOnly } from "./capabilities.mjs";
+export { direct } from "./director.mjs";
+export { Ledger, LedgerError, USD } from "./ledger.mjs";
+export { Compute } from "./compute.mjs";
+export { mockProvider, httpWorker, computePrice, redact } from "./providers.mjs";
+export { cleanup } from "./cleanup.mjs";
+export { sceneKeys, pruneSceneCache } from "./scenecache.mjs";
 export { ASPECTS } from "../templates/shared/base.mjs";
 
 export const VERSION = JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "package.json"), "utf8")).version;
@@ -38,8 +46,19 @@ export const TEMPLATES = [
  * @param {object} brief
  * @param {{quality?: "preview"|"final", pack?: boolean, onProgress?: (e: {step: string, projectId: string, detail?: any}) => void}} [opts]
  */
-export async function produce(brief, { quality = "preview", pack = false, onProgress = () => {} } = {}) {
+export async function produce(brief, { quality = "preview", pack = false, onProgress = () => {}, cache = true, signal, timeoutMs, allowFallback = true, workers } = {}) {
   validateBrief(structuredClone(brief)); // fail fast with every problem listed
+  // Capability fallbacks: no voice model → silent captions-free cut (reported); render workers sized to free memory
+  const caps = await detectCapabilities();
+  const warnings = [];
+  if (brief.voice?.mode === "kokoro" && !(caps.models.kokoroRuntime && caps.models.kokoroModel)) {
+    if (!allowFallback) throw new Error("narration needs the local voice model: run `npm run models:voice`, or set voice.mode to none");
+    brief = { ...brief, voice: { mode: "none" } };
+    warnings.push("voice-over skipped: the local voice model is not installed (npm run models:voice)");
+  }
+  if (brief.render?.gpu && !caps.preset.gpuEncoding) warnings.push("no usable GPU encoder on this machine: rendered on CPU");
+  if (caps.machine.freeRamGB < 1.5) throw new Error(`only ${caps.machine.freeRamGB} GB of RAM free: close other apps and try again (a render needs roughly 2 GB)`);
+  workers ??= caps.preset.renderWorkers;
   const dir = path.join(ROOT, "briefs", "generated");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${brief.projectId}.json`);
@@ -48,13 +67,13 @@ export async function produce(brief, { quality = "preview", pack = false, onProg
   onProgress({ step: "create", projectId: id });
   await createAd({ briefPath: file, force: true, quiet: true });
   onProgress({ step: "render", projectId: id });
-  const render = await renderAd({ project: id, quality });
+  const render = await renderAd({ project: id, quality, cache, signal, timeoutMs, workers });
   onProgress({ step: "verify", projectId: id });
   const qc = verifyAd({ project: id, quality });
   let packOut = null;
   if (pack && qc.pass) { onProgress({ step: "pack", projectId: id }); packOut = exportPack(id, { quality }); }
   const video = path.join(ROOT, "outputs", id, quality === "final" ? "ad.mp4" : "preview.mp4");
-  const result = { projectId: id, quality, pass: qc.pass, video: path.relative(ROOT, video).split(path.sep).join("/"), seconds: render?.seconds, qc: qc.results, pack: packOut && path.relative(ROOT, packOut.dir).split(path.sep).join("/") };
+  const result = { warnings, sceneCache: render?.sceneCache || null, projectId: id, quality, pass: qc.pass, video: path.relative(ROOT, video).split(path.sep).join("/"), seconds: render?.seconds, qc: qc.results, pack: packOut && path.relative(ROOT, packOut.dir).split(path.sep).join("/") };
   onProgress({ step: "done", projectId: id, detail: { pass: qc.pass } });
   return result;
 }

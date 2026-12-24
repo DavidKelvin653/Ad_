@@ -1,0 +1,32 @@
+{
+  "durationSeconds": 15,
+  "fps": 30,
+  "scenes": {
+    "hook": {
+      "start": 0,
+      "dur": 2.7667,
+      "end": 2.7666666666666666,
+      "label": "Visual hook"
+    },
+    "reveal": {
+      "start": 2.7666666666666666,
+      "dur": 4.5667,
+      "end": 7.333333333333333,
+      "label": "Hero product reveal"
+    },
+    "benefits": {
+      "start": 7.333333333333333,
+      "dur": 3.6667,
+      "end": 11,
+      "label": "Verified benefits"
+    },
+    "cta": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "CTA"
+    }
+  },
+  "narration": [],
+  "expectAudio": true
+}

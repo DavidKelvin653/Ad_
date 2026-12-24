@@ -4,6 +4,8 @@
 // preview: half-resolution copy of the composition, draft encoder settings -> outputs/<id>/preview.mp4
 // final:   full resolution -> outputs/<id>/ad.mp4 (written to a temp file, then swapped in)
 import fs from "node:fs";
+import crypto from "node:crypto";
+import { renderWithSceneCache } from "../engine/scenecache.mjs";
 import path from "node:path";
 import os from "node:os";
 import { parseArgs } from "node:util";
@@ -46,7 +48,10 @@ function halveCanvas(dir) {
   return { w: w2, h: h2 };
 }
 
-export async function renderAd({ project, quality = "preview", workers, skipCheck = false }) {
+export async function renderAd({ project, quality = "preview", workers, skipCheck = false, cache = false, signal, timeoutMs, tenant }) {
+  // cancellation and a hard time limit share one signal
+  const signals = [signal, timeoutMs ? AbortSignal.timeout(timeoutMs) : null].filter(Boolean);
+  const sig = signals.length > 1 ? AbortSignal.any(signals) : signals[0];
   const projDir = path.join(ROOT, "projects", project);
   if (!fs.existsSync(path.join(projDir, "index.html"))) throw new Error(`projects/${project}/index.html not found. Run ad:create first.`);
   if (!["preview", "final"].includes(quality)) throw new Error("--quality must be preview or final");
@@ -56,15 +61,22 @@ export async function renderAd({ project, quality = "preview", workers, skipChec
   const errors = [];
 
   let workDir = projDir;
+  const cleanup = [];
+  try {
   if (quality === "preview") {
     workDir = path.join(os.tmpdir(), `acs-preview-${project}-${process.pid}`);
     fs.rmSync(workDir, { recursive: true, force: true });
     copyDir(projDir, workDir);
     halveCanvas(workDir);
+    cleanup.push(workDir);
   }
 
   // 1) HyperFrames check (lint + layout + runtime). Errors stop the render.
   let check = null;
+  // a composition that already passed the check (same HTML, same renderer) is not checked again
+  const checkKey = crypto.createHash("sha256").update(fs.readFileSync(path.join(workDir, "index.html"))).update(versions().hyperframes || "").digest("hex");
+  const checkMemo = path.join(ROOT, ".cache", "checks", `${checkKey}.json`);
+  if (!skipCheck && fs.existsSync(checkMemo)) { skipCheck = true; check = JSON.parse(fs.readFileSync(checkMemo, "utf8")); console.log(`• check ${project}: unchanged since last pass (cached)`); }
   if (!skipCheck) {
     console.log(`• check ${project}`);
     const r = hyperframesCli(["check", "--json"], { cwd: workDir, allowFail: true });
@@ -78,6 +90,8 @@ export async function renderAd({ project, quality = "preview", workers, skipChec
     const errCount = ["lint", "runtime", "layout"].reduce((s, k) => s + n(k), 0);
     console.log(`  check ok=${check.ok} errors=${errCount}`);
     if (!check.ok) throw new Error(`hyperframes check failed for ${project}; see outputs/${project}/check-${quality}.json`);
+    fs.mkdirSync(path.dirname(checkMemo), { recursive: true });
+    fs.writeFileSync(checkMemo, JSON.stringify({ ok: true, at: new Date().toISOString() }));
   }
 
   // 2) Render to a temp name, then move into place (a failed render never clobbers a good file)
@@ -85,16 +99,29 @@ export async function renderAd({ project, quality = "preview", workers, skipChec
   const finalPath = path.join(outDir, name);
   const tmpPath = path.join(outDir, `.${name}.partial.mp4`);
   fs.rmSync(tmpPath, { force: true });
-  const args = ["render", "--output", tmpPath, "--fps", String(brief.render?.fps || 30), "--quality", quality === "final" ? "delivery" : "draft", "--strict"];
-  if (workers) args.push("--workers", String(workers));
-  console.log(`• render ${project} (${quality}) ...`);
+  cleanup.push(tmpPath);
+  const fps = brief.render?.fps || 30;
+  const common = ["--quality", quality === "final" ? "delivery" : "draft", "--strict", ...(workers ? ["--workers", String(workers)] : [])];
+  console.log(`• render ${project} (${quality}${cache ? ", scene cache" : ""}) ...`);
   const t0 = Date.now();
-  const res = await hyperframesStream(args, { cwd: workDir, logFile: path.join(outDir, `render-${quality}.log`) });
-  const elapsed = (Date.now() - t0) / 1000;
-  if (res.code !== 0 || !fs.existsSync(tmpPath)) {
-    errors.push(`render exited ${res.code}`);
-    throw new Error(`render failed (exit ${res.code}); log: outputs/${project}/render-${quality}.log`);
+  let sceneStats = null;
+  if (cache) {
+    const logFile = path.join(outDir, `render-${quality}.log`);
+    sceneStats = await renderWithSceneCache({
+      dir: workDir, out: tmpPath, quality, fps, renderArgs: common, tenant, signal: sig,
+      audio: fs.existsSync(path.join(workDir, "assets/audio/soundtrack.wav")) ? path.join(workDir, "assets/audio/soundtrack.wav") : null,
+      renderRange: (args, cwd) => hyperframesStream(args, { cwd, logFile, signal: sig }),
+    });
+    console.log(`  scenes: ${sceneStats.hits.length} reused, ${sceneStats.misses.length} rendered${sceneStats.misses.length ? ` (${sceneStats.misses.join(", ")})` : ""}`);
+  } else {
+    const res = await hyperframesStream(["render", "--output", tmpPath, "--fps", String(fps), ...common], { cwd: workDir, logFile: path.join(outDir, `render-${quality}.log`), signal: sig });
+    if (res.cancelled) throw Object.assign(new Error(timeoutMs && !signal?.aborted ? `render stopped: over the ${Math.round(timeoutMs / 1000)} s limit` : "render cancelled"), { cancelled: true });
+    if (res.code !== 0 || !fs.existsSync(tmpPath)) {
+      errors.push(`render exited ${res.code}`);
+      throw new Error(`render failed (exit ${res.code}); log: outputs/${project}/render-${quality}.log`);
+    }
   }
+  const elapsed = (Date.now() - t0) / 1000;
 
   // 3) Web-friendly faststart without re-encoding (stream copy) if moov is not already first
   if (!moovFirst(tmpPath)) {
@@ -108,8 +135,6 @@ export async function renderAd({ project, quality = "preview", workers, skipChec
   const p = probe(finalPath);
   const dur = Number(p.format.duration);
   ffmpeg(["-ss", String(Math.max(0, dur - 1.2)), "-i", finalPath, "-frames:v", "1", "-q:v", "3", path.join(outDir, quality === "final" ? "poster.jpg" : "preview-poster.jpg")]);
-
-  if (workDir !== projDir) fs.rmSync(workDir, { recursive: true, force: true });
 
   // 5) Manifest
   const v = p.streams.find((s) => s.codec_type === "video");
@@ -142,11 +167,16 @@ export async function renderAd({ project, quality = "preview", workers, skipChec
     audioCodec: a ? `${a.codec_name} ${a.sample_rate} Hz ${a.channels}ch` : null,
     sizeBytes: fs.statSync(finalPath).size,
     workers: workers || "auto",
+    sceneCache: sceneStats ? { reused: sceneStats.hits, rendered: sceneStats.misses } : null,
     errors,
   };
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
   console.log(`  ✓ ${path.relative(ROOT, finalPath)}  ${v.width}x${v.height}  ${dur.toFixed(2)}s  ${(manifest.renders[quality].sizeBytes / 1e6).toFixed(2)} MB  rendered in ${elapsed.toFixed(1)}s`);
   return manifest.renders[quality];
+  } finally {
+    // temp copies and partial files never outlive the render, whether it finished, failed or was cancelled
+    for (const p of cleanup) fs.rmSync(p, { recursive: true, force: true });
+  }
 }
 
 /** True when the 'moov' atom precedes 'mdat' (progressive playback can start immediately). */
@@ -173,12 +203,14 @@ export function moovFirst(file) {
 }
 
 if (process.argv[1]?.endsWith("render-ad.mjs")) {
-  const { values } = parseArgs({ options: { project: { type: "string" }, quality: { type: "string", default: "preview" }, workers: { type: "string" }, "skip-check": { type: "boolean", default: false } } });
+  const { values } = parseArgs({ options: { project: { type: "string" }, quality: { type: "string", default: "preview" }, workers: { type: "string" }, "skip-check": { type: "boolean", default: false }, cache: { type: "boolean", default: false }, timeout: { type: "string" } } });
   if (!values.project) {
-    console.error("Usage: npm run ad:render -- --project <id> [--quality preview|final] [--workers N] [--skip-check]");
+    console.error("Usage: npm run ad:render -- --project <id> [--quality preview|final] [--workers N] [--skip-check] [--cache] [--timeout seconds]");
     process.exit(2);
   }
-  renderAd({ project: values.project, quality: values.quality, workers: values.workers, skipCheck: values["skip-check"] }).catch((e) => {
+  const ac = new AbortController();
+  process.on("SIGINT", () => { console.error("\ncancelling…"); ac.abort(); });
+  renderAd({ project: values.project, quality: values.quality, workers: values.workers, skipCheck: values["skip-check"], cache: values.cache, timeoutMs: values.timeout ? Number(values.timeout) * 1000 : undefined, signal: ac.signal }).catch((e) => {
     console.error(`Error: ${e.message}`);
     process.exit(1);
   });

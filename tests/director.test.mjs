@@ -48,3 +48,12 @@ test("explainer: steps and facts must be verified claims", () => {
   b.verifiedClaims = ["Measure", "Cut"];
   assert.throws(() => validateBrief(b), (e) => e instanceof BriefError && e.problems.some((p) => p.includes("4 formats")));
 });
+
+test("educational narration: each step's line starts with its own step; software palette comes from the recording", () => {
+  const e = direct({ kind: "educational", name: "X", voice: "af_heart", steps: [{ title: "One" }, { title: "Two" }, { title: "Three" }], aspects: ["16:9"] }).briefs[0];
+  const lines = e.voice.script.filter((l) => l.scene === "steps");
+  assert.deepEqual(lines.map((l) => l.text), ["One.", "Two.", "Three."]);
+  assert.ok(lines[1].offset - lines[0].offset > 1.5 && lines[2].offset - lines[1].offset > 1.5);
+  const s = direct({ kind: "software", name: "Ledgerly", media: ["assets/demo/ledgerly-dashboard.png"], aspects: ["16:9"] });
+  assert.equal(s.plan.colors[2], "#4F46E5");
+});

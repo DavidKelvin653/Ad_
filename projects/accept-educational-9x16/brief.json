@@ -26,6 +26,7 @@
     "language": "en",
     "voiceId": "bf_emma",
     "captions": true,
+    "timing": "fixed",
     "script": [
       {
         "scene": "intro",
@@ -33,7 +34,23 @@
       },
       {
         "scene": "steps",
-        "text": "Analyse every frame. Cut the dead air. Zoom to each action. Render frame by frame."
+        "offset": 0.75,
+        "text": "Analyse every frame."
+      },
+      {
+        "scene": "steps",
+        "offset": 3.18,
+        "text": "Cut the dead air."
+      },
+      {
+        "scene": "steps",
+        "offset": 5.6,
+        "text": "Zoom to each action."
+      },
+      {
+        "scene": "steps",
+        "offset": 8.03,
+        "text": "Render frame by frame."
       },
       {
         "scene": "facts",

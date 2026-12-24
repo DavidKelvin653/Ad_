@@ -21,6 +21,8 @@ Screen media: `npm run screen -- --input assets/user/<rec.mp4|gif|screenshots> -
 
 Studio app/engine: `npm run studio` (server/index.mjs + app/), public API `engine/index.mjs`, docs/ENGINE.md. App data in `studio-data/` (git-ignored). `ACS_WORKSPACE` separates data from code.
 
+Costs: `engine/ledger.mjs` (SQLite, micro-USD), `engine/compute.mjs`, `engine/providers.mjs`; providers stay unapproved and `ACS_LOCAL_ONLY` on unless the owner asks. Never approve a provider or spend on their behalf. Mock costs are simulated: label them so.
+
 Campaigns: `campaigns/<name>.mjs` + `npm run campaign` (see README). Systeme.io screenshots live in `assets/user/systeme/` (git-ignored, also ignored when copied into `projects/sys-*/assets/media/` and `projects/auto-*/assets/media/`).
 
 Templates: `templates/<category>/build.mjs` (layout in container units: one design for 16:9, 9:16, 1:1 and half-res previews).

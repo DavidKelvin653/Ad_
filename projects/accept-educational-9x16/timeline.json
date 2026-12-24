@@ -4,25 +4,25 @@
   "scenes": {
     "intro": {
       "start": 0,
-      "dur": 4,
-      "end": 4,
+      "dur": 3.0333,
+      "end": 3.033333333333333,
       "label": "Title"
     },
     "steps": {
-      "start": 4,
-      "dur": 8.0333,
-      "end": 12.033333333333333,
+      "start": 3.033333333333333,
+      "dur": 10.9,
+      "end": 13.933333333333334,
       "label": "How it works"
     },
     "facts": {
-      "start": 12.033333333333333,
-      "dur": 5.9667,
-      "end": 18,
+      "start": 13.933333333333334,
+      "dur": 4.0333,
+      "end": 17.966666666666665,
       "label": "Key facts"
     },
     "cta": {
-      "start": 18,
-      "dur": 4,
+      "start": 17.966666666666665,
+      "dur": 4.0333,
       "end": 22,
       "label": "Summary + CTA"
     }
@@ -37,28 +37,56 @@
       "file": "assets/audio/vo-00.wav"
     },
     {
-      "start": 4.3,
-      "dur": 5.269,
-      "text": "Analyse every frame. Cut the dead air. Zoom to each action. Render frame by frame.",
-      "caption": "Analyse every frame. Cut the dead air. Zoom to each action. Render frame by frame.",
+      "start": 3.783,
+      "dur": 1.557,
+      "text": "Analyse every frame.",
+      "caption": "Analyse every frame.",
       "scene": "steps",
+      "offset": 0.75,
       "file": "assets/audio/vo-01.wav"
     },
     {
-      "start": 12.333,
+      "start": 6.213,
+      "dur": 1.216,
+      "text": "Cut the dead air.",
+      "caption": "Cut the dead air.",
+      "scene": "steps",
+      "offset": 3.18,
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 8.633,
+      "dur": 1.429,
+      "text": "Zoom to each action.",
+      "caption": "Zoom to each action.",
+      "scene": "steps",
+      "offset": 5.6,
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 11.063,
+      "dur": 1.557,
+      "text": "Render frame by frame.",
+      "caption": "Render frame by frame.",
+      "scene": "steps",
+      "offset": 8.03,
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 14.233,
       "dur": 3.861,
       "text": "10 samples per second analysed. 4 formats from one edit.",
       "caption": "10 samples per second analysed. 4 formats from one edit.",
       "scene": "facts",
-      "file": "assets/audio/vo-02.wav"
+      "file": "assets/audio/vo-05.wav"
     },
     {
-      "start": 18.3,
+      "start": 18.267,
       "dur": 1.109,
       "text": "Make your own",
       "caption": "Make your own",
       "scene": "cta",
-      "file": "assets/audio/vo-03.wav"
+      "file": "assets/audio/vo-06.wav"
     }
   ],
   "expectAudio": true

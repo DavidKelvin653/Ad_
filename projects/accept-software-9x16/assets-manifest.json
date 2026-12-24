@@ -1,0 +1,34 @@
+{
+  "projectId": "accept-software-9x16",
+  "demo": false,
+  "assets": [
+    {
+      "role": "screen",
+      "source": "assets/demo/.derived/ledgerly-screen.norm.mp4",
+      "projectPath": "assets/media/screen.mp4",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "role": "poster",
+      "source": "assets/demo/.derived/.derived/ledgerly-screen.norm.poster.png",
+      "projectPath": "assets/media/poster.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "role": "endFrame",
+      "source": "assets/demo/.derived/.derived/ledgerly-screen.norm.end.png",
+      "projectPath": "assets/media/endFrame.png",
+      "rights": "Screen recording/screenshots supplied by the user"
+    },
+    {
+      "role": "narration",
+      "projectPath": "assets/audio/",
+      "rights": "generated locally with Kokoro-82M (Apache-2.0 weights)"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

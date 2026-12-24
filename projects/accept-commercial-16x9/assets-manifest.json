@@ -1,0 +1,17 @@
+{
+  "projectId": "accept-commercial-16x9",
+  "demo": false,
+  "assets": [
+    {
+      "role": "product",
+      "source": "assets/demo/aurora-can.png",
+      "projectPath": "assets/media/product.png",
+      "rights": "DEMO: generated product render (fictional brand)"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

@@ -10,6 +10,8 @@ import { ROOT } from "../scripts/lib/brief.mjs";
 import { analyzeImage, brandPalette } from "../adapters/media/analyze.mjs";
 import { screenBriefs } from "./screen.mjs";
 import { suggestHooks } from "./hooks.mjs";
+import { timeline } from "../templates/shared/base.mjs";
+import { plan as explainerPlan } from "../templates/explainer/build.mjs";
 
 const slug = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36) || "video";
 const isVideo = (p) => /\.(mp4|webm|mov|mkv|gif|m4v)$/i.test(p);
@@ -58,17 +60,19 @@ export function direct(r) {
   const colors = paletteFrom(media, r.colors);
   const points = (r.points || []).slice(0, 4);
   const hookLines = r.hook ? (Array.isArray(r.hook) ? r.hook : lines2(r.hook)) : null;
-  let plan, briefs;
+  let plan, briefs, usedColors = colors;
 
   if (kind === "software") {
     if (!media.length) throw new Error("software walkthroughs need a screen recording or screenshots in media");
     plan = { kind, template: "screencast", why: media.some(isVideo) ? "a screen recording was supplied: auto-edit it with smart zoom" : "screenshots were supplied: animate them as a guided tour" };
     const hk = hookLines || suggestHooks({ product: r.name, pain: r.pain, outcome: r.outcome })[0]?.lines || [`See ${r.name}`, "in action."];
-    briefs = screenBriefs({
-      input: media, name: r.name, id, url: r.url, domain: r.url, colors, aspects, duration: r.duration || 20,
+    const sb = screenBriefs({
+      // no colours given: let the recording's own pixels decide
+      input: media, name: r.name, id, url: r.url, domain: r.url, colors: r.colors?.length >= 3 ? r.colors : undefined, aspects, duration: r.duration || 20,
       headline: hk, hookAccent: [lastWord(hk.at(-1))], callouts: r.callouts || points.map((p, i) => ({ at: i + 1, text: p.title || p })),
       benefitLine: r.benefitLine, cta: r.cta, disclosure: r.disclosure, narrate: r.voice ? { voiceId: r.voice } : undefined,
-    }).briefs;
+    });
+    ({ briefs, colors: usedColors } = sb);
   } else if (kind === "educational") {
     const steps = (r.steps || []).slice(0, 5);
     if (steps.length < 2) throw new Error("educational explainers need 2-5 steps");
@@ -76,12 +80,15 @@ export function direct(r) {
     plan = { kind, template: "explainer", why: `${steps.length} steps → process diagram${facts.length ? `, ${facts.length} verified facts → counting cards` : ""}` };
     const title = hookLines || lines2(r.title || `How ${r.name} works`);
     const dur = r.duration || Math.min(45, Math.round(3 + 1.2 + steps.length * 2.4 + (facts.length ? 4 : 0) + 4));
+    // each step's line is spoken as that step appears (same arithmetic as the template's step reveal)
+    const T = timeline(explainerPlan(steps.length, facts.length > 0), dur, 30);
+    const stepAt = (i) => +(0.6 + (i * (T.steps.dur - 1.2)) / steps.length + 0.15).toFixed(2);
     briefs = aspects.map((a) => ({
       ...base({ ...r, duration: dur }, colors, id, "explainer", a),
       hook: title.join(" "),
       verifiedClaims: [...steps.map((s) => s.title), ...facts.map((f) => `${f.value} ${f.label}`)],
       content: { kicker: r.subject || r.name, hookLines: title, hookAccent: [lastWord(title.at(-1))], steps: steps.map((s, i) => ({ title: s.title, text: s.text || "", icon: s.icon || ["target", "layers", "bolt", "chart", "check"][i] })), facts, stepsTitle: r.stepsTitle || "How it works", factsTitle: r.factsTitle || "Key facts", benefitLine: r.benefitLine || title.join(" ") },
-      ...(r.voice ? { voice: { mode: "kokoro", voiceId: r.voice, captions: true, script: [{ scene: "intro", text: title.join(" ") }, { scene: "steps", text: steps.map((s) => s.title).join(". ") + "." }, ...(facts.length ? [{ scene: "facts", text: facts.map((f) => `${f.value} ${f.label}`).join(". ") + "." }] : []), { scene: "cta", text: r.cta || "Learn more" }] } } : {}),
+      ...(r.voice ? { voice: { mode: "kokoro", voiceId: r.voice, captions: true, timing: "fixed", script: [{ scene: "intro", text: title.join(" ") }, ...steps.map((s, i) => ({ scene: "steps", offset: stepAt(i), text: `${s.title}.` })), ...(facts.length ? [{ scene: "facts", text: facts.map((f) => `${f.value} ${f.label}`).join(". ") + "." }] : []), { scene: "cta", text: r.cta || "Learn more" }] } } : {}),
     }));
   } else {
     if (points.length < 2) throw new Error("commercials need 2-4 points (benefits you can back up), e.g. points: [{title: \"No added sugar\"}, {title: \"Steeped for 18 hours\"}]");
@@ -106,5 +113,5 @@ export function direct(r) {
       }));
     }
   }
-  return { briefs, plan: { ...plan, aspects, colors, director: "deterministic" } };
+  return { briefs, plan: { ...plan, aspects, colors: usedColors, director: "deterministic" } };
 }

@@ -5,10 +5,10 @@
   "brand": {
     "name": "Ledgerly",
     "colors": [
-      "#0B1324",
-      "#F4F6FA",
-      "#2563EB",
-      "#7AA7FF"
+      "#0D0B1E",
+      "#F5F5FA",
+      "#5042E5",
+      "#8D84EE"
     ]
   },
   "objective": "Show Ledgerly in action",
@@ -208,7 +208,7 @@
   "durationSeconds": 18,
   "aspectRatio": "9:16",
   "captionStyle": {
-    "highlight": "#7AA7FF"
+    "highlight": "#8D84EE"
   },
   "voice": {
     "mode": "kokoro",

@@ -17,6 +17,8 @@ const DEFAULTS = {
   license: { plan: "free" },
   settings: { weeklyGoal: 3, refreshDays: 14, productName: "Studio", onboardingDismissed: false, autoRefresh: true },
   events: [],
+  apiKeys: [],
+  webhooks: [],
 };
 
 export function newId(prefix) {

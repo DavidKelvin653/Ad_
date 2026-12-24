@@ -1,6 +1,6 @@
 # Dependencies
 
-Versions are pinned in `package.json` / `package-lock.json` (`npm ci`). Checked on 14 Dec 2026. **Not legal advice:** confirm licences for your own commercial use and distribution.
+Versions are pinned in `package.json` / `package-lock.json` (`npm ci`). Versions and declared licences re-read from the installed packages on 24 Dec 2026. **Not legal advice:** confirm licences for your own commercial use and distribution.
 
 ## Core (required)
 
@@ -11,6 +11,7 @@ Versions are pinned in `package.json` / `package-lock.json` (`npm ci`). Checked 
 | FFmpeg / FFprobe | system (here: 6.1.1 Ubuntu build) | https://ffmpeg.org | LGPL-2.1+; this build has `--enable-gpl --enable-libx264` → GPL | H.264 encode (inside HyperFrames), audio mix/loudness, faststart remux, QC detectors |
 | Chrome / Chromium | system Chrome 158 (or HyperFrames' downloaded headless shell) | Google / Chromium | Chrome ToS / BSD-style | frame capture |
 | Node.js | ≥ 22.19 (tested 22.23.5) | https://nodejs.org | MIT | runtime |
+| SQLite (`node:sqlite`) | built into Node | https://nodejs.org | public domain | spend ledger; Node still marks this module experimental |
 | Inter, Space Grotesk, Playfair Display, Manrope | @fontsource 5.3.x | npm `@fontsource/*` | SIL OFL 1.1 | fonts embedded in projects (offline renders) |
 
 ## Optional
@@ -36,7 +37,7 @@ Versions are pinned in `package.json` / `package-lock.json` (`npm ci`). Checked 
 
 ## Licence flags before commercial distribution
 
-- **GSAP:** the Standard licence allows commercial use in most cases but restricts some competing-tool scenarios. Read it before shipping this tool itself as a product. Rendered videos are your content.
+- **GSAP (check before selling this app):** the Standard licence allows commercial use in most cases but restricts some competing-tool scenarios, which can include visual animation builders. Read it, or ask GSAP, before shipping this tool itself as a product. Rendered videos are your content.
 - **FFmpeg:** the build you install decides the terms. A GPL build (with x264) is fine for making videos, but redistributing that binary inside your own product brings GPL obligations.
 - **Narration stack:** phonemizer and eSpeak NG are GPL-3.0. Running them locally to make audio is fine; bundling them into a distributed closed product is not.
 - **Generated music** (`adapters/audio/synth.mjs`) is original code with no samples. **Demo assets** in `assets/demo/` are fictional and made for this repo. Replace them for real ads.

@@ -42,3 +42,6 @@ projects/ledgerly-red-*/
 projects/ledgerly-var-*/
 briefs/screen/ledgerly-red-*
 briefs/screen/ledgerly-var-*
+
+# render/narration/check caches (per workspace)
+.cache/

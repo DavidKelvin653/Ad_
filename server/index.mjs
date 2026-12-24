@@ -9,6 +9,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROOT, PKG_ROOT, screenBriefs, suggestHooks, FORMULAS, TEMPLATES, produce, exportPack, analyzeImage, analyzeVideo, brandPalette, normaliseVideo, entitlementsFor, applyPlan, VERSION, ASPECTS, validateBrief } from "../engine/index.mjs";
 import { recordUsage, PLANS } from "../engine/plans.mjs";
+import { detectCapabilities } from "../engine/capabilities.mjs";
+import { authenticate, openSession, originProblem, isLoopback, createKey, listKeys, revokeKey } from "./auth.mjs";
+import { addWebhook, deliver } from "./webhooks.mjs";
+import { Ledger, LedgerError, Compute, mockProvider, httpWorker, cleanup, redact, createAd, verifyAd } from "../engine/index.mjs";
 import * as store from "../engine/store.mjs";
 import { dashboard, parsePerformanceCsv, insights } from "../engine/retention.mjs";
 
@@ -70,6 +74,11 @@ function buildBriefs(project) {
 
 // ───────────── render queue (one at a time: renders are CPU-bound) ─────────────
 let running = false;
+let current = null; // { jobId, ac }
+const ledger = new Ledger();
+const TENANT = process.env.ACS_TENANT || "default"; // one workspace per tenant: files, caches, keys and ledger never mix
+const compute = new Compute({ ledger, providers: [httpWorker(), ...(process.env.ACS_MOCK_PROVIDERS === "1" ? [mockProvider()] : [])] });
+const LIMITS = { maxQueued: Number(process.env.ACS_MAX_QUEUED || 25), maxRenderSeconds: Number(process.env.ACS_MAX_RENDER_SECONDS || 900) };
 async function pump() {
   if (running) return;
   const jobs = store.read("jobs");
@@ -79,10 +88,13 @@ async function pump() {
   const save = (patch) => store.update("jobs", (js) => js.map((j) => (j.id === job.id ? { ...j, ...patch, updatedAt: new Date().toISOString() } : j)));
   save({ status: "running", startedAt: new Date().toISOString() });
   const results = [];
+  const ac = new AbortController();
+  current = { jobId: job.id, ac };
   try {
     for (const [i, b] of job.briefs.entries()) {
       save({ progress: { index: i, total: job.briefs.length, projectId: b.projectId, step: "starting" } });
-      const r = await produce(b, { quality: job.quality, pack: job.quality === "final", onProgress: (e) => save({ progress: { index: i, total: job.briefs.length, projectId: e.projectId, step: e.step } }) });
+      if (ac.signal.aborted) throw Object.assign(new Error("cancelled"), { cancelled: true });
+      const r = await produce(b, { quality: job.quality, pack: job.quality === "final", cache: true, signal: ac.signal, timeoutMs: LIMITS.maxRenderSeconds * 1000, onProgress: (e) => save({ progress: { index: i, total: job.briefs.length, projectId: e.projectId, step: e.step } }) });
       results.push(r);
       store.update("projects", (ps) => ps.map((p) => (p.id === job.projectId ? { ...p, renders: { ...(p.renders || {}), [b.projectId]: { ...r, at: new Date().toISOString() } }, updatedAt: new Date().toISOString() } : p)));
     }
@@ -92,9 +104,13 @@ async function pump() {
     } else store.track("render", { quality: "preview", count: results.length, projectId: job.projectId });
     save({ status: "done", results, finishedAt: new Date().toISOString() });
   } catch (e) {
-    save({ status: "failed", error: String(e.problems ? e.problems.join("; ") : e.message).slice(0, 2000), results });
+    if (e.cancelled || ac.signal.aborted) save({ status: "cancelled", results, finishedAt: new Date().toISOString() });
+    else save({ status: "failed", error: String(e.problems ? e.problems.join("; ") : e.message).slice(0, 2000), results });
   } finally {
     running = false;
+    current = null;
+    const fin = store.read("jobs").find((j) => j.id === job.id);
+    if (fin) deliver(`job.${fin.status}`, { id: fin.id, projectId: fin.projectId, quality: fin.quality, status: fin.status, error: fin.error, videos: (fin.results || []).map((r) => ({ projectId: r.projectId, pass: r.pass, video: r.video })) }).catch(() => {});
     setImmediate(pump);
   }
 }
@@ -117,6 +133,7 @@ function createRemix(src, b = {}, extra = {}) {
   return project;
 }
 function queueRender(project, quality = "preview") {
+  if (store.read("jobs").filter((j) => j.status === "queued").length >= LIMITS.maxQueued) throw Object.assign(new Error(`the render queue is full (${LIMITS.maxQueued} jobs); try again when some finish`), { status: 429 });
   const { briefs } = buildBriefs(project);
   const plan = applyPlan(briefs, { license: store.read("license"), usage: store.read("usage"), quality });
   if (!plan.ok) throw Object.assign(new Error(plan.reason), { status: 402 });
@@ -153,7 +170,7 @@ export function autoRefresh(now = new Date()) {
 
 // ───────────── routes ─────────────
 const routes = [];
-const on = (method, pattern, fn) => routes.push({ method, re: new RegExp("^" + pattern.replace(/:(\w+)/g, "(?<$1>[^/]+)") + "$"), fn });
+const on = (method, pattern, fn, scope = method === "GET" ? "read" : "render") => routes.push({ method, scope, re: new RegExp("^" + pattern.replace(/:(\w+)/g, "(?<$1>[^/]+)") + "$"), fn });
 
 on("GET", "/api/health", (req, res) => send(res, 200, { ok: true, version: VERSION, workspace: ROOT === PKG_ROOT ? "package" : "custom" }));
 on("GET", "/api/config", (req, res) => {
@@ -264,6 +281,14 @@ on("POST", "/api/packs/:briefId", (req, res, q, p) => {
 
 // jobs
 on("GET", "/api/jobs", (req, res) => send(res, 200, store.read("jobs").slice(-50).reverse().map(({ briefs, ...j }) => ({ ...j, count: briefs?.length }))));
+on("POST", "/api/jobs/:id/cancel", (req, res, q, p) => {
+  const j = store.read("jobs").find((x) => x.id === p.id);
+  if (!j) return fail(res, 404, "no such job");
+  if (j.status === "queued") { store.update("jobs", (js) => js.map((x) => (x.id === j.id ? { ...x, status: "cancelled", finishedAt: new Date().toISOString() } : x))); return send(res, 200, { id: j.id, status: "cancelled" }); }
+  if (j.status === "running" && current?.jobId === j.id) { current.ac.abort(); return send(res, 202, { id: j.id, status: "cancelling" }); }
+  send(res, 409, { error: `job is ${j.status}` });
+});
+on("GET", "/api/capabilities", async (req, res) => send(res, 200, await detectCapabilities()));
 on("GET", "/api/jobs/:id", (req, res, q, p) => { const j = store.read("jobs").find((x) => x.id === p.id); if (!j) return fail(res, 404, "no such job"); const { briefs, ...rest } = j; send(res, 200, { ...rest, count: briefs.length }); });
 
 // performance import (CSV text body)
@@ -293,21 +318,87 @@ on("POST", "/api/produce", async (req, res) => {
   send(res, 202, { id: job.id, status: "queued" });
 });
 
+// ───────────── access, budgets, providers ─────────────
+const ledgerErr = (res, e) => { if (!(e instanceof LedgerError)) throw e; fail(res, { budget_exceeded: 402, insufficient_credits: 402, provider_cap: 402, provider_not_approved: 403, provider_unavailable: 409, quote_expired: 410, quote_mismatch: 409, too_many_jobs: 429 }[e.code] || 400, e.message, { code: e.code }); };
+on("GET", "/api/me", (req, res) => send(res, 200, { name: req.who.name, scopes: req.who.scopes }));
+on("GET", "/api/providers", (req, res) => send(res, 200, compute.list()));
+on("GET", "/api/wallet", (req, res) => send(res, 200, { ...ledger.wallet(TENANT), currency: "micro-USD" }));
+function findBrief(b) {
+  const project = store.read("projects").find((x) => x.id === b.projectId);
+  if (!project) throw Object.assign(new Error("no such project"), { status: 404 });
+  const plan = applyPlan(buildBriefs(project).briefs.filter((x) => x.projectId === b.briefId), { license: store.read("license"), usage: {}, quality: "preview" });
+  if (!plan.briefs.length) throw Object.assign(new Error("no such video in this project"), { status: 404 });
+  return plan.briefs[0];
+}
+on("POST", "/api/quotes", async (req, res) => {
+  const b = await json(req), brief = findBrief(b);
+  try { send(res, 201, { ...compute.quote({ brief, provider: b.provider, tenant: TENANT }), free: "rendering on this machine costs nothing" }); } catch (e) { ledgerErr(res, e); }
+}, "spend");
+on("POST", "/api/compute", async (req, res) => {
+  const b = await json(req), brief = findBrief(b), id = brief.projectId;
+  const owner = b.funding === "owner";
+  if (owner && !req.who.scopes.includes("admin")) return fail(res, 403, "owner-funded jobs need the admin scope");
+  const dir = path.join(ROOT, "outputs", id), tmp = path.join(dir, ".worker");
+  try {
+    const r = await compute.run({
+      quote: { id: b.quoteId, provider: b.provider }, brief, maxAuthorised: b.maxAuthorised, idemKey: b.idempotencyKey && `${TENANT}:${b.idempotencyKey}`, funding: owner ? "owner" : "customer", outDir: tmp,
+      accept: async (file) => {
+        if (!file) return; // simulated provider: no video
+        const f = path.join(ROOT, "briefs", "generated", `${id}.json`);
+        fs.mkdirSync(path.dirname(f), { recursive: true });
+        fs.writeFileSync(f, JSON.stringify(brief, null, 2));
+        await createAd({ briefPath: f, force: true, quiet: true });
+        const final = path.join(dir, "ad.mp4"), old = `${final}.previous`;
+        if (fs.existsSync(final)) fs.renameSync(final, old);
+        fs.renameSync(file, final);
+        if (!verifyAd({ project: id, quality: "final" }).pass) { fs.rmSync(final); if (fs.existsSync(old)) fs.renameSync(old, final); throw new Error("the provider's video failed quality checks"); }
+        fs.rmSync(old, { force: true });
+      },
+    });
+    send(res, r.status === "committed" ? 200 : 502, { ...r, file: r.file ? `outputs/${id}/ad.mp4` : null });
+  } catch (e) { ledgerErr(res, e); } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}, "spend");
+// administrator only
+on("GET", "/api/budget", (req, res) => send(res, 200, ledger.status()), "admin");
+on("PUT", "/api/budget", async (req, res) => { const b = await json(req); try { ledger.setCap(b.category, b.micros); send(res, 200, ledger.status()); } catch (e) { ledgerErr(res, e); } }, "admin");
+on("POST", "/api/providers/:id/approve", async (req, res, q, p) => { const b = await json(req); try { ledger.approveProvider(p.id, { approvedBy: req.who.name, monthlyCap: b.monthlyCap }); send(res, 200, compute.list()); } catch (e) { ledgerErr(res, e); } }, "admin");
+on("POST", "/api/providers/:id/revoke", (req, res, q, p) => { ledger.revokeProvider(p.id); send(res, 200, compute.list()); }, "admin");
+on("POST", "/api/wallet/topup", async (req, res) => { const b = await json(req); try { send(res, 200, ledger.topUp(TENANT, b.micros, { ref: b.paymentRef, verified: b.verified === true })); } catch (e) { ledgerErr(res, e); } }, "admin");
+on("POST", "/api/reconcile", async (req, res) => { const b = await json(req); send(res, 200, ledger.reconcile(b)); }, "admin");
+on("GET", "/api/keys", (req, res) => send(res, 200, listKeys()), "admin");
+on("POST", "/api/keys", async (req, res) => { try { send(res, 201, createKey(await json(req))); } catch (e) { fail(res, 400, e.message); } }, "admin");
+on("DELETE", "/api/keys/:id", (req, res, q, p) => (revokeKey(p.id) ? send(res, 200, { ok: true }) : fail(res, 404, "no such key")), "admin");
+on("GET", "/api/webhooks", (req, res) => send(res, 200, store.read("webhooks").map(({ secret, ...h }) => h)), "admin");
+on("POST", "/api/webhooks", async (req, res) => { try { send(res, 201, addWebhook(await json(req))); } catch (e) { fail(res, 400, e.message); } }, "admin");
+on("DELETE", "/api/webhooks/:id", (req, res, q, p) => { store.update("webhooks", (hs) => hs.filter((h) => h.id !== p.id)); send(res, 200, { ok: true }); }, "admin");
+on("POST", "/api/cleanup", async (req, res) => { const b = await json(req); try { send(res, 200, cleanup({ days: b.days, dryRun: b.apply !== true })); } catch (e) { fail(res, 400, e.message); } }, "admin");
+
 // ───────────── server ─────────────
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://x");
     const p = decodeURIComponent(url.pathname);
+    const bad = originProblem(req, HOST);
+    if (bad) return fail(res, 403, bad);
+    if (p === "/api/session" && req.method === "POST") {
+      const c = openSession(String((await json(req)).token || ""), TOKEN);
+      if (!c) return fail(res, 401, "wrong token");
+      res.setHeader("set-cookie", c);
+      return send(res, 200, { ok: true });
+    }
+    req.who = authenticate(req, { master: TOKEN, host: HOST });
+    if ((p.startsWith("/api/") || p.startsWith("/files/")) && !req.who) return fail(res, 401, "missing or wrong API token");
     if (p.startsWith("/api/")) {
-      if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) return fail(res, 401, "missing or wrong API token");
       for (const r of routes) {
         if (r.method !== req.method) continue;
         const m = r.re.exec(p);
+        if (m && !req.who.scopes.includes(r.scope)) return fail(res, 403, `this needs the ${r.scope} scope`);
         if (m) return await r.fn(req, res, url.searchParams, m.groups || {});
       }
       return fail(res, 404, "no such endpoint");
     }
     if (p.startsWith("/files/")) {
+      if (!req.who.scopes.includes("read")) return fail(res, 403, "this needs the read scope");
       const relp = p.slice(7);
       const allowed = ["outputs/", "assets/user/uploads/", "assets/demo/"].find((x) => relp.startsWith(x));
       if (!allowed) return fail(res, 403, "forbidden");
@@ -316,11 +407,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== "GET") return fail(res, 405, "method not allowed");
     return serveFile(res, path.join(APP_DIR, p === "/" ? "index.html" : p), APP_DIR, req);
   } catch (e) {
-    if (!res.headersSent) fail(res, e.status || 500, e.status ? e.message : "server error", e.status ? {} : { detail: e.message.slice(0, 300) });
+    if (!res.headersSent) fail(res, e.status || 500, e.status ? e.message : "server error", e.status ? {} : { detail: redact(e.message).slice(0, 300) });
   }
 });
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (!isLoopback(HOST) && !TOKEN) { console.error("Refusing to listen beyond this machine without ACS_API_TOKEN."); process.exit(2); }
   setTimeout(autoRefresh, 5000).unref();
   setInterval(autoRefresh, 30 * 60 * 1000).unref();
   server.listen(PORT, HOST, () => console.log(`Studio ${VERSION} on http://${HOST}:${PORT}  (workspace ${ROOT})${TOKEN ? "  API token required" : ""}`));

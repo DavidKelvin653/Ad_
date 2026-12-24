@@ -17,7 +17,12 @@
     "assets:screen": "node scripts/record-demo-screen.mjs",
     "studio": "node server/index.mjs",
     "models:voice": "node scripts/models.mjs voice",
-    "caps": "node -e \"import(\\\"./engine/capabilities.mjs\\\").then(async m=>console.log(JSON.stringify(await m.detectCapabilities(),null,2)))\""
+    "caps": "node -e \"import(\\\"./engine/capabilities.mjs\\\").then(async m=>console.log(JSON.stringify(await m.detectCapabilities(),null,2)))\"",
+    "acceptance": "node scripts/acceptance.mjs",
+    "acceptance:offline": "unshare -n sh -c \"ip link set lo up 2>/dev/null; node scripts/acceptance.mjs\"",
+    "keys": "node scripts/keys.mjs",
+    "cleanup": "node scripts/cleanup.mjs",
+    "worker": "node server/worker.mjs"
   },
   "license": "UNLICENSED",
   "dependencies": {
@@ -39,6 +44,7 @@
   "exports": {
     ".": "./engine/index.mjs",
     "./engine": "./engine/index.mjs",
-    "./server": "./server/index.mjs"
+    "./server": "./server/index.mjs",
+    "./sdk": "./sdk/client.mjs"
   }
 }

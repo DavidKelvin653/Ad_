@@ -8,6 +8,9 @@ import fs from "node:fs";
 import { run, durationOf } from "../media/ffmpeg.mjs";
 import { hyperframesCli, HF_ENV } from "../../scripts/lib/hf.mjs";
 import { kokoroModelPresent } from "../../engine/capabilities.mjs";
+import crypto from "node:crypto";
+import { ROOT } from "../../scripts/lib/brief.mjs";
+const TTS_CACHE = path.join(ROOT, ".cache", "tts");
 
 export function kokoroAvailable() {
   for (const py of [HF_ENV.HYPERFRAMES_PYTHON, "python3", "python"].filter(Boolean)) {
@@ -46,9 +49,18 @@ export function makeNarration(brief, timelineMap, outDir) {
   const lines = v.script.filter((l) => !l.scene || timelineMap[l.scene]);
   lines.forEach((line, i) => {
     const file = path.join(outDir, `vo-${String(i).padStart(2, "0")}.wav`);
-    const args = ["tts", line.text, "--voice", v.voiceId || "af_heart", "--output", file];
-    if (v.speed) args.push("--speed", String(v.speed));
-    hyperframesCli(args);
+    // narration cache: the same line in the same voice at the same speed is synthesised once and reused
+    // (across variants, formats and re-renders); kept per workspace in .cache/tts/
+    const key = crypto.createHash("sha256").update(JSON.stringify(["kokoro-v1.0", v.voiceId || "af_heart", v.speed || 1, line.text])).digest("hex");
+    const cached = path.join(TTS_CACHE, `${key}.wav`);
+    if (fs.existsSync(cached)) fs.copyFileSync(cached, file);
+    else {
+      const args = ["tts", line.text, "--voice", v.voiceId || "af_heart", "--output", file];
+      if (v.speed) args.push("--speed", String(v.speed));
+      hyperframesCli(args);
+      fs.mkdirSync(TTS_CACHE, { recursive: true });
+      fs.copyFileSync(file, cached);
+    }
     const dur = durationOf(file);
     segs.push({ file, start: 0, dur: +dur.toFixed(3), text: line.text, caption: line.caption || line.text, scene: line.scene, offset: line.offset });
   });
