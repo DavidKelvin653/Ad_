@@ -36,14 +36,29 @@ The ledger is SQLite (`studio-data/ledger.sqlite`), in whole micro-dollars, with
 
 ## Selling credits
 
-Built for Paystack-style webhooks, off until you set a secret. Not yet run against Paystack itself: try its test mode first.
+Off until you set a key. Tested against a local stand-in for Paystack, **not yet against Paystack itself**.
 
-1. Set `ACS_PAYMENT_SECRET` (your Paystack secret key) on the server only. `ACS_PAYMENT_TEST=1` also accepts test-mode events, which are not real money.
-2. Administrator: `PUT /api/credits/packs {"id":"starter","amount":500000,"currency":"NGN","micros":3000000}`. The amount is in kobo; `micros` is the credit granted ($3).
-3. Your app: `POST /api/credits/orders {"packId":"starter"}` returns `reference`, `amount` and `currency`. Start the Paystack payment with exactly those. This step is yours to add.
-4. Paystack calls `POST /api/payments/webhook`. Credits are added only if the signature is valid and the amount and currency match the order, once per order.
+**Try it in test mode (no real money):**
+
+1. In your Paystack dashboard, copy the **test** secret key (`sk_test_…`). Set it on the server only: `ACS_PAYMENT_SECRET=sk_test_… ACS_LOCAL_ONLY=0 npm run studio`. Never put it in the app, a file in this repository or a chat.
+2. Add a pack: Account → Credits → Administrator (needs `ACS_API_TOKEN`), or `PUT /api/credits/packs {"id":"starter","amount":500000,"currency":"NGN","micros":3000000}`. The amount is in kobo; `micros` is the credit granted ($3).
+3. Buy it on the Credits screen with one of Paystack's test cards.
+4. For webhooks, Paystack needs a public HTTPS address: set `ACS_PUBLIC_URL=https://…` and enter `https://…/api/payments/webhook` in the dashboard. Without one, the studio asks Paystack about open orders when the buyer returns and every 5 minutes.
+5. Refund the test payment in the dashboard and check that the credits go.
+
+**What protects you**
+
+- The page the buyer returns to proves nothing. Credits are added only when Paystack confirms the payment, by a signed webhook or by answering the server's own question, for the exact amount and currency of an order this server made.
+- An order is credited once, however many confirmations arrive, together or repeated, and also after a crash in between.
+- Test credits live in a separate wallet and pay only for simulated jobs.
+- A live key (`sk_live_…`) is refused until all five steps on the Credits screen were seen working with Paystack's test mode, and then still needs `ACS_PAYMENT_LIVE=1`.
+- The buyer's email goes to Paystack for the receipt and is not stored here.
 
 A refund takes credits back in proportion. If they were already spent the wallet goes below zero, which blocks new paid jobs; free local rendering still works.
+
+**Returned automatically:** credits held for a job that fails, is cancelled or is cut off by a crash. The statement (`GET /api/credits/history`) shows every movement with the balance after it.
+
+**Not handled:** chargebacks (disputes) are ignored, so take those credits back yourself. Behind a proxy, Node needs `NODE_USE_ENV_PROXY=1` to reach Paystack.
 
 ## Turning on a render worker
 

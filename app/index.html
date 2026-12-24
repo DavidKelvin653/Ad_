@@ -2,29 +2,36 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Studio</title>
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
   <div class="shell">
     <aside class="side">
-      <div class="brand"><span class="logo-dot"></span><span id="product-name">Studio</span></div>
-      <nav>
-        <a href="#/home" data-nav="home"><i>⌂</i>Home</a>
-        <a href="#/create" data-nav="create" class="primary-nav"><i>＋</i>New video</a>
-        <a href="#/library" data-nav="library"><i>▦</i>Library</a>
-        <a href="#/kits" data-nav="kits"><i>◐</i>Brand kits</a>
-        <a href="#/results" data-nav="results"><i>↗</i>Results</a>
-        <a href="#/plan" data-nav="plan"><i>★</i>Plan &amp; settings</a>
+      <div class="brand"><span class="logo-dot"></span><span data-product>Studio</span></div>
+      <nav aria-label="Main">
+        <a href="#/home" data-nav="home"><i aria-hidden="true">⌂</i><span>Home</span></a>
+        <a href="#/library" data-nav="library"><i aria-hidden="true">▦</i><span>Videos</span></a>
+        <a href="#/create" data-nav="create" class="primary-nav"><i aria-hidden="true">＋</i><span>New video</span></a>
+        <a href="#/results" data-nav="results"><i aria-hidden="true">↗</i><span>Results</span></a>
+        <a href="#/account" data-nav="account"><i aria-hidden="true">◍</i><span>Account</span></a>
       </nav>
       <div class="side-foot">
         <div class="usage" id="usage-mini"></div>
-        <div class="muted small">Runs on your machine · no uploads to third parties</div>
+        <div class="muted small">Videos are made on this machine and stay here.</div>
       </div>
     </aside>
-    <main id="view" aria-live="polite"></main>
+    <div class="page">
+      <header class="top">
+        <div class="brand"><span class="logo-dot"></span><span data-product>Studio</span></div>
+        <button class="btn sm line" id="bell" aria-expanded="false" aria-controls="inbox"><span id="bell-text">Activity</span><b id="bell-count" hidden></b></button>
+      </header>
+      <section id="inbox" class="card" aria-label="Activity" hidden></section>
+      <main id="view"></main>
+    </div>
   </div>
+  <dialog id="dialog"></dialog>
   <div id="toast" role="status"></div>
   <script src="/app.js" type="module"></script>
 </body>

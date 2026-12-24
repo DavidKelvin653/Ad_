@@ -29,7 +29,7 @@ async function loadConfig() {
   const [c, me] = await Promise.all([api("/api/config"), api("/api/me")]);
   CONFIG = { ...c, me };
   document.title = CONFIG.productName;
-  $("#product-name").textContent = CONFIG.productName;
+  document.querySelectorAll("[data-product]").forEach((e) => (e.textContent = CONFIG.productName));
   const p = CONFIG.plan, used = CONFIG.usage.finalRenders;
   const cap = p.rendersPerMonth;
   $("#usage-mini").innerHTML = `<b>${esc(p.name)} plan</b> · ${used}${cap ? ` / ${cap}` : ""} final videos this month<div class="bar"><span style="width:${cap ? Math.min(100, (100 * used) / cap) : 12}%"></span></div>`;
@@ -49,7 +49,7 @@ async function home() {
         <div class="muted small">final videos this week</div>
         <div style="margin-top:8px"><span class="pill ${d.week.streakWeeks ? "ok" : "grey"}">🔥 ${d.week.streakWeeks}-week streak</span></div></div></div>
       </div>
-      <div class="card" style="grid-column:span 2"><h2>Next best actions</h2>
+      <div class="card span2"><h2>Next best actions</h2>
         ${d.next.length ? d.next.map((a, i) => `<div class="action"><span class="k">${i + 1}</span><span style="flex:1">${esc(a.label)}</span>${actionButton(a)}</div>`).join("") : `<div class="muted">You're all caught up. Make something new?</div>`}
       </div>
     </div>
@@ -73,6 +73,8 @@ async function home() {
 }
 function actionButton(a) {
   if (a.kind === "onboarding") return `<button class="btn sm" data-go="${{ brand: "#/kits", upload: "#/create", first: "#/create", pack: "#/library", variants: "#/create", results: "#/results" }[a.key] || "#/create"}">Do it</button>`;
+  if (a.kind === "approve") return `<button class="btn sm" data-go="#/project/${esc(a.projectId)}">Watch</button>`;
+  if (a.kind === "revise") return `<button class="btn sm" data-go="#/project/${esc(a.projectId)}">See feedback</button>`;
   if (a.kind === "ready") return `<button class="btn sm" data-go="#/project/${esc(a.projectId)}">Review</button>`;
   if (a.kind === "fatigue") return a.projectId ? `<button class="btn sm" data-remix="${esc(a.projectId)}">Refresh</button>` : `<button class="btn sm" data-go="#/results">See results</button>`;
   if (a.kind === "refresh" || a.kind === "winner") return `<button class="btn sm" data-remix="${esc(a.projectId)}">Make variants</button>`;
@@ -80,16 +82,18 @@ function actionButton(a) {
 }
 function projectGrid(list) {
   if (!list.length) return `<div class="card empty">No videos yet. <a href="#/create">Make your first one</a> from a screen recording.</div>`;
-  return `<div class="grid g4">${list.map((p) => {
+  return `<div class="grid g4 projects">${list.map((p) => {
     const first = (p.briefIds || []).find((id) => p.renders?.[id]) || p.briefIds?.[0];
     const poster = posterOf(first, p.renders);
     const due = p.publishedAt && (Date.now() - new Date(p.publishedAt)) / 86400000 >= CONFIG.settings.refreshDays;
-    return `<div class="card tight proj" data-open="${esc(p.id)}"><div class="thumb" style="${poster ? `background-image:url('${poster}')` : ""}">${poster ? "" : "not rendered yet"}</div>
+    return `<div class="card tight proj" data-open="${esc(p.id)}" tabindex="0" role="link"><div class="thumb" style="${poster ? `background-image:url('${poster}')` : ""}">${poster ? "" : "not rendered yet"}</div>
       <div style="margin-top:10px;font-weight:700">${esc(p.name)}</div>
-      <div class="row wrap" style="gap:6px;margin-top:6px">${p.publishedAt ? `<span class="pill ok">published</span>` : ""}${due ? `<span class="pill warn">refresh due</span>` : ""}${p.parentId ? `<span class="pill grey">remix</span>` : ""}<span class="muted small">${(p.briefIds || []).length} video${(p.briefIds || []).length === 1 ? "" : "s"} · ${ago(p.updatedAt)}</span></div></div>`;
+      <div class="row wrap" style="gap:6px;margin-top:6px">${reviewPill(p)}${p.publishedAt ? `<span class="pill ok">published</span>` : ""}${due ? `<span class="pill warn">refresh due</span>` : ""}${p.parentId ? `<span class="pill grey">remix</span>` : ""}<span class="muted small">${(p.briefIds || []).length} video${(p.briefIds || []).length === 1 ? "" : "s"} · ${ago(p.updatedAt)}</span></div></div>`;
   }).join("")}</div>`;
 }
-function wireProjectGrid() { view.querySelectorAll("[data-open]").forEach((c) => (c.onclick = () => (location.hash = `#/project/${c.dataset.open}`))); }
+function wireProjectGrid() { view.querySelectorAll("[data-open]").forEach((c) => { c.onclick = () => (location.hash = `#/project/${c.dataset.open}`); c.onkeydown = (e) => e.key === "Enter" && c.onclick(); }); }
+const PILLS = { waiting: ["warn", "needs approval"], changes_requested: ["warn", "changes requested"], rejected: ["bad", "rejected"], approved: ["ok", "approved"] };
+const reviewPill = (p) => { const s = p.review?.status; return PILLS[s] && !(s === "waiting" && !CONFIG.settings.requireApproval) ? `<span class="pill ${PILLS[s][0]}">${PILLS[s][1]}</span>` : ""; };
 
 // ───────────────── CREATE (wizard) ─────────────────
 const draft = { step: 1, uploads: [], kitId: null, hooks: [], callouts: [], aspects: ["9:16", "16:9"], durations: [20], background: "mesh", frame: "", cta: "", benefitLine: "", name: "", narrate: "", slots: {} };
@@ -255,53 +259,254 @@ async function upload(files) {
   create();
 }
 
-// ───────────────── PROJECT ─────────────────
-let pollTimer = null;
-async function project(id) {
-  clearTimeout(pollTimer);
-  const [p, jobs] = await Promise.all([api(`/api/projects/${id}`), api("/api/jobs")]);
-  if (p.autoRefreshOf && !p.seenAt) post(`/api/projects/${id}/seen`).catch(() => {});
-  const active = jobs.find((j) => j.projectId === id && (j.status === "queued" || j.status === "running"));
-  const failed = jobs.find((j) => j.projectId === id && j.status === "failed");
-  const free = CONFIG.plan.watermark;
-  const sign = p.approvalState || {}, waiting = sign.required && !sign.approved, canApprove = CONFIG.me.scopes.includes("approve");
-  const askAgain = waiting && sign.previews && !active; // nothing current to approve yet
-  view.innerHTML = `
-    <div class="row between wrap"><div><h1>${esc(p.name)}</h1><p class="sub">${plural((p.briefIds || []).length, "video")} · ${p.analysis?.duration ? `recording ${p.analysis.duration.toFixed(1)}s → edited ${p.analysis.editedDuration?.toFixed(1)}s, ${p.analysis.cameraMoves} smart-zoom moves` : plural(p.analysis?.screenshots || 0, "screenshot")}${p.parentId ? ` · ${p.autoRefreshOf ? "auto-refresh" : "remix"} of <a href="#/project/${esc(p.parentId)}">original</a>` : ""}${p.options?.narrate ? " · voice-over" : ""}</p></div>
-      <div class="row wrap"><button class="btn line" id="remix">Remix</button>${p.publishedAt ? `<span class="pill ok">published ${ago(p.publishedAt)}</span>` : `<button class="btn line" id="publish">Mark as published</button>`}${sign.required && sign.approved ? `<span class="pill ok">approved by ${esc({ local: "you", master: "an administrator" }[p.approval.by] || p.approval.by)} ${ago(p.approval.at)}</span>` : ""}${waiting && canApprove && !sign.previews ? `<button class="btn" id="approve" ${active ? "disabled" : ""}>Approve</button>` : ""}${askAgain ? `<button class="btn" id="previews">Render previews</button>` : ""}<button class="btn ${waiting ? "line" : ""}" id="final" ${active || waiting ? "disabled" : ""}>Render final</button></div></div>
-    ${active ? `<div class="notice info">Rendering ${esc(active.quality)} · ${active.progress ? `video ${active.progress.index + 1} of ${active.progress.total}: ${esc(active.progress.step)}` : "queued"}…</div>` : ""}
-    ${waiting && !active ? `<div class="notice info" id="sign-note" style="margin-top:10px">${sign.previews ? `Not ready for approval: ${esc(sign.previews)}.` : `${p.approval ? "This project changed after it was approved. " : ""}${canApprove ? "Watch every video below, then approve this version. Final rendering stays locked until you do." : "Waiting for someone with approval rights to approve this version. Final rendering is locked until then."}`}</div>` : ""}
-    ${failed && !active ? `<div class="notice">Last render failed: ${esc(failed.error)}</div>` : ""}
-    ${free ? `<div class="notice" style="margin-top:10px">Final videos on the ${esc(CONFIG.plan.name)} plan carry a small "${esc(free)}" mark. <a href="#/plan">Compare plans</a></div>` : ""}
-    <div class="vids" style="margin-top:18px">${(p.briefIds || []).map((bid) => {
-      const r = p.renders?.[bid], m = p.briefMeta?.[bid] || {};
-      return `<div class="card tight">${r ? `<video src="${fileUrl(r.video)}" controls preload="metadata" poster="${posterOf(bid, p.renders)}"></video>` : `<div class="thumb">${active ? "rendering…" : "not rendered"}</div>`}
-        <div style="margin-top:10px" class="hook-line">${esc(m.hook || "")}</div>
-        <div class="row wrap" style="gap:6px;margin-top:6px"><span class="pill grey">${esc(m.aspect)}</span><span class="pill grey">${esc(m.duration)}s</span>${r ? `<span class="pill ${r.pass ? "ok" : "bad"}">${r.quality} · QC ${r.pass ? "pass" : "fail"}</span>` : ""}</div>
-        ${r ? `<div class="row wrap" style="gap:6px;margin-top:10px"><a class="btn sm line" href="${fileUrl(r.video)}?download=1">Download</a>${r.quality === "final" ? `<button class="btn sm ghost" data-pack="${esc(bid)}">Upload pack</button>${p.exports720?.[bid] ? `<a class="btn sm line" href="${fileUrl(p.exports720[bid])}?download=1">Download 720p</a>` : `<button class="btn sm ghost" data-720="${esc(bid)}">Make 720p copy</button>`}` : ""}</div>` : ""}
-      </div>`;
-    }).join("")}</div>`;
-  $("#final").onclick = async () => { try { const j = await post(`/api/projects/${id}/render`, { quality: "final" }); toast(`${j.count} final video${j.count === 1 ? "" : "s"} queued`); loadConfig(); project(id); } catch (e) { toast(e.message); } };
-  const click = (sel, fn) => { const b = $(sel); if (b) b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { toast(e.message); } if (location.hash === `#/project/${id}`) project(id); }; };
-  click("#approve", async () => { await post(`/api/projects/${id}/approve`); toast("Approved. You can render the final now."); });
-  click("#previews", async () => { await post(`/api/projects/${id}/render`, { quality: "preview" }); toast("Previews are rendering…"); });
-  view.querySelectorAll("[data-720]").forEach((b) => (b.onclick = async () => {
-    b.disabled = true; b.textContent = "Making 720p…";
-    try { const r = await post(`/api/exports/${b.dataset["720"]}/720p`); b.outerHTML = `<a class="btn sm line" href="${fileUrl(r.file)}?download=1">Download 720p</a>`; }
-    catch (e) { toast(e.message); b.disabled = false; b.textContent = "Make 720p copy"; }
-  }));
-  $("#remix").onclick = () => remixDialog(id);
-  const pub = $("#publish");
-  if (pub) pub.onclick = async () => { await post(`/api/projects/${id}/publish`, {}); toast(`We'll remind you to refresh it in ${CONFIG.settings.refreshDays} days`); project(id); };
-  view.querySelectorAll("[data-pack]").forEach((b) => (b.onclick = async () => {
-    try {
-      const pk = await post(`/api/packs/${b.dataset.pack}`);
-      const links = Object.entries(pk.files).map(([k, f]) => `<a class="btn sm line" href="${fileUrl(f)}?download=1">${esc(k)}</a>`).join(" ");
-      b.outerHTML = `<div class="row wrap" style="gap:6px">${links}</div>`;
-    } catch (e) { toast(e.message); }
-  }));
-  if (active) pollTimer = setTimeout(() => location.hash === `#/project/${id}` && (loadConfig(), project(id)), 2500);
+// ───────────────── PROJECT: watch, comment, decide, export ─────────────────
+const who = (n) => (n === CONFIG.me.name || n === "local" ? "you" : n === "master" ? "an administrator" : n || "the studio");
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const when = (iso) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+const can = (scope) => CONFIG.me.scopes.includes(scope);
+const mb = (b) => `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`;
+const STEPS = { starting: "starting", create: "preparing", check: "checking the layout", render: "rendering", encode: "encoding", verify: "checking quality", pack: "packing", cancelling: "cancelling", done: "finishing" };
+const jobName = (j) => (j.kind === "export" ? `Export: ${exportLabels[j.preset] || j.preset}` : j.kind === "pack" ? "Upload pack" : j.kind === "cloud" ? "Provider render" : j.quality === "final" ? "Final video" : "Previews");
+const exportLabels = { "720p": "720p", "4k": "4K", tiktok: "TikTok", "instagram-reels": "Instagram Reels", "instagram-feed": "Instagram feed", youtube: "YouTube 1080p", "youtube-4k": "YouTube 4K", "youtube-shorts": "YouTube Shorts", "facebook-reels": "Facebook Reels", "facebook-feed": "Facebook feed" };
+function jobText(j) {
+  if (j.status === "queued") return j.error ? "Trying again after a problem…" : "Waiting for its turn…";
+  const p = j.progress || {};
+  return `${p.total > 1 ? `Video ${p.index + 1} of ${p.total}: ` : ""}${STEPS[p.step] || p.step || "starting"} · ${p.percent || 0}%`;
 }
+const jobCard = (j) => `<div class="job" data-job="${esc(j.id)}"><div class="row between"><b>${esc(jobName(j))}</b>${can("render") ? `<button class="btn sm line" data-cancel="${esc(j.id)}">Cancel</button>` : ""}</div>
+  <div class="small" data-jobtext>${esc(jobText(j))}</div><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${j.progress?.percent || 0}"><span style="width:${j.progress?.percent || 0}%"></span></div></div>`;
+function wireJobs(el) {
+  el.querySelectorAll("[data-cancel]").forEach((b) => (b.onclick = async () => { b.disabled = true; b.textContent = "Cancelling…"; try { await post(`/api/jobs/${b.dataset.cancel}/cancel`); } catch (e) { toast(e.message); } watch(); }));
+}
+function updateJob(j) {
+  document.querySelectorAll(`[data-job="${CSS.escape(j.id)}"]`).forEach((el) => { $("[data-jobtext]", el).textContent = jobText(j); const b = $(".bar", el); b.setAttribute("aria-valuenow", j.progress?.percent || 0); b.firstElementChild.style.width = `${j.progress?.percent || 0}%`; });
+}
+
+const HISTORY = { created: "Project created", changed: "Project changed", submitted: "Ready for approval", approved: "Approved", changes_requested: "Changes requested", rejected: "Rejected" };
+let REASONS = null;
+const reasonsOf = (d) => [...(d.reasons || []).filter((r) => r !== "other").map((r) => REASONS[r] || r), d.note].filter(Boolean).join(". ");
+
+async function project(id) {
+  const [p, comments, history, versions, jobs, reasons] = await Promise.all([api(`/api/projects/${id}`), api(`/api/projects/${id}/comments`), api(`/api/projects/${id}/history`), api(`/api/projects/${id}/versions`), api("/api/jobs"), REASONS || api("/api/review-reasons")]);
+  REASONS = reasons;
+  if (p.autoRefreshOf && !p.seenAt) post(`/api/projects/${id}/seen`).catch(() => {});
+  const st = p.approvalState, open = p.openJobs, rendering = open.some((j) => !j.kind || j.kind === "cloud");
+  const last = jobs.find((j) => j.projectId === id && j.status !== "queued" && j.status !== "running"), failed = last?.status === "failed" || last?.status === "cancelled" ? last : null;
+  const no = st.turnedDown && history.find((h) => ["changes_requested", "rejected"].includes(h.type) && h.number === st.versionNumber), numberOf = Object.fromEntries(versions.map((v) => [v.version, v.number]));
+  const finals = p.briefIds.length && p.briefIds.every((b) => p.renders?.[b]?.quality === "final" && p.renders[b].version === (versions.find((v) => v.number === st.versionNumber)?.version));
+  const canDecide = can("approve") && !rendering && (!st.previews || st.previews === "a video failed its quality check") && !finals;
+  // one main button: whatever moves this project forward
+  const main = rendering ? "" : st.previews && can("render") ? `<button class="btn" id="previews">Render previews</button>` : no && can("render") ? `<a class="btn" href="#/edit/${esc(id)}">Make the changes</a>` : st.required && !st.approved ? (canDecide && !st.previews ? `<button class="btn" id="approve">Approve</button>` : "") : !finals && !st.problem && can("render") ? `<button class="btn" id="final">Render final</button>` : "";
+  const state = no ? `<div class="notice"><b>${no.type === "rejected" ? "Rejected" : "Changes requested"}</b> by ${esc(who(no.by))}, ${esc(when(no.at))}: ${esc(reasonsOf(no))}</div>`
+    : rendering ? "" : st.previews ? `<div class="notice info">${esc(st.previews[0].toUpperCase() + st.previews.slice(1))}.</div>`
+    : st.required && !st.approved ? `<div class="notice info" id="sign-note">${canDecide ? "Watch every video below, then decide. The final stays locked until this version is approved." : "Waiting for someone with approval rights. The final stays locked until then."}</div>` : "";
+  view.innerHTML = `
+    <div class="row between wrap"><div style="min-width:0"><h1>${esc(p.name)}</h1><p class="sub">${st.versionNumber ? `Version ${st.versionNumber} · ` : ""}${plural(p.briefIds.length, "video")}${p.parentId ? ` · ${p.autoRefreshOf ? "auto-refresh" : "remix"} of <a href="#/project/${esc(p.parentId)}">original</a>` : ""}${p.options?.narrate ? " · voice-over" : ""} ${st.approved ? `<span class="pill ok">approved by ${esc(who(p.approval.by))}</span>` : no ? `<span class="pill ${no.type === "rejected" ? "bad" : "warn"}">${no.type === "rejected" ? "rejected" : "changes requested"}</span>` : ""}${p.publishedAt ? ` <span class="pill ok">published ${ago(p.publishedAt)}</span>` : ""}</p></div>
+      <div class="row wrap">${main}${canDecide && !no ? `<button class="btn line" data-decide="request_changes">Request changes</button><button class="btn bad" data-decide="reject">Reject</button>` : ""}${canDecide && no && !st.previews ? `<button class="btn line" id="approve">Approve after all</button>` : ""}</div></div>
+    ${state}
+    ${open.length ? `<div class="notice info" style="margin-top:10px">${open.map(jobCard).join("")}</div>` : ""}
+    ${failed ? `<div class="notice row between wrap" style="margin-top:10px"><span>${esc(jobName(failed))} ${failed.status === "cancelled" ? "was cancelled." : `failed: ${esc(failed.error)}`}${failed.results?.length ? ` ${plural(failed.results.length, "video")} already finished and kept.` : ""}</span>${can("render") && failed.kind !== "cloud" && failed.kind !== "pack" ? `<button class="btn sm" data-retry="${esc(failed.id)}">Try again</button>` : ""}</div>` : ""}
+    ${CONFIG.plan.watermark && !finals ? `<p class="muted small" style="margin-top:10px">Finals on the ${esc(CONFIG.plan.name)} plan carry a small “${esc(CONFIG.plan.watermark)}” mark. <a href="#/plan">Compare plans</a></p>` : ""}
+    <div class="vids" style="margin-top:18px">${p.briefIds.map((bid) => videoCard(p, bid, rendering)).join("")}</div>
+    <div class="row wrap" style="margin-top:22px">${can("render") ? `<a class="btn line" href="#/edit/${esc(id)}">Edit</a><button class="btn line" id="remix">Remix</button>${finals && !p.publishedAt ? `<button class="btn line" id="publish">Mark as published</button>` : ""}` : ""}</div>
+    <div class="grid g2" style="margin-top:22px">
+      <div class="card"><h2>History</h2><div class="tl">${history.map((h) => `<div><b>${HISTORY[h.type] || esc(h.type)}</b>${h.number ? ` · version ${h.number}` : ""}<div class="muted small">${h.by ? `${esc(who(h.by))}, ` : ""}${esc(when(h.at))}</div>${reasonsOf(h) ? `<div>${esc(reasonsOf(h))}</div>` : ""}</div>`).join("") || `<p class="muted small">Nothing yet.</p>`}</div></div>
+      <div class="card"><h2>Compare versions</h2>${versions.length < 2 ? `<p class="muted small">Every change makes a new version. When there are two, you can compare them here.</p>` : `<div class="row"><select id="va" aria-label="Older version">${versions.map((v, i) => `<option value="${v.number}" ${i === 1 ? "selected" : ""}>Version ${v.number}</option>`).join("")}</select><span>→</span><select id="vb" aria-label="Newer version">${versions.map((v) => `<option value="${v.number}">Version ${v.number}</option>`).join("")}</select></div><div id="diff" style="margin-top:12px"></div>`}</div>
+    </div>`;
+  wireJobs(view);
+  const act = (sel, fn) => view.querySelectorAll(sel).forEach((b) => (b.onclick = async () => { b.disabled = true; try { await fn(b); } catch (e) { toast(e.message); } if (location.hash === `#/project/${id}`) await project(id); watch(); }));
+  act("#final", async () => { const j = await post(`/api/projects/${id}/render`, { quality: "final" }); toast(`${plural(j.count, "final video")} queued`); loadConfig(); });
+  act("#previews", () => post(`/api/projects/${id}/render`, { quality: "preview" }));
+  act("[data-retry]", (b) => post(`/api/jobs/${b.dataset.retry}/retry`));
+  act("#publish", async () => { await post(`/api/projects/${id}/publish`, {}); toast(`We'll remind you to refresh it in ${CONFIG.settings.refreshDays} days`); });
+  act("[data-export]", async (b) => { const r = await post(`/api/exports/${b.dataset.brief}/${b.dataset.export}?background=1`); toast(r.status === "done" ? "Ready to download" : "Export started. You can leave this page."); });
+  const openNow = comments.filter((c) => !c.resolvedAt && c.versionNumber === st.versionNumber).length;
+  act("#approve", async () => { if (openNow && !confirm(`${plural(openNow, "comment")} on this version ${openNow === 1 ? "is" : "are"} still open. Approve anyway?`)) return; await post(`/api/projects/${id}/approve`); toast("Approved. The final can be rendered now."); });
+  view.querySelectorAll("[data-decide]").forEach((b) => (b.onclick = () => decideDialog(id, b.dataset.decide)));
+  const rm = $("#remix"); if (rm) rm.onclick = () => remixDialog(id);
+  p.briefIds.forEach((bid) => p.renders?.[bid] && wireComments(p, bid, comments, numberOf));
+  view.querySelectorAll("[data-pack]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true; b.textContent = "Packing…";
+    try { const pk = await post(`/api/packs/${b.dataset.pack}`); b.outerHTML = `<div class="row wrap" style="gap:6px">${Object.entries(pk.files).map(([k, f]) => `<a class="btn sm line" href="${fileUrl(f)}?download=1">${esc(k)}</a>`).join(" ")}</div>`; } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Make upload pack"; }
+  }));
+  if ($("#va")) { const show = () => compare(id); $("#va").onchange = $("#vb").onchange = show; show(); }
+}
+function videoCard(p, bid, rendering) {
+  const r = p.renders?.[bid], m = p.briefMeta?.[bid] || {}, ex = p.exports?.[bid] || [], final = r?.quality === "final";
+  const row = (x) => `<div class="exp"><span>${esc(x.label)}${x.note ? `<div class="muted small">${esc(x.note)}</div>` : ""}${x.problem ? `<div class="muted small">${esc(x.problem)}</div>` : ""}</span>${x.ready ? `<a class="btn sm line" href="${fileUrl(x.ready.file)}?download=1">Download ${mb(x.ready.bytes)}</a>` : x.problem || !can("render") ? "" : p.openJobs.some((j) => j.kind === "export" && j.briefId === bid && j.preset === x.preset) ? `<span class="muted small">working…</span>` : `<button class="btn sm ghost" data-export="${esc(x.preset)}" data-brief="${esc(bid)}">Export</button>`}</div>`;
+  return `<div class="card tight" id="v-${esc(bid)}">${r ? `<video src="${fileUrl(r.video)}?v=${encodeURIComponent(r.at || "")}" controls playsinline preload="metadata" poster="${posterOf(bid, p.renders)}?v=${encodeURIComponent(r.at || "")}"></video><div class="marks" aria-label="Comments on the timeline"></div>` : `<div class="thumb">${rendering ? "rendering…" : "not rendered yet"}</div>`}
+    <div style="margin-top:10px" class="hook-line">${esc(m.hook || "")}</div>
+    <div class="row wrap" style="gap:6px;margin-top:6px"><span class="pill grey">${esc(m.aspect)}</span><span class="pill grey">${esc(m.duration)}s</span>${r ? `<span class="pill ${final ? "ok" : ""}">${final ? "final" : "preview"}</span>${r.pass ? "" : `<span class="pill bad">failed quality check</span>`}` : ""}</div>
+    ${r ? `<div class="cmts"></div>
+    ${final ? `<details><summary>Download and export</summary>${ex.filter((x) => x.group === "size").map(row).join("")}<h3 style="margin-top:12px">Made for a platform</h3>${ex.filter((x) => x.group === "platform").map(row).join("")}<div style="margin-top:10px"><button class="btn sm ghost" data-pack="${esc(bid)}">Make upload pack</button><div class="muted small">Video, thumbnail and captions, named for your ad platform.</div></div></details>` : `<a class="link" href="${fileUrl(r.video)}?download=1">Download preview</a>`}` : ""}</div>`;
+}
+function wireComments(p, bid, all, numberOf) {
+  const card = document.getElementById(`v-${bid}`), video = $("video", card), box = $(".cmts", card), length = p.briefMeta[bid].duration, number = numberOf[p.renders[bid].version] ?? null, may = can("render") || can("approve");
+  const mine = all.filter((c) => c.briefId === bid), here = mine.filter((c) => c.versionNumber === number), older = mine.filter((c) => c.versionNumber !== number);
+  const seek = (t) => { video.currentTime = t; video.pause(); video.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+  const line = (c, old) => `<div class="cmt ${c.resolvedAt ? "done" : ""}"><button class="time" data-t="${c.time}" ${old ? "disabled" : ""}>${clock(c.time)}</button> ${esc(c.text)}<div class="muted small">${esc(who(c.by))}${old ? ` · version ${c.versionNumber ?? "?"}` : ""}${c.resolvedAt ? ` · done` : ""} ${may ? `<button class="link" data-done="${esc(c.id)}">${c.resolvedAt ? "Reopen" : "Mark done"}</button>` : ""}${c.by === CONFIG.me.name || can("admin") ? ` <button class="link" data-del="${esc(c.id)}">Delete</button>` : ""}</div></div>`;
+  box.innerHTML = `${here.map((c) => line(c)).join("")}${older.length ? `<details><summary>${plural(older.length, "comment")} on earlier versions</summary>${older.map((c) => line(c, true)).join("")}</details>` : ""}
+    ${may ? `<form class="row" style="margin-top:8px"><input name="text" maxlength="1000" autocomplete="off" aria-label="Comment at the current moment" placeholder="Comment at 0:00"><button class="btn sm line">Add</button></form>` : ""}`;
+  $(".marks", card).innerHTML = here.map((c) => `<button data-t="${c.time}" class="${c.resolvedAt ? "done" : ""}" style="left:${Math.min(98, Math.max(2, (100 * c.time) / length))}%" title="${esc(`${clock(c.time)} ${c.text}`)}" aria-label="${esc(`Go to comment at ${clock(c.time)}`)}"></button>`).join("");
+  card.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => seek(+b.dataset.t)));
+  const again = async () => wireComments(p, bid, await api(`/api/projects/${p.id}/comments`), numberOf);
+  const safe = (fn) => async (e) => { e?.preventDefault?.(); try { await fn(e); await again(); } catch (x) { toast(x.message); } };
+  box.querySelectorAll("[data-done]").forEach((b) => (b.onclick = safe(() => api(`/api/comments/${b.dataset.done}`, { method: "PATCH", body: JSON.stringify({ resolved: b.textContent === "Mark done" }) }))));
+  box.querySelectorAll("[data-del]").forEach((b) => (b.onclick = safe(() => api(`/api/comments/${b.dataset.del}`, { method: "DELETE" }))));
+  const f = $("form", box);
+  if (f) {
+    const hint = () => { f.text.placeholder = `Comment at ${clock(video.currentTime)}`; };
+    video.ontimeupdate = hint; hint();
+    f.text.onfocus = () => video.pause(); // the comment belongs to the picture you are looking at
+    f.onsubmit = safe(async () => { if (!f.text.value.trim()) throw new Error("Write a comment first"); await post(`/api/projects/${p.id}/comments`, { briefId: bid, time: +Math.min(video.currentTime, length).toFixed(2), text: f.text.value }); });
+  }
+}
+function decideDialog(id, decision) {
+  const d = $("#dialog"), picked = new Set(), reject = decision === "reject";
+  d.innerHTML = `<h2>${reject ? "Reject this version" : "Request changes"}</h2><p class="muted small">${reject ? "Use this when the idea itself is wrong." : "Say what should be different. The final stays locked until there is a new version."}</p>
+    <div class="chips" style="margin-top:14px">${Object.entries(REASONS).map(([k, v]) => `<button type="button" class="chip" aria-pressed="false" data-r="${k}">${esc(v)}</button>`).join("")}</div>
+    <label for="d-note">Note</label><textarea id="d-note" maxlength="2000" placeholder="${reject ? "Why?" : "e.g. Name the audience in the first two seconds"}"></textarea>
+    <div class="row between" style="margin-top:16px"><button class="btn line" id="d-no">Keep reviewing</button><button class="btn" id="d-yes">${reject ? "Reject version" : "Send request"}</button></div>`;
+  d.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { const k = b.dataset.r; picked.has(k) ? picked.delete(k) : picked.add(k); b.classList.toggle("on", picked.has(k)); b.setAttribute("aria-pressed", picked.has(k)); }));
+  $("#d-no").onclick = () => d.close();
+  $("#d-yes").onclick = async () => { try { await post(`/api/projects/${id}/review`, { decision, reasons: [...picked], note: $("#d-note").value }); d.close(); toast(reject ? "Version rejected" : "Changes requested"); project(id); } catch (e) { toast(e.message); } };
+  d.showModal();
+}
+async function compare(id) {
+  const box = $("#diff");
+  try {
+    const c = await api(`/api/projects/${id}/compare?a=${$("#va").value}&b=${$("#vb").value}`), pick = c.videos.filter((v) => v.a || v.b);
+    box.innerHTML = `${c.changes.map((x) => `<div class="cmt"><b>${esc(x.label)}</b><div class="minus">− ${esc(x.before)}</div><div class="plus">+ ${esc(x.after)}</div></div>`).join("") || `<p class="muted small">These two are the same.</p>`}
+      ${pick.length ? `${pick.map((v) => `<h3 style="margin-top:14px">${esc(v.label)}</h3><div class="row" style="align-items:flex-start">${[["a", v.a], ["b", v.b]].map(([k, f]) => `<div style="flex:1;min-width:0"><div class="muted small">Version ${c[k].number}</div>${f ? `<video src="${fileUrl(f)}" controls playsinline preload="metadata"></video>` : `<div class="thumb">no preview kept</div>`}</div>`).join("")}</div>`).join("")}<button class="btn sm line" id="both" style="margin-top:10px">Play side by side</button>` : ""}`;
+    const b = $("#both"); if (b) b.onclick = () => box.querySelectorAll("video").forEach((v) => { v.currentTime = 0; v.muted = true; v.play(); });
+  } catch (e) { box.textContent = e.message; }
+}
+
+// ───────────────── EDIT: answer a revision request; saving makes a new version ─────────────────
+async function edit(id) {
+  const [p, kits, comments, history, reasons] = await Promise.all([api(`/api/projects/${id}`), api("/api/brand-kits"), api(`/api/projects/${id}/comments`), api(`/api/projects/${id}/history`), REASONS || api("/api/review-reasons")]);
+  REASONS = reasons;
+  const o = structuredClone(p.options), no = p.approvalState.turnedDown && history.find((h) => ["changes_requested", "rejected"].includes(h.type) && h.number === p.approvalState.versionNumber), todo = comments.filter((c) => !c.resolvedAt);
+  const chips = (key, list, multi) => `<div class="chips" data-chips="${key}">${list.map(([v, l]) => { const on = multi ? o[key].includes(v) : (o[key] || "") === v; return `<button type="button" class="chip ${on ? "on" : ""}" aria-pressed="${on}" data-v="${esc(v)}">${esc(l)}</button>`; }).join("")}</div>`;
+  view.innerHTML = `<h1>Edit “${esc(p.name)}”</h1><p class="sub">Saving makes a new version. The old one stays in the history.</p>
+    ${no || todo.length ? `<div class="card" style="margin-bottom:18px"><h2>Feedback to answer</h2>${no ? `<p>${esc(reasonsOf(no))}</p>` : ""}${todo.map((c) => `<div class="cmt"><b>${clock(c.time)}</b> ${esc(c.text)} <span class="muted small">${esc(p.briefMeta?.[c.briefId]?.aspect || "")}</span></div>`).join("")}</div>` : ""}
+    <div class="card"><label for="e-name">Name</label><input id="e-name" value="${esc(p.name)}">
+      <label for="e-hooks">Openings <span class="muted small">(one per line; use | for a line break)</span></label><textarea id="e-hooks">${esc((o.hooks || []).map((h) => h.lines.join(" | ")).join("\n"))}</textarea>
+      <label for="e-call">Step labels <span class="muted small">(one per line: seconds, then the text)</span></label><textarea id="e-call">${esc((o.callouts || []).map((c) => `${c.at} ${c.text}`).join("\n"))}</textarea>
+      <div class="grid g2"><div><label for="e-cta">Call to action</label><input id="e-cta" value="${esc(o.cta || "")}" placeholder="from the brand kit"></div><div><label for="e-ben">End-card line</label><input id="e-ben" value="${esc(o.benefitLine || "")}" placeholder="from the brand kit"></div></div>
+      <label for="e-kit">Brand kit</label><select id="e-kit"><option value="">None</option>${kits.map((k) => `<option value="${esc(k.id)}" ${k.id === p.brandKitId ? "selected" : ""}>${esc(k.name)}</option>`).join("")}</select>
+      <label>Formats</label>${chips("aspects", CONFIG.aspects.map((a) => [a, a]), true)}<label>Length</label>${chips("durations", [15, 20, 30, 45].map((d) => [d, `${d}s`]), true)}
+      <label>Background</label>${chips("background", [["mesh", "mesh"], ["dark", "dark"], ["light", "light"]])}<label>Frame</label>${chips("frame", [["", "auto"], ["browser", "browser"], ["window", "window"], ["phone", "phone"], ["none", "none"]])}<label>Voice-over</label>${chips("narrate", VOICES)}
+      <label for="e-note">What changed <span class="muted small">(for the reviewer, optional)</span></label><input id="e-note" maxlength="500"></div>
+    <div class="row between" style="margin-top:16px"><a class="btn line" href="#/project/${esc(id)}">Cancel</a><button class="btn" id="e-save">Save and render previews</button></div>`;
+  view.querySelectorAll("[data-chips]").forEach((box) => { const k = box.dataset.chips, multi = Array.isArray(o[k]); box.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => {
+    const v = k === "durations" ? +b.dataset.v : b.dataset.v;
+    o[k] = multi ? (o[k].includes(v) ? o[k].filter((x) => x !== v) : [...o[k], v]) : v;
+    box.querySelectorAll("[data-v]").forEach((x) => { const on = multi ? o[k].map(String).includes(x.dataset.v) : (o[k] || "") === x.dataset.v; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+  })); });
+  $("#e-save").onclick = async () => {
+    const rows = (sel) => $(sel).value.split("\n").map((l) => l.trim()).filter(Boolean), before = new Map((o.hooks || []).map((h) => [h.lines.join(" | "), h]));
+    const callouts = rows("#e-call").map((l) => /^(\d+(?:\.\d+)?)\s*s?\s+(.+)$/.exec(l));
+    if (callouts.includes(null)) return toast("Start every step label with its time in seconds, e.g. 2.5 Send the invoice");
+    if (!o.aspects.length || !o.durations.length) return toast("Pick at least one format and one length");
+    const b = $("#e-save"); b.disabled = true; b.textContent = "Saving…";
+    try {
+      await api(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify({ name: $("#e-name").value.trim(), brandKitId: $("#e-kit").value, hooks: rows("#e-hooks").map((l) => before.get(l) || { lines: l.split("|").map((x) => x.trim()).filter(Boolean), accent: [], angle: "custom" }), callouts: callouts.map((m) => ({ at: +m[1], text: m[2] })), cta: $("#e-cta").value.trim() || undefined, benefitLine: $("#e-ben").value.trim() || undefined, aspects: o.aspects, durations: o.durations, background: o.background, frame: o.frame || undefined, narrate: o.narrate || null, note: $("#e-note").value }) });
+      await post(`/api/projects/${id}/render`, { quality: "preview" });
+      location.hash = `#/project/${id}`; watch();
+    } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Save and render previews"; }
+  };
+}
+
+// ───────────────── ACCOUNT: credits, brand kits, plan ─────────────────
+const accountTabs = (on) => `<nav class="tabs" aria-label="Account">${[["credits", "Credits"], ["kits", "Brand kits"], ["plan", "Plan & settings"]].map(([k, l]) => `<a href="#/${k}" class="${on === k ? "on" : ""}" ${on === k ? 'aria-current="page"' : ""}>${l.replace("&", "&amp;")}</a>`).join("")}</nav>`;
+const usd = (m) => { const v = Math.abs(m) / 1e6; return `${m < 0 ? "−" : ""}$${v.toFixed(v && v < 0.1 ? 4 : 2)}`; };
+const price = (minor, cur) => new Intl.NumberFormat([], { style: "currency", currency: cur }).format(minor / 100);
+async function credits(ref) {
+  const spend = can("spend");
+  const [w, pay, packs, orders] = await Promise.all([api("/api/wallet"), api("/api/payments/status"), api("/api/credits/packs"), spend ? api("/api/credits/orders") : []]);
+  const test = pay.mode === "test" || (w.test.balance !== 0 && !w.balance), bag = test ? w.test : w, wallet = test ? "test" : "main";
+  view.innerHTML = `${accountTabs("credits")}<h1>Credits</h1><p class="sub">Making videos on this machine is free and needs no credits. Credits pay only for optional rendering on a provider's machine, and never without your approval of the price.</p>
+    ${ref ? `<div class="notice info" id="order-note" role="status" style="margin-bottom:14px">Asking Paystack about your payment…</div>` : ""}
+    ${test ? `<div class="notice" style="margin-bottom:14px"><b>Test mode.</b> No real money moves. Test credits work only for simulated jobs.</div>` : ""}
+    <div class="grid g3"><div class="card"><div class="muted small">Available${test ? " (test)" : ""}</div><h1>${usd(bag.available)}</h1></div><div class="card"><div class="muted small">Held for running jobs</div><h1>${usd(bag.held)}</h1><div class="muted small">Returned if a job fails or is cancelled.</div></div><div class="card"><div class="muted small">Balance</div><h1>${usd(bag.balance)}</h1></div></div>
+    <div class="card" style="margin-top:18px"><h2>Buy credits</h2>${pay.checkout && packs.length && spend ? `<label for="c-mail">Email for the receipt <span class="muted small">(goes to Paystack; not stored here)</span></label><input id="c-mail" type="email" autocomplete="email" style="max-width:420px"><div class="row wrap" style="margin-top:14px">${packs.map((p) => `<button class="btn" data-buy="${esc(p.id)}">${usd(p.micros)} of credits for ${esc(price(p.amount, p.currency))}</button>`).join("")}</div>` : `<p class="muted">${esc(!spend ? "Your access key cannot buy credits." : pay.problem ? `Not available: ${pay.problem}.` : "No credit packs are on sale yet. An administrator can add one.")}</p>`}</div>
+    ${can("admin") ? `<div class="card" style="margin-top:18px"><h2>Administrator</h2><div class="row wrap">${packs.map((p) => `<span class="pill grey">${esc(p.id)}: ${usd(p.micros)} for ${esc(price(p.amount, p.currency))} <button class="link" data-rmpack="${esc(p.id)}" aria-label="Remove ${esc(p.id)}">Remove</button></span>`).join("")}</div>
+      <div class="grid g4"><div><label for="p-id">Pack name</label><input id="p-id" placeholder="starter"></div><div><label for="p-amt">Price</label><input id="p-amt" type="number" min="1" step="0.01" placeholder="5000"></div><div><label for="p-cur">Currency</label><input id="p-cur" value="NGN" maxlength="3"></div><div><label for="p-usd">Credits (USD)</label><input id="p-usd" type="number" min="0.01" step="0.01" placeholder="3"></div></div><button class="btn ghost" id="p-save" style="margin-top:12px">Save pack</button>
+      <h3 style="margin-top:20px">Before live payments</h3><p class="muted small">A live key is refused until each step has worked with Paystack's own test mode.</p>${pay.checks.map((c) => `<div class="check ${c.at ? "done" : ""}"><b>${c.at ? "✓" : ""}</b><span>${esc(c.label)}</span></div>`).join("")}</div>` : ""}
+    <div class="card" style="margin-top:18px"><h2>History</h2><div id="hist"></div></div>
+    ${orders.length ? `<div class="card" style="margin-top:18px"><h2>Orders</h2>${orders.map((o) => `<div class="exp"><span><b>${usd(o.credits)}</b> for ${esc(price(o.amount, o.currency))}${o.test ? ` <span class="pill grey">test</span>` : ""}<div class="muted small">${esc(when(o.at))} · ${esc(o.reference)}</div></span><span class="row"><span class="pill ${{ credited: "ok", waiting: "warn" }[o.status] || "grey"}">${esc(o.status)}</span>${o.status === "waiting" && pay.checkout ? `<button class="btn sm line" data-check="${esc(o.reference)}">Check</button>` : ""}</span></div>`).join("")}</div>` : ""}`;
+  const more = async (before) => {
+    const h = await api(`/api/credits/history?wallet=${wallet}&limit=25${before ? `&before=${before}` : ""}`), box = $("#hist"); $("#h-more")?.remove();
+    if (!before && !h.items.length) { box.innerHTML = `<p class="muted small">No movements yet.</p>`; return; }
+    box.insertAdjacentHTML("beforeend", h.items.map((i) => `<div class="exp"><span>${esc(i.text)}<div class="muted small">${esc(when(i.at))}</div></span><span style="text-align:right;white-space:nowrap"><b class="${i.change > 0 ? "plus" : i.change < 0 ? "minus" : "muted"}">${i.change ? `${i.change > 0 ? "+" : ""}${usd(i.change)}` : usd(i.amount)}</b><div class="muted small">balance ${usd(i.balance)}</div></span></div>`).join("") + (h.next ? `<button class="btn sm line" id="h-more" style="margin-top:10px">Show older</button>` : ""));
+    if (h.next) $("#h-more").onclick = () => more(h.next);
+  };
+  const act = (sel, fn) => view.querySelectorAll(sel).forEach((b) => (b.onclick = async () => { b.disabled = true; try { await fn(b); } catch (e) { toast(e.message); } b.disabled = false; }));
+  act("[data-buy]", async (b) => { const o = await post("/api/credits/checkout", { packId: b.dataset.buy, email: $("#c-mail").value }); location.href = o.url; });
+  act("[data-check]", (b) => { location.hash = `#/credits/${b.dataset.check}`; });
+  act("[data-rmpack]", async (b) => { await api(`/api/credits/packs/${b.dataset.rmpack}`, { method: "DELETE" }); credits(); });
+  act("#p-save", async () => { await api("/api/credits/packs", { method: "PUT", body: JSON.stringify({ id: $("#p-id").value.trim(), amount: Math.round($("#p-amt").value * 100), currency: $("#p-cur").value.trim().toUpperCase(), micros: Math.round($("#p-usd").value * 1e6) }) }); credits(); });
+  await more();
+  if (ref) confirmOrder(ref);
+}
+async function confirmOrder(ref) {
+  for (let i = 0; i < 8 && location.hash === `#/credits/${ref}`; i++) {
+    let o; try { o = await post(`/api/credits/orders/${encodeURIComponent(ref)}/verify`); } catch (e) { const n = $("#order-note"); if (n) n.textContent = e.message; return; }
+    if (location.hash !== `#/credits/${ref}`) return;
+    if (o.status === "credited") { history.replaceState(null, "", "#/credits"); await credits(); toast(o.message); return; }
+    $("#order-note").textContent = o.message;
+    if (o.status !== "waiting" || o.provider === "failed") return;
+    await new Promise((r) => setTimeout(r, 4000));
+  }
+}
+
+// ───────────────── ACTIVITY: jobs and notifications ─────────────────
+let watchTimer = null, known = null, openIds = "";
+const closeInbox = () => { $("#inbox").hidden = true; $("#bell").setAttribute("aria-expanded", "false"); };
+async function watch() {
+  clearTimeout(watchTimer);
+  let next = 8000;
+  try {
+    if (CONFIG && !document.hidden) {
+      const n = await api("/api/notifications"), jobs = n.active ? await api("/api/jobs?active=1") : [];
+      $("#bell-count").hidden = !n.unread; $("#bell-count").textContent = n.unread;
+      const run = jobs.find((j) => j.status === "running");
+      $("#bell-text").textContent = run ? `Working · ${run.progress?.percent || 0}%` : jobs.length ? "Waiting" : "Activity";
+      jobs.forEach(updateJob);
+      const ids = jobs.map((j) => j.id).sort().join(), changed = ids !== openIds; openIds = ids;
+      if (changed) loadConfig().catch(() => {});
+      if (!$("#inbox").hidden && (changed || n.items[0]?.id !== watch.top)) drawInbox(n, jobs);
+      watch.top = n.items[0]?.id;
+      // a job of this project started or ended: redraw, unless someone is typing or watching
+      const [, page, id] = location.hash.split("/");
+      if (changed && page === "project") { const busy = [...view.querySelectorAll("video")].some((v) => !v.paused) || view.querySelector("input:focus") || $("#dialog").open; if (!busy) project(id); else openIds = `${ids}?`; }
+      if (known) for (const x of n.items.filter((x) => !x.read && !known.has(x.id)).slice(0, 3)) { toast(x.title); if (window.Notification?.permission === "granted") { const d = new Notification(x.title, { body: x.body, tag: x.id }); d.onclick = () => { window.focus(); if (x.projectId) location.hash = `#/project/${x.projectId}`; }; } }
+      known = new Set(n.items.map((x) => x.id));
+      if (jobs.length) next = 1500;
+    }
+  } catch { next = 15000; } // offline or restarting: try again quietly
+  clearTimeout(watchTimer);
+  watchTimer = setTimeout(watch, next);
+}
+function drawInbox(n, jobs) {
+  const box = $("#inbox");
+  box.innerHTML = `${jobs.length ? `<h2>Working on</h2>${jobs.map(jobCard).join("")}` : ""}<div class="row between" style="margin-top:${jobs.length ? 16 : 0}px"><h2>Notifications</h2>${n.unread ? `<button class="link" id="n-all">Mark all read</button>` : ""}</div>
+    ${n.items.map((x) => `<button class="note ${x.read ? "" : "new"}" data-n="${esc(x.id)}" data-p="${esc(x.projectId || "")}" data-type="${esc(x.type)}"><b>${esc(x.title)}</b>${x.body ? `<div class="small">${esc(x.body)}</div>` : ""}<div class="muted small">${esc(when(x.at))}</div></button>`).join("") || `<p class="muted small">Approvals, change requests and finished videos show up here.</p>`}
+    ${window.Notification?.permission === "default" ? `<button class="btn sm line" id="n-ask" style="margin-top:12px">Also notify me on this device</button><div class="muted small">Works while the studio is open in a tab.</div>` : ""}`;
+  wireJobs(box);
+  const all = $("#n-all"); if (all) all.onclick = async () => { drawInbox(await post("/api/notifications/read", {}), jobs); watch(); };
+  const ask = $("#n-ask"); if (ask) ask.onclick = async () => { await Notification.requestPermission(); drawInbox(n, jobs); };
+  box.querySelectorAll("[data-n]").forEach((b) => (b.onclick = async () => { closeInbox(); post("/api/notifications/read", { ids: [b.dataset.n] }).then(watch).catch(() => {}); const to = b.dataset.p ? `#/project/${b.dataset.p}` : b.dataset.type.startsWith("credits") ? "#/credits" : null; if (to && location.hash === to) route(); else if (to) location.hash = to; }));
+}
+$("#bell").onclick = async () => {
+  if (!$("#inbox").hidden) return closeInbox();
+  try { const [n, jobs] = await Promise.all([api("/api/notifications"), api("/api/jobs?active=1")]); drawInbox(n, jobs); $("#inbox").hidden = false; $("#bell").setAttribute("aria-expanded", "true"); } catch (e) { toast(e.message); }
+};
+document.addEventListener("keydown", (e) => e.key === "Escape" && closeInbox());
+document.addEventListener("click", (e) => { if (!$("#inbox").hidden && !e.target.closest("#inbox,#bell") && e.target.isConnected) closeInbox(); });
+document.addEventListener("visibilitychange", () => !document.hidden && watch());
+
 async function remixDialog(id) {
   const p = await api(`/api/projects/${id}`);
   view.innerHTML = `<h1>Remix “${esc(p.name)}”</h1><p class="sub">Keep the recording, change what the audience sees. Fresh creative fights ad fatigue.</p>
@@ -325,12 +530,12 @@ async function remixDialog(id) {
 // ───────────────── LIBRARY / KITS / RESULTS / PLAN ─────────────────
 async function library() {
   const ps = await api("/api/projects");
-  view.innerHTML = `<div class="row between"><div><h1>Library</h1><p class="sub">${ps.length} project${ps.length === 1 ? "" : "s"}</p></div><a class="btn" href="#/create">New video</a></div>${projectGrid([...ps].reverse())}`;
+  view.innerHTML = `<div class="row between"><div><h1>Videos</h1><p class="sub">${ps.length} project${ps.length === 1 ? "" : "s"}</p></div><a class="btn" href="#/create">New video</a></div>${projectGrid([...ps].reverse())}`;
   wireProjectGrid();
 }
 async function kits() {
   const ks = await api("/api/brand-kits");
-  view.innerHTML = `<h1>Brand kits</h1><p class="sub">Your colours, CTA and disclosure, applied to every video.</p>
+  view.innerHTML = `${accountTabs("kits")}<h1>Brand kits</h1><p class="sub">Your colours, CTA and disclosure, applied to every video.</p>
     <div class="grid g3">${ks.map((k) => `<div class="card"><div class="row between"><h3>${esc(k.name)}</h3><button class="btn sm line" data-del="${esc(k.id)}">Delete</button></div><div class="row" style="gap:6px">${(k.colors || []).map((c) => `<span class="sw" style="background:${esc(c)}"></span>`).join("")}</div><p class="muted small" style="margin-top:8px">${esc(k.url)} · CTA “${esc(k.cta)}”${k.disclosure ? " · disclosure on" : ""}</p></div>`).join("")}</div>
     <div class="card" style="margin-top:18px"><h2>New brand kit</h2>${kitForm()}</div>`;
   $("#k-save").onclick = async () => { try { if (await saveKitFromForm()) kits(); } catch (e) { toast(e.message); } };
@@ -343,9 +548,9 @@ async function results() {
     <div class="card"><div class="row wrap"><input type="file" id="csv" accept=".csv,text/csv" style="max-width:360px"><button class="btn" id="imp">Import</button><span class="muted small">Needs ad name + impressions; clicks, conversions/results and spend are used when present. Stays on this machine.</span></div></div>
     ${ins.rows.length ? `
     <div class="grid g3" style="margin-top:18px">${ins.winners.map((w, i) => `<div class="card"><span class="pill ok">#${i + 1} by CTR</span><h3 style="margin-top:8px">${esc(w.ad)}</h3><div class="row" style="gap:18px"><div><div class="muted small">CTR</div><b>${pct(w.ctr)}</b></div><div><div class="muted small">CVR</div><b>${pct(w.cvr)}</b></div><div><div class="muted small">CPA</div><b>${w.cpa != null ? w.cpa.toFixed(2) : "—"}</b></div></div>${w.projectId ? `<button class="btn sm" data-remix="${esc(w.projectId)}" style="margin-top:12px">Make variations</button>` : `<div class="muted small" style="margin-top:10px">Not matched to a project</div>`}</div>`).join("")}</div>
-    ${ins.byAspect.length ? `<div class="card" style="margin-top:18px"><h2>By format</h2><table><tr><th>Format</th><th>Ads</th><th>Impressions</th><th>CTR</th></tr>${ins.byAspect.map((r) => `<tr><td>${esc(r.aspect)}</td><td>${r.ads}</td><td>${r.impressions.toLocaleString()}</td><td>${pct(r.ctr)}</td></tr>`).join("")}</table></div>` : ""}
-    ${ins.byAngle.length ? `<div class="card" style="margin-top:18px"><h2>By hook angle</h2><table><tr><th>Angle</th><th>Ads</th><th>CTR</th></tr>${ins.byAngle.map((r) => `<tr><td>${esc(r.angle)}</td><td>${r.ads}</td><td>${pct(r.ctr)}</td></tr>`).join("")}</table></div>` : ""}
-    <div class="card" style="margin-top:18px"><h2>All ads <span class="muted small">(${ins.matched} matched to projects; winners need ≥ ${ins.minImpressions} impressions)</span></h2><table><tr><th>Ad</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>Conv.</th><th>CPA</th></tr>${ins.rows.map((r) => `<tr><td>${esc(r.ad)}</td><td>${r.impressions.toLocaleString()}</td><td>${r.clicks.toLocaleString()}</td><td>${pct(r.ctr)}</td><td>${r.conversions}</td><td>${r.cpa != null ? r.cpa.toFixed(2) : "—"}</td></tr>`).join("")}</table></div>` : `<div class="card empty" style="margin-top:18px">No results yet.</div>`}`;
+    ${ins.byAspect.length ? `<div class="card" style="margin-top:18px"><h2>By format</h2><div class="scroll"><table><tr><th>Format</th><th>Ads</th><th>Impressions</th><th>CTR</th></tr>${ins.byAspect.map((r) => `<tr><td>${esc(r.aspect)}</td><td>${r.ads}</td><td>${r.impressions.toLocaleString()}</td><td>${pct(r.ctr)}</td></tr>`).join("")}</table></div></div>` : ""}
+    ${ins.byAngle.length ? `<div class="card" style="margin-top:18px"><h2>By hook angle</h2><div class="scroll"><table><tr><th>Angle</th><th>Ads</th><th>CTR</th></tr>${ins.byAngle.map((r) => `<tr><td>${esc(r.angle)}</td><td>${r.ads}</td><td>${pct(r.ctr)}</td></tr>`).join("")}</table></div></div>` : ""}
+    <div class="card" style="margin-top:18px"><h2>All ads <span class="muted small">(${ins.matched} matched to projects; winners need ≥ ${ins.minImpressions} impressions)</span></h2><div class="scroll"><table><tr><th>Ad</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>Conv.</th><th>CPA</th></tr>${ins.rows.map((r) => `<tr><td>${esc(r.ad)}</td><td>${r.impressions.toLocaleString()}</td><td>${r.clicks.toLocaleString()}</td><td>${pct(r.ctr)}</td><td>${r.conversions}</td><td>${r.cpa != null ? r.cpa.toFixed(2) : "—"}</td></tr>`).join("")}</table></div></div>` : `<div class="card empty" style="margin-top:18px">No results yet.</div>`}`;
   $("#imp").onclick = async () => { const f = $("#csv").files[0]; if (!f) return toast("Choose a CSV file"); try { await api("/api/performance", { method: "POST", body: await f.text(), headers: { "content-type": "text/csv" } }); toast("Results imported"); results(); } catch (e) { toast(e.message); } };
   view.querySelectorAll("[data-remix]").forEach((b) => (b.onclick = () => remixDialog(b.dataset.remix)));
 }
@@ -353,7 +558,7 @@ async function plan() {
   await loadConfig();
   const cur = CONFIG.plan.plan;
   const fmt = (v) => (v == null ? "Unlimited" : v);
-  view.innerHTML = `<h1>Plan &amp; settings</h1><p class="sub">You're on <b>${esc(CONFIG.plan.name)}</b>: ${CONFIG.usage.finalRenders} final videos this month. Previews are always unlimited.</p>
+  view.innerHTML = `${accountTabs("plan")}<h1>Plan &amp; settings</h1><p class="sub">You're on <b>${esc(CONFIG.plan.name)}</b>: ${CONFIG.usage.finalRenders} final videos this month. Previews are always unlimited.</p>
     <div class="grid g4">${Object.entries(CONFIG.plans).map(([k, p]) => `<div class="card plan ${k === cur ? "cur" : ""}"><h3>${esc(p.name)}</h3>${k === cur ? `<span class="pill">current</span>` : ""}
       <ul style="margin:10px 0 0 18px;font-size:13.5px;line-height:1.9"><li>${fmt(p.rendersPerMonth)} final videos / month</li><li>${p.watermark ? "Small watermark" : "No watermark"}</li><li>${fmt(p.brandKits)} brand kit${p.brandKits === 1 ? "" : "s"}</li><li>Up to ${p.variantsPerRender} hook variants at once</li><li>${p.seats} seat${p.seats === 1 ? "" : "s"}</li></ul></div>`).join("")}</div>
     <p class="muted small" style="margin-top:10px">Plans are set by your administrator or licence (studio-data/license.json).</p>
@@ -371,11 +576,13 @@ async function plan() {
 // ───────────────── router ─────────────────
 async function route() {
   const [, page = "home", arg] = location.hash.split("/");
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === page));
+  const nav = { project: "library", edit: "library", kits: "account", plan: "account", credits: "account" }[page] || page;
+  document.querySelectorAll("[data-nav]").forEach((a) => { a.classList.toggle("on", a.dataset.nav === nav); a.toggleAttribute("aria-current", a.dataset.nav === nav); });
+  closeInbox(); $("#dialog").close();
   try {
     if (!CONFIG) await loadConfig();
-    await ({ home, create, library, kits, results, plan, project: () => project(arg) }[page] || home)();
+    await ({ home, create, library, kits, results, plan, account: () => credits(), credits: () => credits(arg), project: () => project(arg), edit: () => edit(arg) }[page] || home)();
   } catch (e) { view.innerHTML = `<div class="card empty">Something went wrong: ${esc(e.message)}</div>`; }
 }
 window.addEventListener("hashchange", route);
-route();
+route().then(() => watch());

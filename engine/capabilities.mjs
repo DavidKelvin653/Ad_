@@ -85,7 +85,7 @@ export async function detectCapabilities() {
     renderWorkers: workers,
     previewScale: 0.5,
     maxFinalHeight: machine.ramGB >= 4 ? 1080 : 720,
-    allow4k: false, // only after a benchmark on this machine proves it (see npm run bench)
+    allow4k: false, // never a default size; the 4K export checks memory and disk itself (engine/exports.mjs)
     narration: models.kokoroRuntime && models.kokoroModel ? "kokoro" : "none",
     director: "deterministic", // a local Ollama model is used only when asked for (directWithModel)
     captions: tools.whisperCpp ? "script-timed (whisper.cpp available for supplied voice files)" : "script-timed",

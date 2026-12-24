@@ -21,6 +21,8 @@ Screen media: `npm run screen -- --input assets/user/<rec.mp4|gif|screenshots> -
 
 Studio app/engine: `npm run studio` (server/index.mjs + app/), public API `engine/index.mjs`, docs/ENGINE.md. App data in `studio-data/` (git-ignored). `ACS_WORKSPACE` separates data from code.
 
+Server jobs: heavy work goes through `runTask` (`engine/tasks.mjs`, one process per task) and the queue in `server/jobs.mjs`; never run FFmpeg, a render or analysis inside the server process. Reviews and versions: `engine/reviews.mjs`. Exports: `engine/exports.mjs`, docs/EXPORTS.md. Payments: `engine/credits.mjs` + `engine/paystack.mjs`; test mode only, never weaken the live-key gate or credit a wallet without provider proof.
+
 Costs: `engine/ledger.mjs` (SQLite, micro-USD), `engine/compute.mjs`, `engine/providers.mjs`; providers stay unapproved and `ACS_LOCAL_ONLY` on unless the owner asks. Never approve a provider or spend on their behalf. Mock costs are simulated: label them so.
 
 Campaigns: `campaigns/<name>.mjs` + `npm run campaign` (see README). Systeme.io screenshots live in `assets/user/systeme/` (git-ignored, also ignored when copied into `projects/sys-*/assets/media/` and `projects/auto-*/assets/media/`).

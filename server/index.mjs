@@ -335,6 +335,7 @@ on("PATCH", "/api/projects/:id", async (req, res, q, p) => {
   try { built = await buildBriefs(next); } catch (e) { return fail(res, 400, e.problems ? e.problems.join("; ") : e.message); }
   if (built.version === await versionOf(pr).catch(() => null) && next.name === pr.name) return fail(res, 409, "nothing changed");
   if (busyWith(pr.id)) return fail(res, 409, "a job of this project is still running; wait for it or cancel it first");
+  reviews.settle(pr.id, "approval_needed"); // that version is no longer the one to judge
   const v = reviews.saveVersion({ ...next, ...describe(next, built.briefs) }, built.version, { kit: kitFor(next), by: req.who.name });
   const saved = updateProject(pr.id, () => ({ name: next.name, brandKitId: next.brandKitId, options: next.options, ...describe(next, built.briefs), analysis: built.analysis, colors: built.colors }));
   reviews.record(pr.id, "changed", { by: req.who.name, version: built.version, number: v.number, note: String(b.note || "").slice(0, 500) || undefined });
@@ -364,6 +365,7 @@ async function decide(req, project, b) {
   const review = { ...d, by, at, version, versionNumber: number }, approval = d.status === "approved" ? { by, at, version } : null;
   updateProject(project.id, () => ({ review, approval }));
   reviews.record(project.id, d.status, { by, version, number, reasons: d.reasons, note: d.note });
+  reviews.settle(project.id, "approval_needed");
   const why = reviews.reasonText(d), title = { approved: `"${project.name}" was approved`, changes_requested: `Changes requested on "${project.name}"`, rejected: `"${project.name}" was rejected` }[d.status];
   reviews.notify({ type: d.status, projectId: project.id, title, body: why, scope: "render", by });
   deliver(`review.${d.status}`, { projectId: project.id, name: project.name, versionNumber: number, by, reasons: d.reasons, note: d.note }).catch(() => {});

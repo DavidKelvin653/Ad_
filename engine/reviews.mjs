@@ -27,13 +27,16 @@ export function notify({ type, projectId = null, title, body = "", scope = "read
   return n;
 }
 export const inbox = (who, limit = 30) => {
-  const mine = store.read("notifications").filter((n) => who.scopes.includes(n.scope)).map(({ readBy, scope, ...n }) => ({ ...n, read: readBy.includes(who.name) })).reverse();
+  const mine = store.read("notifications").filter((n) => who.scopes.includes(n.scope)).map(({ readBy, scope, ...n }) => ({ ...n, read: !!n.settled || readBy.includes(who.name) })).reverse();
   return { unread: mine.filter((n) => !n.read).length, items: mine.slice(0, limit) };
 };
 export function markRead(who, ids) {
   store.update("notifications", (ns) => ns.map((n) => ((!ids || ids.includes(n.id)) && !n.readBy.includes(who.name) ? { ...n, readBy: [...n.readBy, who.name] } : n)));
   return inbox(who);
 }
+
+/** Requests that someone has answered are no longer news to the others. */
+export const settle = (projectId, type) => store.update("notifications", (ns) => ns.map((n) => (n.projectId === projectId && n.type === type ? { ...n, settled: true } : n)));
 
 // ── versions ──
 const kitOf = (k) => (k ? { name: k.name, url: k.url, colors: k.colors, cta: k.cta, tagline: k.tagline, logo: k.logo, disclosure: k.disclosure?.text || null, claims: k.claims } : null);

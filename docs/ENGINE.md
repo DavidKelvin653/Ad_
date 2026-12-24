@@ -64,7 +64,11 @@ npm run studio                                    # http://127.0.0.1:4317, local
 ACS_HOST=0.0.0.0 ACS_PORT=8080 ACS_API_TOKEN=… ACS_WORKSPACE=/data/tenant-a npm run studio
 ```
 
-With `ACS_API_TOKEN` set, every `/api` and `/files` call needs `Authorization: Bearer <token or scoped key>` (the web app asks for it once and keeps an HttpOnly session cookie). It is required to listen beyond this machine. Scopes, budgets, paid compute, webhooks and the SDK are in [COST_ARCHITECTURE.md](COST_ARCHITECTURE.md). Uploads are capped by `ACS_MAX_UPLOAD_MB` (default 500). Renders run one at a time in a persistent queue (`studio-data/jobs.json`); a restart resumes queued work.
+With `ACS_API_TOKEN` set, every `/api` and `/files` call needs `Authorization: Bearer <token or scoped key>` (the web app asks for it once and keeps an HttpOnly session cookie). It is required to listen beyond this machine. Scopes, budgets, paid compute, webhooks and the SDK are in [COST_ARCHITECTURE.md](COST_ARCHITECTURE.md). Uploads are capped by `ACS_MAX_UPLOAD_MB` (default 500). Jobs are kept in a persistent queue (`studio-data/jobs.json`).
+
+**Jobs.** Rendering, exports, packs and media analysis each run in their own process, so the server keeps answering. One render runs at a time, with one export beside it. Progress is a percentage. Cancelling stops the whole process tree. A local job that hits a problem is tried once more by itself; after that it is `failed` and `retry` runs it again, keeping videos that were already finished. After a crash or restart, unfinished local jobs go back in the queue and reuse the scenes already rendered; a job interrupted three times is given up. Paid provider jobs are never rerun by themselves: they end as failed and their credits are returned.
+
+**Reviews.** Every distinct content of a project has a version number. A reviewer (`approve` scope) approves it, requests changes or rejects it; the last two need a reason. A version that was turned down cannot be rendered as a final until the project changes or a reviewer approves it after all. The last 10 previews of each video are kept for comparison.
 
 | Method & path | Body | Returns |
 |---|---|---|
@@ -75,17 +79,22 @@ With `ACS_API_TOKEN` set, every `/api` and `/files` call needs `Authorization: B
 | `POST /api/uploads?name=file.mp4` | raw file bytes | `{path, kind, w, h, duration, idleSeconds \| palette}` |
 | `GET/POST /api/brand-kits`, `PUT/DELETE /api/brand-kits/:id` | `{name, url, colors[4], cta, tagline, logo, disclosure{text,tag}, claims[]}` | kit(s) (402 when over plan) |
 | `POST /api/hooks/suggest` | `{product, pain, outcome, action, audience}` | `[{id, angle, lines, accent}]` |
-| `GET/POST /api/projects`, `GET/DELETE /api/projects/:id` | `{name, inputs[], brandKitId, hooks[], callouts[], aspects[], durations[], background, frame, redact[], benefitLine, cta}` | project (with `briefIds`, analysis, palette) |
-| `POST /api/projects/:id/render` | `{quality: "preview"\|"final", only?: [briefId]}` | `202 {id, count, remaining}` (402 over plan) |
+| `GET/POST /api/projects`, `GET/PATCH/DELETE /api/projects/:id` | `{name, inputs[], brandKitId, hooks[], callouts[], aspects[], durations[], background, frame, redact[], benefitLine, cta}` | project (with `briefIds`, analysis, palette) |
+| `POST /api/projects/:id/render` | `{quality: "preview"\|"final"}` | `202 {id, count, remaining}` (402 over plan; the same request twice is one job) |
 | `POST /api/projects/:id/remix` | `{hooks?, aspects?, durations?, background?, frame?, name?}` | new linked project |
 | `POST /api/projects/:id/approve` | | signs off this exact version (`approve` scope); 409 if its previews are missing, failed or out of date |
-| `POST /api/exports/:briefId/720p` | | 720p copy of the final: `{file, width, height, bytes}` |
+| `POST /api/projects/:id/review` | `{decision: "approve"\|"request_changes"\|"reject", reasons[], note}` | the decision (`approve` scope); reasons from `GET /api/review-reasons` |
+| `GET /api/projects/:id/history`, `/versions`, `/compare?a=1&b=2` | | decisions and changes; version list; what changed, with both previews |
+| `GET/POST /api/projects/:id/comments`, `PATCH/DELETE /api/comments/:id` | `{briefId, time, text}`; `{resolved}` | comments at a second of the video |
+| `GET /api/notifications`, `POST /api/notifications/read` | `{ids?}` | `{unread, items, active}` |
+| `GET /api/exports/:briefId` | | every size and platform format: ready, possible, or why not ([EXPORTS.md](EXPORTS.md)) |
+| `POST /api/exports/:briefId/:preset` | | `202 {id}` (a job), or the file if it is current; `?wait=1` waits. `720p` waits unless `?background=1` |
 | `POST /api/projects/:id/publish` | `{date?}` | starts its refresh clock |
 | `POST /api/projects/:id/seen` | | marks an auto-prepared refresh as reviewed |
 | `POST /api/packs/:briefId?quality=final` | | upload pack files |
-| `POST /api/jobs/:id/cancel` | | stops a queued or running job |
+| `POST /api/jobs/:id/cancel`, `/retry` | | stops a job; runs a failed or cancelled one again |
 | `GET /api/capabilities` | | hardware, tools, models, safe preset |
-| `GET /api/jobs`, `GET /api/jobs/:id` | | status, progress `{index,total,projectId,step}`, results |
+| `GET /api/jobs`, `GET /api/jobs/:id` | | status, progress `{index,total,projectId,step,percent}`, results. `?active=1` lists only open jobs |
 | `POST /api/performance` | CSV text (Meta/TikTok/Google exports work) | insights: winners, by format, by hook angle, totals; each import is kept (last 24) for fatigue detection |
 | `GET /api/performance` | | insights from the last import |
 | `POST /api/produce` | `{brief, quality}` | `202 {id}`: any template, your own brief |
@@ -93,7 +102,7 @@ With `ACS_API_TOKEN` set, every `/api` and `/files` call needs `Authorization: B
 
 ## Plans and licensing (commercial edition)
 
-`engine/plans.mjs` holds the plan table (Free, Creator, Pro, Team): final renders per month, watermark, brand kits, hook variants and formats per render, seats. The server reads the active plan from `studio-data/license.json` (`{"plan": "pro"}`); your billing system or licence server writes that file (or call `applyPlan()` yourself). There is no payment code in the engine. Previews are always unlimited.
+`engine/plans.mjs` holds the plan table (Free, Creator, Pro, Team): final renders per month, watermark, brand kits, hook variants and formats per render, seats. The server reads the active plan from `studio-data/license.json` (`{"plan": "pro"}`); your billing system or licence server writes that file (or call `applyPlan()` yourself). Buying a plan is not built; Paystack covers credit packs only. Previews are always unlimited.
 
 ## White-label
 

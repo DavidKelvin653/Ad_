@@ -10,12 +10,13 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | Motion graphics, product reveals, device mock-ups, process diagrams | Done | 10 templates |
 | Local narration, captions, mixing, brand kits | Done | Captions are timed per line from the script and spread over its words; they are not word-aligned by transcription |
 | Aspect ratios 16:9, 9:16, 1:1, 4:5 | Done | |
-| 720p / 1080p export | Done | "Make 720p copy" in the app, or `npm run export:720 -- <id>`, scales the finished video |
-| 4K | Not built | Off until benchmarked, as the spec asks |
+| 720p / 1080p export | Done | In the app, or `npm run export:720 -- <id>` |
+| 4K | Done | A real 4K render, for 16:9, 9:16 and 1:1. Refused with a reason when memory or disk is short; not available for 4:5. Measured in [EXPORTS.md](EXPORTS.md) |
+| TikTok, Instagram, YouTube and Facebook formats | Done | Each file is measured after encoding. Not uploaded to any platform, so acceptance by them is untested ([EXPORTS.md](EXPORTS.md)) |
 | Deterministic director | Done | |
 | Local language model (Ollama) | Partial | `directWithModel()` lets a local model choose among the rules' own hooks and benefit order. Tested against a stand-in server, not a real model |
 | Capability detection, one heavy job, bounded queue, cancellation, clean-up, clear errors | Done | |
-| Resumable jobs | Partial | A restarted server re-queues the job; finished scenes come from the cache, the interrupted scene starts again |
+| Progress, cancel, retry, recovery | Done | Tested by killing the server mid-render: nothing keeps running and the next start finishes the job. The interrupted scene starts again |
 | Local-only mode, no silent model downloads | Done | The switch covers providers and webhooks; rendering itself was verified with networking off |
 | Scene cache, narration cache | Done | |
 | Low-memory handling | Partial | Worker count follows free memory and very low memory is refused with a message; not tested on a low-memory laptop |
@@ -35,11 +36,13 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | $100 owner cap, category and provider caps, alerts, customer wallets | Done | Alerts are recorded, not emailed |
 | Provider adapter, on-demand worker | Partial | Real adapter and worker, tested on this machine only; no cloud host used |
 | GPU rendering / hardware encoding | Not built | No GPU here to build or measure it on |
-| Payments | Partial | Orders, signed webhooks (Paystack format), exact-amount check, refunds. No account is connected and it has not run against Paystack itself |
+| Paystack credit purchases | Partial | Test-mode checkout, server-side verification, signed webhooks, refunds, each payment credited once. Tested against a local stand-in only; it has not run against Paystack itself. Live keys are refused until it has |
+| Credit statement, holds returned after failure, cancel or crash | Done | |
 | Generative video, image generation, avatars, voice cloning, paid AI director | Not built | Each needs a paid provider and your approval |
 | Cloud storage, download links | Not built | Nothing is stored in a cloud |
 | API, SDK, scoped keys, signed webhooks | Done | |
-| Team sign-off | Done | With `requireApproval` on, finals wait for a key with the `approve` scope, for that exact version. Buttons in the app; there is no comment or reject step |
+| Team sign-off | Done | Approve, request changes or reject with reasons; comments at a second of the video; history; version comparison |
+| Notifications | Partial | In the app, on the device while a tab is open, and signed webhooks. No email or SMS: those need an outside service |
 | Shared libraries, user accounts | Not built | |
 | Long-form, chapter-level jobs | Not built | Videos are limited to 60 s |
 

@@ -94,7 +94,7 @@ npm run ad:all -- --brief <file> --cache   # re-render only the scenes that chan
 npm test
 ```
 
-Also: `npm run models:cutout` then `npm run cutout -- assets/user/photo.jpg` removes a photo's background locally, `npm run export:720 -- <id>` makes a 720p copy, and a brief with category `model-3d` turns a `.glb` model into a 3D product film (example: `briefs/acceptance/accept-3d-16x9.json`).
+Also: `npm run models:cutout` then `npm run cutout -- assets/user/photo.jpg` removes a photo's background locally, `npm run export:720 -- <id>` makes a 720p copy ([all sizes and platform formats](docs/EXPORTS.md)), and a brief with category `model-3d` turns a `.glb` model into a 3D product film (example: `briefs/acceptance/accept-3d-16x9.json`).
 
 Everything runs locally at no extra cost. Paid render workers are off until an administrator approves one, with a hard monthly cap: [docs/COST_ARCHITECTURE.md](docs/COST_ARCHITECTURE.md). What is and isn't built: [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md). Measurements: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
@@ -104,7 +104,7 @@ Everything runs locally at no extra cost. Paid render workers are off until an a
 npm run studio        # the standalone app + REST API on http://127.0.0.1:4317
 ```
 
-A web app for the whole flow (upload → brand kit → hooks → formats → previews → final renders → upload packs), with a home dashboard (next best actions, weekly goal and streak, onboarding, refresh reminders), a library with remix lineage, brand kits, results import with winners, and plans. The engine is importable (`ai-commercial-studio/engine`) and the server exposes it as a REST API: see [docs/ENGINE.md](docs/ENGINE.md). Product and retention design: [docs/PRODUCT.md](docs/PRODUCT.md).
+A web app for the whole flow (upload → brand kit → hooks → formats → previews → comments and approval → final renders → platform exports), with a home dashboard (next best actions, weekly goal and streak, onboarding, refresh reminders), a library with remix lineage, brand kits, results import with winners, and plans. The engine is importable (`ai-commercial-studio/engine`) and the server exposes it as a REST API: see [docs/ENGINE.md](docs/ENGINE.md). Product and retention design: [docs/PRODUCT.md](docs/PRODUCT.md).
 
 ## Screen recordings & screenshots → motion graphics
 
