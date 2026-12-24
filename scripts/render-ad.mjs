@@ -97,18 +97,20 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   if (!skipCheck) {
     console.log(`• check ${project}`);
     onProgress({ step: "check", percent: 0 });
-    const r = await hyperframesStream(["check", "--json"], { cwd: workDir, signal: sig });
-    if (r.cancelled) throw Object.assign(new Error("render cancelled"), { cancelled: true });
-    try {
-      check = JSON.parse(r.stdout);
-    } catch {
-      check = { ok: r.code === 0, raw: (r.stdout || "").slice(-2000) };
+    // what the check found wrong; none although it failed means the check itself broke off (a busy computer), so it runs once more
+    const wrong = (c) => Object.entries(c || {}).flatMap(([k, v]) => (Array.isArray(v?.findings) ? v.findings.filter((f) => f.severity === "error").map((f) => `${k}: ${f.message || f.code || "error"}`) : []));
+    for (let go = 1; go <= 2; go++) {
+      const r = await hyperframesStream(["check", "--json"], { cwd: workDir, signal: sig });
+      if (r.cancelled) throw Object.assign(new Error("render cancelled"), { cancelled: true });
+      try { check = JSON.parse(r.stdout); } catch { check = { ok: r.code === 0, raw: `${r.stdout || ""}${r.output || ""}`.slice(-2000) }; }
+      if (check.ok || wrong(check).length) break;
+      if (go === 1) console.log("  the check stopped without naming a problem; running it once more");
     }
     fs.writeFileSync(path.join(outDir, `check-${quality}.json`), JSON.stringify(check, null, 2));
     const n = (k) => (check?.[k]?.findings || []).filter((f) => f.severity === "error").length;
     const errCount = ["lint", "runtime", "layout"].reduce((s, k) => s + n(k), 0);
     console.log(`  check ok=${check.ok} errors=${errCount}`);
-    if (!check.ok) throw new Error(`hyperframes check failed for ${project}; see outputs/${project}/check-${quality}.json`);
+    if (!check.ok) throw new Error(`hyperframes check failed for ${project}${wrong(check).length ? ` (${wrong(check).slice(0, 3).join("; ").slice(0, 400)})` : " without naming a problem"}; see outputs/${project}/check-${quality}.json`);
     fs.mkdirSync(path.dirname(checkMemo), { recursive: true });
     fs.writeFileSync(checkMemo, JSON.stringify({ ok: true, at: new Date().toISOString() }));
   }

@@ -15,10 +15,10 @@ before(async () => {
   ffmpeg(["-f", "lavfi", "-i", "color=c=0x00ff00:s=640x360:d=5:r=30", "-f", "lavfi", "-i", "sine=frequency=3000:duration=5", "-pix_fmt", "yuv420p", "-c:a", "aac", f("green.mp4")]); ffmpeg(["-f", "lavfi", "-i", "color=c=red:s=640x360", "-frames:v", "1", f("red.png")]);
 });
 after(async () => { await browser?.close(); await cleanUp(); });
-async function open(film) {
-  const p = await a.createFilm({ name: "Editor", film }), pg = await browser.newPage({ viewport: { width: 1280, height: 900 } }), errors = [];
+async function open(film, more = {}) {
+  const p = await a.createProject({ name: "Editor", film, aspects: ["16:9"], ...more }), pg = await browser.newPage({ viewport: { width: 1280, height: 900 } }), errors = [];
   pg.on("pageerror", (e) => errors.push(e.message)); pg.on("console", (m) => m.type() === "error" && errors.push(`${m.text()} ${m.location().url}`)); await pg.setExtraHTTPHeaders({ authorization: `Bearer ${a.key}` }); await pg.goto(`${s.base}/#/film/${p.id}`); await pg.waitForSelector("#p-mood");
-  const settled = async () => { await pg.waitForTimeout(500); await pg.waitForFunction(() => { const f = document.querySelectorAll("#f-stage iframe"); return f.length === 1 && f[0].style.visibility === ""; }, null, { timeout: 30000 }); };
+  const settled = async () => { await pg.waitForFunction(() => document.querySelector("#f-stage").getAttribute("aria-busy") === "false" && document.querySelectorAll("#f-stage iframe").length === 1, null, { timeout: 30000 }); };
   const file = async (click, name) => { const c = pg.waitForEvent("filechooser"); await click(); await (await c).setFiles(name); };
   const save = async () => { await pg.click("#f-save"); await pg.waitForURL(/#\/project\//); return (await a.project(p.id)).film; };
   return { p, pg, errors, settled, file, save, live: () => pg.frames().find((x) => /\/live\/page\//.test(x.url())) };
@@ -46,6 +46,12 @@ test("formats, button text and the part of a picture in view are changed in the 
   assert.deepEqual(await e.live().evaluate(() => [document.querySelector("#root").className.includes("ar-tall"), document.querySelector(".btn").textContent.trim(), getComputedStyle(document.querySelector(".pic img")).objectPosition]), [true, "Shop now", "20% 50%"]);
   await pg.click('[data-shape="16:9"]'); await pg.click('[data-shape="9:16"]'); assert.match(await pg.textContent("body"), /at least one format/); await pg.click('[data-shape="1:1"]'); await e.save();
   const p = await a.project(e.p.id); assert.deepEqual([p.options.aspects, p.options.cta, p.film.scenes[0].focus, p.briefIds.length], [["1:1", "9:16"].sort((x, y) => p.options.aspects.indexOf(x) - p.options.aspects.indexOf(y)), "Shop now", 20, 2]); assert.deepEqual(e.errors, []);
+});
+test("other openings: suggested or typed, seen in the live picture, and each becomes its own video", opts, async () => {
+  const e = await open(base, { hookSlots: { product: "Nordlys", pain: "cold coffee", outcome: "warm drinks" } }), { pg } = e; await e.settled(); assert.equal(await pg.isVisible("#f-open"), false);
+  await pg.fill("#p-open", "Cold coffee | by noon?"); await e.settled(); await pg.selectOption("#f-open", "1"); await e.settled(); const words = () => e.live().evaluate(() => [...document.querySelectorAll("#a .h > div")].map((x) => x.textContent.trim()));
+  assert.deepEqual(await words(), ["Cold coffee", "by noon?"]); await pg.click("#p-ideas"); await pg.waitForFunction(() => document.querySelector("#p-open").value.split("\n").length > 1); await pg.selectOption("#f-open", "0"); await e.settled(); assert.deepEqual(await words(), ["Hello"]);
+  const film = await e.save(), p = await a.project(e.p.id); assert.deepEqual(film.openings[0], { lines: ["Cold coffee", "by noon?"] }); assert.equal(p.briefIds.length, film.openings.length + 1); assert.equal(p.briefMeta[p.briefIds[1]].hook, "Cold coffee by noon?"); assert.equal(film.scenes[0].lines[0], "Hello", "the film's own words stay"); assert.deepEqual(e.errors, []);
 });
 test("full scenes with captions fit every format: nothing leaves the frame, nothing covers anything else", opts, async () => {
   const glb = await a.upload("m.glb", fs.readFileSync(path.join(PKG_ROOT, "assets/demo/nordlys-flask.glb"))), lines = ["The bottle that", "keeps its promise"], text = "Double walls and an amber seal keep drinks warm all day.", five = [1, 2, 3, 4, 5];

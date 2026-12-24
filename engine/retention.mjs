@@ -16,7 +16,7 @@ export function onboarding({ brandKits, projects, events, performance }) {
     { key: "upload", label: "Upload a screen recording or screenshots", done: has("upload") },
     { key: "first", label: "Make your first video", done: projects.some((p) => p.renders && Object.keys(p.renders).length) },
     { key: "pack", label: "Download an upload pack (video, thumbnail, captions, copy)", done: has("pack") },
-    { key: "variants", label: "Make a variant set to test hooks", done: projects.some((p) => (p.options?.hooks?.length || 0) > 1) },
+    { key: "variants", label: "Make a variant set to test hooks", done: projects.some((p) => (p.options?.hooks?.length || 0) > 1 || p.film?.openings?.length) },
     { key: "results", label: "Import ad results to find your winners", done: performance.length > 0 },
   ];
 }

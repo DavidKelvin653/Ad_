@@ -42,6 +42,15 @@ export const setFilm = (film, patch) => edit(film, (s, f) => { for (const [k, v]
 export const setKey = (film, id, key) => { const i = at(film, id); if (!Number.isFinite(key?.t)) no("a key needs t"); return edit(film, (s) => { const t = snap(Math.max(0, key.t)), l = (s[i].keys || []).filter((k) => k.t !== t), old = (s[i].keys || []).find((k) => k.t === t); s[i].keys = [...l, { ...old, ...key, t }].sort((a, b) => a.t - b.t); }); };
 export const removeKey = (film, id, t) => { const i = at(film, id); return edit(film, (s) => { s[i].keys = (s[i].keys || []).filter((k) => Math.abs(k.t - t) > 0.5 / FPS); if (!s[i].keys.length) delete s[i].keys; }); };
 
+// ── openings: other first words for the same film, each made into its own video ──
+export const MAX_OPENINGS = 5, SCENE_LINES = 4;
+export const openingScene = (film) => film.scenes.find((s) => s.lines?.length);
+/** The film as it starts with opening `n` (0: its own words). Only the first scene with words changes. */
+export const withOpening = (film, n) => {
+  const o = film.openings?.[n - 1], first = openingScene(film); if (!o || !first) return film;
+  return edit(film, (s) => { const x = s.find((y) => y.id === first.id); x.lines = o.lines; delete x.accent; if (x.say) { const t = o.say || o.lines.join(" "); x.say = /[.!?…]$/.test(t) ? t : `${t}.`; } });
+};
+
 // ── voice ──
 export const LEAD = 0.3; // the voice starts this long after its scene
 /** Seconds a sentence takes to say, before it has been made: about 2.6 words a second. */

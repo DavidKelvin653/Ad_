@@ -71,3 +71,12 @@ test("voice over the API: needs a key, only known voices, only its own files", a
   for (const k of ["..%2f..%2fkeys", "a".repeat(64)]) assert.equal((await fetch(`${s.base}/api/film/voice/${k}`, { headers: { authorization: `Bearer ${a.key}` } })).status, 404);
   assert.equal((await fetch(`${s.base}/api/film/voice/${"a".repeat(64)}`)).status, 401);
 });
+
+test("openings: one more video each, the same film after the first words, and clear refusals", async () => {
+  const film = { voice: "af_heart", scenes: [{ type: "title", dur: 3, lines: ["Hello"], accent: ["Hello"], say: "Hello." }, { type: "title", dur: 3, lines: ["Middle"] }, { type: "cta", dur: 3, lines: ["Go"] }], openings: [{ lines: ["Cold coffee", "again?"] }, { lines: ["Warm all day"], say: "Warm. All day." }] }, all = filmBriefs({ film, id: "o", name: "O", aspects: ["16:9", "9:16"] });
+  assert.deepEqual(all.map((b) => b.projectId), ["o-16x9", "o-9x16", "o-h2-16x9", "o-h2-9x16", "o-h3-16x9", "o-h3-9x16"]); assert.deepEqual([0, 2, 4].map((i) => [all[i].hook, all[i].variant.hook, all[i].voice.script[0].text]), [["Hello", 1, "Hello."], ["Cold coffee again?", 2, "Cold coffee again?"], ["Warm all day", 3, "Warm. All day."]]);
+  assert.deepEqual(all[2].content.scenes.slice(1), all[0].content.scenes.slice(1)); assert.equal(all[2].content.scenes[0].accent, undefined);
+  for (const [openings, m] of [[[{ lines: ["Hello"] }], /twice/], [[{ lines: ["x".repeat(61)] }], /60 letters/], [Array(6).fill({ lines: ["a"] }), /up to 5/], [[{}], /openings/], ["x", /openings/]]) assert.throws(() => filmBriefs({ film: { ...film, openings }, id: "o", name: "O" }), m);
+  assert.throws(() => filmBriefs({ film: { openings: [{ lines: ["a"] }], scenes: [{ type: "cta", dur: 8 }] }, id: "o", name: "O" }), /no scene with words/);
+  const s = await studio(), a = await s.as("op", ["read", "render"]), p = await a.createFilm({ name: "Open", film }), q = await a.editFilm(p.id, [{ op: "film", set: { openings: [{ lines: ["New one"] }] } }]); assert.deepEqual([p.briefIds.length, q.briefIds.length], [3, 2]); assert.match(JSON.stringify((await a.compare(p.id, 1, 2)).changes), /Other openings.*Cold coffee again\?; Warm all day.*New one/);
+});

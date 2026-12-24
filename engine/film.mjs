@@ -7,13 +7,13 @@ import { ROOT, PKG_ROOT, validateBrief } from "../scripts/lib/brief.mjs";
 import { build, STAGE_FILE } from "../templates/film/build.mjs";
 import { TYPES, WORLDS, SHOTS, SIMS, TRANSITIONS, LOOKS, LIMITS, filmClaims } from "../templates/film/scenes.mjs";
 import { spoken, VOICES, placeNarration } from "../adapters/voice/voice.mjs";
-import { speechTime } from "../app/timeline.mjs";
+import { speechTime, withOpening, MAX_OPENINGS, SCENE_LINES } from "../app/timeline.mjs";
 import { ASPECTS } from "../templates/shared/base.mjs";
 
 export const filmOptions = () => ({ types: TYPES, worlds: WORLDS, shots: SHOTS, sims: SIMS, transitions: TRANSITIONS, looks: Object.keys(LOOKS), limits: LIMITS, aspects: Object.keys(ASPECTS), voices: VOICES, moods: MOODS });
 export const MOODS = { confident: "Confident", bright: "Bright", calm: "Calm", none: "No music" };
 const COLORS = ["#0B1324", "#F4F6FA", "#2563EB", "#7AA7FF"];
-/** `film`: {look, motionBlur, voice (a VOICES id: reads each scene's `say`), captions, mood, track: {path, from?} (the owner's music, repeated to the end), musicDb, scenes, assets: [{role, path}], claims: [statements the owner confirmed]} */
+/** `film`: {look, motionBlur, voice (a VOICES id: reads each scene's `say`), captions, mood, track: {path, from?} (the owner's music, repeated to the end), musicDb, openings: [{lines, say?}] (each makes one more video with other first words), scenes, assets: [{role, path}], claims: [statements the owner confirmed]} */
 export function filmBriefs({ film, id, name, colors, logo, url, cta, tagline, disclosure, aspects = ["16:9"], music = true }) {
   const { scenes, look, motionBlur, assets = [], claims = [], voice, mood, track } = film, lines = voice && scenes ? scenes.flatMap((s, i) => (s?.say ? [{ scene: s.id ?? `s${i + 1}`, text: spoken(s.say), caption: s.say }] : [])) : [], first = scenes?.find((s) => s?.lines?.length), confirmed = new Set(claims);
   const missing = [...new Set(filmClaims({ scenes: scenes || [] }))].filter((c) => !confirmed.has(c));
@@ -21,6 +21,14 @@ export function filmBriefs({ film, id, name, colors, logo, url, cta, tagline, di
   if ((voice && !Object.hasOwn(VOICES, voice)) || (mood && !Object.hasOwn(MOODS, mood))) throw Object.assign(new Error(`voice: one of ${Object.keys(VOICES).join(", ")}; mood: one of ${Object.keys(MOODS).join(", ")}`), { status: 400 });
   if (track && (!/\.(mp3|wav|m4a)$/i.test(track.path) || !(Number.isFinite(track.from ?? 0) && (track.from ?? 0) >= 0 && (track.from ?? 0) <= 3600))) throw Object.assign(new Error("track: {path: an uploaded mp3, wav or m4a, from: seconds into it}"), { status: 400 });
   if (film.musicDb != null && !(Number.isFinite(film.musicDb) && film.musicDb >= -24 && film.musicDb <= 6)) throw Object.assign(new Error("musicDb: -24 to 6"), { status: 400 });
+  const others = film.openings ?? [], said = new Set([JSON.stringify(first?.lines)]);
+  if (!Array.isArray(others) || others.length > MAX_OPENINGS || !others.every((o) => Array.isArray(o?.lines) && o.lines.length >= 1 && o.lines.length <= SCENE_LINES && o.lines.every((l) => typeof l === "string" && l.trim() && l.length <= 60) && (o.say == null || (typeof o.say === "string" && o.say.length <= 300)))) throw Object.assign(new Error(`openings: up to ${MAX_OPENINGS}, each with 1 to ${SCENE_LINES} lines of up to 60 letters`), { status: 400 });
+  if (others.length && !first) throw Object.assign(new Error("openings: the film has no scene with words to change"), { status: 400 });
+  for (const o of others) { const k = JSON.stringify(o.lines); if (said.has(k)) throw Object.assign(new Error(`openings: "${o.lines.join(" ")}" is there twice`), { status: 400 }); said.add(k); }
+  if (others.length) { // the same film once for each opening, told apart by its number
+    const named = { ...film, scenes: scenes.map((s, i) => ({ ...s, id: s.id ?? `s${i + 1}` })) }, rest = { name, colors, logo, url, cta, tagline, disclosure, aspects, music };
+    return [0, ...others.keys().map((n) => n + 1)].flatMap((n) => filmBriefs({ ...rest, film: { ...withOpening(named, n), openings: undefined }, id: n ? `${id}-h${n + 1}` : id }).map((b) => ({ ...b, variant: { hook: n + 1, of: others.length + 1 } })));
+  }
   return aspects.map((aspect) => {
     if (!Object.hasOwn(ASPECTS, aspect)) throw Object.assign(new Error(`format must be one of ${Object.keys(ASPECTS).join(", ")}`), { status: 400 });
     const brief = { projectId: `${id}-${aspect.replace(":", "x")}`, category: "film", brand: { name, colors: colors?.length >= 3 ? colors : COLORS, ...(logo ? { logo } : {}) }, hook: (first?.lines || [name]).join(" "), cta: { text: cta || "Learn more", ...(url ? { url } : {}) }, ...(tagline ? { benefitLine: tagline } : {}), ...(disclosure ? { disclosure } : {}), durationSeconds: 20, aspectRatio: aspect, verifiedClaims: [...confirmed], assets: assets.map((a) => ({ role: a.role, path: a.path, rights: "supplied by user" })), ...(lines.length ? { voice: { mode: "kokoro", language: "en", voiceId: voice, captions: film.captions !== false, timing: "fixed", script: lines } } : {}), audio: { ...(!music || (mood === "none" && !track) ? { music: "none" } : track ? { music: "file", musicPath: track.path, musicLoop: true, ...(track.from ? { musicFrom: track.from } : {}) } : { music: "generate", ...(mood ? { mood } : {}) }), ...(music && film.musicDb ? { musicDb: film.musicDb } : {}) }, render: { fps: 30, allowPaidServices: false }, content: { scenes, ...(look ? { look } : {}), ...(motionBlur ? { motionBlur: true } : {}) } };

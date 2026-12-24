@@ -62,7 +62,7 @@ export function keepPreview(projectId, version, briefId, file) {
   for (const n of old) fs.rmSync(path.join(dir, `v${n}.mp4`), { force: true });
 }
 const existing = (f) => (f && fs.existsSync(path.join(ROOT, f)) ? f : null);
-const LABELS = { name: "Name", hooks: "Opening", callouts: "Step labels", aspects: "Formats", durations: "Lengths", cta: "Call to action", benefitLine: "End-card line", background: "Background", frame: "Frame", mood: "Music mood", narrate: "Voice-over", redact: "Hidden areas", inputs: "Footage", look: "Look", motionBlur: "Motion blur", order: "Order of scenes", voice: "Voice", music: "Music" };
+const LABELS = { name: "Name", hooks: "Opening", callouts: "Step labels", aspects: "Formats", durations: "Lengths", cta: "Call to action", benefitLine: "End-card line", background: "Background", frame: "Frame", mood: "Music mood", narrate: "Voice-over", redact: "Hidden areas", inputs: "Footage", look: "Look", motionBlur: "Motion blur", order: "Order of scenes", voice: "Voice", music: "Music", openings: "Other openings" };
 const show = (k, v) => {
   if (v == null || v === "" || (Array.isArray(v) && !v.length)) return "none";
   if (k === "hooks") return v.map((h) => h.lines.join(" ")).join(" / ");
@@ -73,7 +73,7 @@ const show = (k, v) => {
   return Array.isArray(v) ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : String(v);
 };
 // a film is compared scene by scene
-const filmFields = (f) => (f ? { look: f.look || "cinematic", motionBlur: !!f.motionBlur, voice: f.voice ? `${f.voice}${f.captions === false ? "" : ", with captions"}` : null, music: [f.track ? f.track.path.split("/").at(-1) + (f.track.from ? ` from ${f.track.from} s` : "") : f.mood, f.musicDb && `${f.musicDb > 0 ? "+" : ""}${f.musicDb} dB`].filter(Boolean).join(", ") || null, order: f.scenes.map((s) => s.lines?.join(" ") || s.type), ...Object.fromEntries(f.scenes.map((s, i) => [`scene ${s.id || i + 1}`, [s.type, `${s.dur ?? 4} s`, s.lines?.join(" "), s.text, s.in && s.in !== "cut" && `comes in: ${s.in}${s.inFor ? ` over ${s.inFor} s` : ""}`, s.sound && "with its own sound", s.focus != null && `shows from ${s.focus}% across`, s.music && (s.music === "off" ? "no music" : "quieter music"), s.say && f.voice && `says: ${s.say}`, s.shot || s.world || s.sim?.kind].filter(Boolean).join(" · ")])) } : {});
+const filmFields = (f) => (f ? { look: f.look || "cinematic", motionBlur: !!f.motionBlur, openings: (f.openings || []).map((o) => o.lines.join(" ")).join("; ") || null, voice: f.voice ? `${f.voice}${f.captions === false ? "" : ", with captions"}` : null, music: [f.track ? f.track.path.split("/").at(-1) + (f.track.from ? ` from ${f.track.from} s` : "") : f.mood, f.musicDb && `${f.musicDb > 0 ? "+" : ""}${f.musicDb} dB`].filter(Boolean).join(", ") || null, order: f.scenes.map((s) => s.lines?.join(" ") || s.type), ...Object.fromEntries(f.scenes.map((s, i) => [`scene ${s.id || i + 1}`, [s.type, `${s.dur ?? 4} s`, s.lines?.join(" "), s.text, s.in && s.in !== "cut" && `comes in: ${s.in}${s.inFor ? ` over ${s.inFor} s` : ""}`, s.sound && "with its own sound", s.focus != null && `shows from ${s.focus}% across`, s.music && (s.music === "off" ? "no music" : "quieter music"), s.say && f.voice && `says: ${s.say}`, s.shot || s.world || s.sim?.kind].filter(Boolean).join(" · ")])) } : {});
 /** What changed from version a to version b, in words, plus the matching previews side by side. */
 export function compareVersions(projectId, a, b) {
   const all = versionsOf(projectId), [A, B] = [a, b].map((n) => all.find((v) => v.number === Number(n)));
