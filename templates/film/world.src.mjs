@@ -29,7 +29,7 @@ class Effects {
     this.bright = pass("uniform sampler2D t; varying vec2 v; void main(){ vec3 c = min(texture2D(t, v).rgb, vec3(12.)); float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(.75, 1.6, l), 1.); }", { t: { value: null } });
     this.blur = pass("uniform sampler2D t; uniform vec2 d; varying vec2 v; void main(){ vec3 c = texture2D(t, v).rgb * .227; c += (texture2D(t, v + d * 1.385).rgb + texture2D(t, v - d * 1.385).rgb) * .316; c += (texture2D(t, v + d * 3.231).rgb + texture2D(t, v - d * 3.231).rgb) * .0703; gl_FragColor = vec4(c, 1.); }", { t: { value: null }, d: { value: new THREE.Vector2() } });
     // circle of confusion from depth, then a 12-tap gather; sharp things never smear into blurred ones
-    this.coc = pass("uniform sampler2D t, z; uniform float near, far, focus, range; varying vec2 v; void main(){ float d = near * far / (far - texture2D(z, v).r * (far - near)); float c = clamp((abs(d - focus) - range) / (range * 3.), 0., 1.); gl_FragColor = vec4(min(texture2D(t, v).rgb, vec3(8.)), c); }", { t: { value: null }, z: { value: null }, near: { value: 1 }, far: { value: 1 }, focus: { value: 1 }, range: { value: 1 } });
+    this.coc = pass("uniform sampler2D t, z; uniform float near, far, focus, range; varying vec2 v; void main(){ float d = near * far / (far - texture2D(z, v).r * (far - near)); float c = clamp((abs(d - focus) - range) / (range * 3.), 0., 1.) * step(texture2D(z, v).r, .99999); gl_FragColor = vec4(min(texture2D(t, v).rgb, vec3(8.)), c); }", { t: { value: null }, z: { value: null }, near: { value: 1 }, far: { value: 1 }, focus: { value: 1 }, range: { value: 1 } });
     this.gather = pass("uniform sampler2D t; uniform vec2 px; uniform float size; varying vec2 v; void main(){ vec4 c = texture2D(t, v); vec4 s = vec4(c.rgb, 1.); float a = 0.; for (int i = 0; i < 12; i++) { a += 2.39996; float r = sqrt((float(i) + .5) / 12.) * size * c.a; vec4 k = texture2D(t, v + vec2(cos(a), sin(a)) * r * px); s += vec4(k.rgb, 1.) * max(k.a, .02); } gl_FragColor = vec4(s.rgb / s.a, c.a); }", { t: { value: null }, px: { value: new THREE.Vector2(1 / W, 1 / H) }, size: { value: H / 60 } });
     this.last = pass(`uniform sampler2D t, b, f; uniform float bloom, vig, grain, ca, focus, exposure, zoom, frame, aspect; uniform vec4 cover; varying vec2 v;
       vec3 aces(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
@@ -83,8 +83,30 @@ const backdrop = (env, seed, strength = 1) => { // slow light behind everything,
     { t: { value: 0 }, s: { value: (seed * 7.31) % 50 }, k: { value: strength }, asp: { value: env.aspect }, a: { value: env.dark }, b: { value: env.accent }, c: { value: env.accent2 } });
   return { texture: rt.texture, draw: (t) => { m.uniforms.t.value = t; env.fx.run(m, rt); } };
 };
+/** Bright stages: a coloured wall lit from behind the subject, or a low sun. `at`: where the subject stands, 0-1 from the top left. */
+const STAGE = {
+  studio: "vec2 e = p * vec2(.8, 1.); float r = length(e), w = atan(p.y, p.x); vec3 col = mix(a * 1.3, b * 1.15, .22 + .78 * exp(-r * r * 1.9)); col += mix(b, c, .55) * .75 * exp(-r * r * 7.); col += mix(b, c, .3) * .22 * (.5 + .5 * sin(w * 9. + t * .35 + s) * sin(w * 4. - t * .22)) * smoothstep(1.3, .15, r);",
+  sunrise: "float y = v.y; vec3 col = mix(mix(b, c, .3) * .6, a * 1.2, smoothstep(.0, .95, y)); col = mix(col, b * .8, .45 * smoothstep(.95, .3, abs(y - .75) * 2.)); float r = length(p) / min(1., asp * 1.05), disc = smoothstep(.40, .39, r); col = mix(col, mix(mix(b, c, .8), mix(b, c, .3) * .8, smoothstep(.35, -.4, p.y)), disc); col += mix(b, c, .6) * .4 * exp(-max(0., r - .38) * 3.2) * (1. - disc);",
+};
+const stage = (env, kind, seed) => {
+  const rt = new THREE.WebGLRenderTarget(Math.round(960 * Math.min(1, env.aspect)), Math.round(960 / Math.max(1, env.aspect)), { type: THREE.HalfFloatType, depthBuffer: false }), at = env.place?.at || [0.5, 0.5];
+  const m = pass(`uniform float t, s, asp; uniform vec2 o; uniform vec3 a, b, c; varying vec2 v; void main(){ vec2 p = (v - o) * vec2(asp, 1.); ${STAGE[kind]} gl_FragColor = vec4(max(col, 0.), 1.); }`, { t: { value: 0 }, s: { value: seed % 7 }, asp: { value: env.aspect }, o: { value: new THREE.Vector2(at[0], 1 - at[1]) }, a: { value: env.dark }, b: { value: env.accent }, c: { value: env.accent2 } });
+  return { texture: rt.texture, draw: (t) => { m.uniforms.t.value = t; env.fx.run(m, rt); } };
+};
+/** Glossy beads in front of and behind the subject. They turn with the camera move, which is what makes a move feel deep. */
+function beads(env, seed, wide = 1) {
+  const r = rng(seed + 5), n = Math.round(46 * env.level.detail), M = new THREE.Matrix4(), g = new THREE.SphereGeometry(1, 24, 16), group = new THREE.Group();
+  const sets = [env.accent2, env.light, env.accent].map((color) => { const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.18, metalness: 0.15 }), Math.ceil(n / 3)); m.frustumCulled = false; group.add(m); return m; });
+  const L = Array.from({ length: Math.ceil(n / 3) * 3 }, () => { const a = r() * 6.283, d = 0.62 + r() * 1.5; return { a, d, y: (r() - 0.5) * 2.4, s: (0.01 + 0.042 * r() ** 3) * wide, w: r() * 6.283 }; });
+  return { group, step(t, turn = 0) { L.forEach((b, i) => { const a = b.a + turn * 0.55 + t * 0.05; const x = Math.cos(a) * b.d, z = Math.sin(a) * b.d, k = Math.max(1e-4, b.s * (z > 0 ? smooth((Math.abs(x) - 0.22) / 0.2) : 1)); /* none passes in front of the subject */ M.makeScale(k, k, k).setPosition(x * wide, (((b.y + 1.2 + t * 0.07 + 0.03 * Math.sin(t + b.w)) % 2.4) - 1.2) * wide, z * wide); sets[i % 3].setMatrixAt(Math.floor(i / 3), M); }); for (const m of sets) m.instanceMatrix.needsUpdate = true; } };
+}
+const openStage = (kind) => (c, env) => { // the same stages without a product, for words
+  const scene = new THREE.Scene(), camera = cam(env, 30), bg = stage(env, kind, c.seed), air = beads(env, c.seed, 1.5); scene.background = bg.texture; scene.environment = lightRoom(env); scene.environmentIntensity = 1.1; scene.add(air.group);
+  return { scene, camera, step(t) { bg.draw(t); air.step(t, 1.2 * out3(t / 1.6) + t * 0.12); camera.position.set(0, 0, lerp(5.2, 4.3, out3(t / 1.6)) - t * 0.05); camera.lookAt(0, 0, 0); return { focus: { at: 4.4, range: 0.5 } }; } };
+};
 const cam = (env, fov = 38) => new THREE.PerspectiveCamera(fov, env.aspect, 0.05, 200);
 const WORLDS = {
+  studio: openStage("studio"), sunrise: openStage("sunrise"),
   aurora(c, env) {
     const scene = new THREE.Scene(), camera = cam(env), bg = backdrop(env, c.seed), r = rng(c.seed), n = Math.round(90 * env.level.detail); scene.background = bg.texture;
     const pts = Array.from({ length: n }, () => ({ x: (r() - 0.5) * 14, y: (r() - 0.5) * 9, z: -2 - r() * 9, s: 0.02 + r() * 0.05, w: r() * 6.28 }));
@@ -151,10 +173,13 @@ const SHOTS = {
   top: (p) => ({ yaw: -0.9 + 1.1 * p, pitch: lerp(1.15, 0.22, p), dist: lerp(1.35, 1.05, p) }),
   macro: (p) => ({ yaw: lerp(-0.85, -0.25, p), pitch: 0.12, dist: lerp(0.5, 0.42, p), up: lerp(0.3, 0.2, p), focus: true }),
   sweep: (p) => ({ yaw: -0.35 + 0.3 * p, pitch: 0.05, dist: 1.02, light: lerp(0.3, 1, smooth(p * 1.6)), turn: lerp(-2.2, 2.4, p) }),
+  // fast in, then a slow drift: the eye is caught first and can read afterwards
+  fly: (p, t) => { const e = 1 - (1 - clamp(t / 1.5)) ** 4; return { yaw: lerp(-2.9, 0.1, e) + 0.09 * t, pitch: lerp(-0.25, 0.08, e), dist: lerp(0.4, 0.92, e) - 0.012 * t, roll: lerp(0.5, 0, e), up: lerp(0.35, 0, e), lean: 0.14 }; },
+  rise: (p, t) => { const e = 1 - (1 - clamp(t / 1.3)) ** 4; return { yaw: lerp(2.8, 0.25, e) - 0.1 * t, pitch: 0.06, dist: 0.95 - 0.012 * t, up: lerp(1.5, 0, e), lean: -0.12 }; },
   explode: (p, t) => ({ yaw: -0.5 + 0.07 * t, pitch: 0.18, dist: 1.05, open: true }),
 };
 function product(c, env) {
-  const scene = new THREE.Scene(), camera = cam(env, 26), bg = backdrop(env, c.seed, c.shot === "sweep" ? 0.25 : 0.6); scene.background = bg.texture; scene.environment = lightRoom(env);
+  const scene = new THREE.Scene(), camera = cam(env, 26), lit = Object.hasOwn(STAGE, c.world || ""), bg = lit ? stage(env, c.world, c.seed) : backdrop(env, c.seed, c.shot === "sweep" ? 0.25 : 0.6), air = lit ? beads(env, c.seed) : null; if (air) scene.add(air.group); scene.background = bg.texture; scene.environment = lightRoom(env);
   const key = new THREE.DirectionalLight(0xfff3e6, 1.4), rim = new THREE.DirectionalLight(env.accent2, 2.2); key.position.set(2, 3, 3); rim.position.set(-3, 1.6, -2.5); scene.add(key, rim);
   const model = env.model.clone(true), box = new THREE.Box3().setFromObject(model), size = box.getSize(V()), mid = box.getCenter(V()), k = 1 / Math.max(size.x, size.y, size.z);
   const rig = new THREE.Group(), turn = new THREE.Group(); model.scale.multiplyScalar(k); model.position.sub(mid).multiplyScalar(k); rig.add(model); turn.add(rig); scene.add(turn); scene.updateMatrixWorld(true);
@@ -168,11 +193,16 @@ function product(c, env) {
     const gap = 0.09; blocks.sort((a, b) => b.c.y + b.s.y / 4 - (a.c.y + a.s.y / 4)); blocks.total = blocks.reduce((s, b) => s + b.s.y, 0) + gap * (blocks.length - 1); let y = blocks.total / 2; for (const b of blocks) { b.shift = y - b.s.y / 2 - b.c.y; y -= b.s.y + gap; }
     for (const b of blocks) { const l = []; b.obj.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); l.push({ m: o.material, e: o.material.emissive?.clone() }); } }); mats.push(l); }
   }
-  const floor = !parts.length && c.shot !== "macro", ground = -dim.y / 2;
+  const floor = !lit && !parts.length && c.shot !== "macro", ground = -dim.y / 2;
   if (floor) {
     if (env.level.reflect) { const m = turn.clone(true); const mirror = new THREE.Group(); mirror.scale.y = -1; mirror.position.y = 2 * ground; mirror.add(m); mirror.userData.turn = m; scene.add(mirror); scene.userData.mirror = mirror; }
     const disc = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { d: { value: env.dark }, r: { value: radius / 2 } }, vertexShader: "varying vec2 q; void main(){ q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "uniform vec3 d; uniform float r; varying vec2 q; void main(){ float l = length(q); float shade = 1. - smoothstep(r * .5, r * 1.5, l); gl_FragColor = vec4(d * mix(.75, .12, shade), mix(mix(.86, .97, shade), 0., smoothstep(1.1, 2.6, l))); }" });
     const f = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), disc); f.rotation.x = -Math.PI / 2; f.position.y = ground + 0.001; scene.add(f);
+  }
+  let word = null; // one huge word behind the product
+  if (c.word) {
+    const el = document.createElement("canvas"), x = el.getContext("2d"), font = '900 400px "ACS Inter"'; x.font = font; const w = Math.ceil(x.measureText(c.word).width * 0.96) + 40; el.width = w; el.height = 420; x.font = font; x.letterSpacing = "-14px"; x.fillStyle = "#fff"; x.textBaseline = "alphabetic"; x.textAlign = "center"; x.fillText(c.word, w / 2, 356);
+    const map = new THREE.CanvasTexture(el); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; word = new THREE.Mesh(new THREE.PlaneGeometry(w / 420, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, color: env.light.clone().multiplyScalar(1.3) })); word.userData.ratio = w / 420; scene.add(word);
   }
   const P = V(), glow = env.accent2, n = Math.max(1, parts.length), at = env.place, keys = (c.keys || []).slice().sort((a, b) => a.t - b.t);
   const keyed = (name, t, value) => { const l = keys.filter((x) => Number.isFinite(x[name])); if (!l.length) return value; if (t <= l[0].t) return l[0][name]; for (let i = 1; i < l.length; i++) if (t <= l[i].t) return lerp(l[i - 1][name], l[i][name], smooth((t - l[i - 1].t) / (l[i].t - l[i - 1].t || 1))); return l.at(-1)[name]; };
@@ -180,14 +210,15 @@ function product(c, env) {
     bg.draw(t);
     const s = SHOTS[c.shot](smooth((t / dur) * 0.9 + 0.05), t), open = s.open ? out3((t - 0.3) / 1.2) * (1 - smooth((t - dur + 0.7) / 0.7)) : 0, span = (dur - 1.8) / n;
     const yaw = keyed("yaw", t, s.yaw), pitch = keyed("pitch", t, s.pitch), dist = keyed("dist", t, s.dist), light = keyed("light", t, s.light ?? 1);
-    turn.rotation.y = yaw; if (scene.userData.mirror) scene.userData.mirror.userData.turn.rotation.y = yaw;
-    scene.environmentIntensity = 0.9 * light; scene.environmentRotation.y = (s.turn ?? 0.15 * t); key.intensity = 1.4 * light;
+    turn.rotation.y = yaw; turn.rotation.z = lit ? s.lean || 0 : 0; air?.step(t, yaw); if (scene.userData.mirror) scene.userData.mirror.userData.turn.rotation.y = yaw;
+    scene.environmentIntensity = (lit ? 1.15 : 0.9) * light; scene.environmentRotation.y = (s.turn ?? 0.15 * t); key.intensity = 1.4 * light;
     blocks.forEach((b, i) => { b.obj.position.copy(b.home); b.obj.position.y += b.shift * open; const from = 0.9 + b.part * span, on = b.part < 0 ? 0 : clamp((t - from) / 0.3) * clamp((from + span - t) / 0.3); for (const { m, e } of mats[i]) if (e) m.emissive.copy(e).lerp(glow, 0.16 * on); });
     const h = lerp(dim.y, blocks.total || dim.y, open) + radius * Math.abs(Math.sin(pitch)), tan = Math.tan((camera.fov * Math.PI) / 360), d = (Math.max(h / at.fill[1], radius / env.aspect / at.fill[0]) / (2 * tan) + radius / 2) * dist, up = (s.up ?? 0) * dim.y;
-    camera.position.set(0, up + Math.sin(pitch) * d, Math.cos(pitch) * d); camera.lookAt(0, up, 0); camera.near = d * 0.1; camera.far = d + 12;
+    camera.position.set(0, up + Math.sin(pitch) * d, Math.cos(pitch) * d); camera.lookAt(0, up, 0); if (s.roll) camera.rotateZ(s.roll); camera.near = d * 0.1; camera.far = d + 12;
+    if (word) { const back = 0.75, far = d / dist + back, wide = 2 * tan * far * env.aspect, size = Math.min((wide * 0.86) / word.userData.ratio, 2 * tan * far * 0.62), e = out3((t - 0.15) / 0.7); word.scale.setScalar(size); word.position.set((0.5 - at.at[0]) * wide, (at.at[1] - 0.46) * 2 * tan * far + (1 - e) * -0.25, -back); word.material.opacity = e; }
     camera.setViewOffset(env.W, env.H, (0.5 - keyed("x", t, at.at[0])) * env.W, (0.5 - keyed("y", t, at.at[1])) * env.H, env.W, env.H);
     const labels = {}; for (const b of blocks) if (b.part >= 0) { scene.updateMatrixWorld(true); camera.updateMatrixWorld(); P.copy(b.c); P.y += b.shift * open; labels[b.part] = P.clone().applyMatrix4(turn.matrixWorld).project(camera); }
-    return { focus: s.focus ? { at: d - radius * 0.42, range: 0.05 } : undefined, leaders: labels };
+    return { focus: s.focus ? { at: d - radius * 0.42, range: 0.05 } : lit ? { at: d, range: 0.34 } : undefined, leaders: labels };
   } };
 }
 
@@ -249,6 +280,7 @@ async function mount({ canvas, fps, colors, level, look, model }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   const L = LEVELS[level] || LEVELS.standard, [dark, light, accent, accent2] = colors.map((c) => new THREE.Color(c)), bright = (c) => (k) => c.clone().lerp(new THREE.Color(0xffffff), 0.15).multiplyScalar(k);
   const base = { W, H, aspect: W / H, level: L, dark, light, accent, accent2, glow: bright(accent), glow2: bright(accent2), fx: new Effects(renderer, W, H, L), pmrem: new THREE.PMREMGenerator(renderer), model: model ? (await new GLTFLoader().loadAsync(model)).scene : null };
+  await document.fonts.load('900 100px "ACS Inter"'); // a word in the picture is drawn with it
   const scenes = [...root.querySelectorAll("section[data-film]")].map((el) => ({ el, start: parseFloat(el.dataset.start), dur: parseFloat(el.dataset.duration), c: JSON.parse(el.dataset.film), leaders: [...el.querySelectorAll(".lead line")], cards: [...el.querySelectorAll(".pt")], labs: [...el.querySelectorAll("[data-lab]")], reads: [...el.querySelectorAll("[data-read]")], counts: [...el.querySelectorAll("[data-count]")] }));
   for (const s of scenes) if (s.c.from) { s.ghost = { c: s.c.from, dur: s.c.from.dur }; s.sheet = s.el.querySelector("canvas.ghost"); s.sheet.width = W; s.sheet.height = H; }
   let shown = [], last = "";

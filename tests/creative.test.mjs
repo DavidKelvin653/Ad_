@@ -102,3 +102,12 @@ test("screen ads and brand kits ask about promises too; a confirmed line stays c
   const edit = (b) => a.req("PATCH", `/api/projects/${p.id}`, b); await assert.rejects(edit({ cta: "Earn today" }), refused(400, /Earn today/)); const q = await edit({ cta: "Earn today", confirmed: ["Earn today"] }); assert.deepEqual(q.options.confirmed, ["Save 10 hours every week", "Earn today"]); await edit({ benefitLine: "Made for you" });
   await assert.rejects(a.req("POST", `/api/projects/${p.id}/remix`, { hooks: [{ lines: ["Results guaranteed"] }] }), refused(400, /guarantee/)); assert.equal((await a.req("POST", `/api/projects/${p.id}/remix`, { aspects: ["9:16"] })).briefIds.length, 1);
 });
+
+test("bright stages, fast moves, big words and the product on the end card: what is allowed, and captions that repeat a headline stay away", () => {
+  const glb = "assets/demo/nordlys-flask.glb", make = (scenes, assets = [{ role: "model", path: glb }]) => filmBriefs({ film: { voice: "af_heart", assets, scenes }, id: "n", name: "N" }), end = { type: "cta", dur: 4, product: true, big: true, lines: ["Go"] };
+  assert.equal(make([{ type: "product", shot: "fly", world: "studio", word: "NORDLYS", align: "lower", lines: ["Hi"] }, end]).length, 1);
+  assert.throws(() => make([{ type: "title", dur: 4, lines: ["Hi"] }, end], []), /3D model/); assert.throws(() => make([{ type: "product", word: "MUCHTOOLONGWORD" }, end]), /up to 12 letters/); assert.throws(() => make([{ type: "title", lines: ["Hi"], word: "NO" }, end]), /only a product scene/); assert.throws(() => make([{ type: "product" }, { ...end, shot: "explode" }]), /other than explode/);
+  const [b] = make([{ id: "a", type: "title", dur: 4, lines: ["Your cup", "can wait."], say: "Your cup can wait." }, { id: "b", type: "title", dur: 4, lines: ["Slow down."], say: "Take your time today." }, end]), said = (html) => [...html.matchAll(/class="cap-line">(.*?)<\/span><\/div>/g)].map((m) => m[1].replace(/<[^>]+>/g, "")).join(" ");
+  const { html } = livePage(b, { nonce: "x", fileUrl: (p) => p }); assert.equal(said(html), "Take your time today."); assert.match(html.replaceAll("&quot;", '"'), /"type":"product"[^']*"shot":"rise"/);
+  const l = concepts({ ...ask }); assert.ok(l.some((c) => c.film.scenes.some((s) => s.world === "studio" && s.type === "product")) && l.every((c) => c.film.scenes.at(-1).product), "suggested films use them");
+});

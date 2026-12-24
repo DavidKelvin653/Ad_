@@ -29,7 +29,7 @@ test("a film is checked scene by scene, in words", () => {
   for (const [s, re] of bad) assert.match(filmProblems({ scenes: [s] }).join("; "), re, JSON.stringify(s));
   assert.throws(() => validateBrief(film([{ type: "points", dur: 6, items: [{ title: "Cures everything" }] }])), (e) => e instanceof BriefError && /not listed in verifiedClaims/.test(e.message)); assert.deepEqual(filmClaims({ scenes: [{ type: "chart", items: [{ value: 88, unit: "%", label: "Reuse" }] }] }), ["88% Reuse"]);
   for (const f of fs.readdirSync(path.join(PKG_ROOT, "briefs/films"))) assert.ok(validateBrief(JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "briefs/films", f), "utf8"))));
-  assert.equal(Object.keys(SIMS).length, 6); assert.equal(Object.keys(WORLDS).length, 6); assert.ok(TYPES.product);
+  assert.equal(Object.keys(SIMS).length, 6); assert.equal(Object.keys(WORLDS).length, 8); assert.ok(TYPES.product);
 });
 test("hostile text stays text", () => {
   const evil = `'"></section><script>alert(1)</script>`, b = validateBrief(film([{ type: "title", dur: 6, lines: [evil.slice(0, 60)], text: evil }, { type: "science", sim: { kind: "orbits", bodies: [{ name: "<b>x</b>", a: 1 }] } }])), { html } = build(b, { media: {} });
