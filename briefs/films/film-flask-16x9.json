@@ -1,0 +1,9 @@
+{"projectId":"film-flask-16x9","category":"film","demo":true,"brand":{"name":"Nordlys","colors":["#0A1420","#F2F6FA","#127C8A","#F2A24B"]},"hook":"Built for cold mornings.","cta":{"text":"See the flask","url":"nordlys.example"},"durationSeconds":22,"aspectRatio":"16:9",
+"verifiedClaims":["Double wall","Amber seal","Steel inner wall"],"assets":[{"type":"model","role":"model","path":"assets/demo/nordlys-flask.glb","rights":"original demo model"}],"audio":{"music":"generate","mood":"confident","seed":12},"render":{"quality":"final","fps":30,"allowPaidServices":false},
+"content":{"look":"cinematic","scenes":[
+{"id":"open","type":"title","dur":3,"world":"terrain","seed":4,"lines":["Built for","cold mornings."],"accent":["cold"]},
+{"id":"light","type":"product","dur":3.5,"shot":"sweep","in":"fade","align":"left","kicker":"Introducing","lines":["Nordlys"]},
+{"id":"close","type":"product","dur":3,"shot":"macro","in":"zoom","align":"left","lines":["Down to","the seal."]},
+{"id":"inside","type":"product","dur":6,"shot":"explode","in":"cut","parts":[{"node":"Seal","title":"Amber seal"},{"node":"Inner wall","title":"Steel inner wall"},{"node":"Outer body","title":"Double wall"}]},
+{"id":"round","type":"product","dur":3,"shot":"hero","in":"panel","align":"right","lines":["Every side","considered."]},
+{"id":"end","type":"cta","dur":4,"in":"fade","world":"aurora","seed":9,"lines":["Take the warmth with you."]}]}}

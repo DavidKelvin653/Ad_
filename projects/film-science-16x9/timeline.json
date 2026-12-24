@@ -1,0 +1,74 @@
+{
+  "durationSeconds": 40,
+  "fps": 30,
+  "scenes": {
+    "cells": {
+      "start": 0,
+      "dur": 3,
+      "end": 3,
+      "label": "Words: Physics you can see."
+    },
+    "planets": {
+      "start": 3,
+      "dur": 4,
+      "end": 7,
+      "label": "Science animation: Closer means faster."
+    },
+    "throw": {
+      "start": 7,
+      "dur": 4,
+      "end": 11,
+      "label": "Science animation: A thrown ball"
+    },
+    "swing": {
+      "start": 11,
+      "dur": 4,
+      "end": 15,
+      "label": "Science animation: Wide swings take longer."
+    },
+    "waves": {
+      "start": 15,
+      "dur": 4,
+      "end": 19,
+      "label": "Science animation: Two waves, one pattern."
+    },
+    "water": {
+      "start": 19,
+      "dur": 3,
+      "end": 22,
+      "label": "Science animation: Bent, not straight."
+    },
+    "dna": {
+      "start": 22,
+      "dur": 4,
+      "end": 26,
+      "label": "Science animation: One turn every 10.5 pairs."
+    },
+    "graph": {
+      "start": 26,
+      "dur": 4,
+      "end": 30,
+      "label": "Function graph: Friction wins in the end."
+    },
+    "nums": {
+      "start": 30,
+      "dur": 3,
+      "end": 33,
+      "label": "Figures: In Earth days"
+    },
+    "list": {
+      "start": 33,
+      "dur": 3,
+      "end": 36,
+      "label": "Points: What to remember"
+    },
+    "end": {
+      "start": 36,
+      "dur": 4,
+      "end": 40,
+      "label": "End card"
+    }
+  },
+  "narration": [],
+  "expectAudio": true
+}

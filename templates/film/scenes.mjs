@@ -1,0 +1,75 @@
+// What a film may contain: the scene types, their options and limits. Used by validation, the API, the director and the editor.
+import { MOLECULES, expression } from "./physics.mjs";
+
+export const WORLDS = { aurora: "Slow light and drifting points", terrain: "Flight over a landscape", city: "Flight through a city at night", tunnel: "Flight through rings", particles: "A turning ring of particles", cells: "Drifting living cells" };
+export const SHOTS = { orbit: "Travel around the product", push: "Slow move closer", hero: "Low angle", top: "From above down to eye level", macro: "Close-up with a blurred background", sweep: "Light travels across it in the dark", explode: "Parts move apart, with labels" };
+export const SIMS = {
+  orbits: { label: "Planet orbits", params: { bodies: "1-5 of {name, a (AU), e (0-0.9), phase?}", yearsPerSecond: "0.05-5" } },
+  waves: { label: "Two waves meeting", params: { wavelength: "0.4-3", separation: "0-6", speed: "0.2-3" } },
+  projectile: { label: "Thrown object", params: { speed: "m/s", angle: "degrees 5-89", g: "m/s²", height: "m", rate: "playback speed 0.1-5" } },
+  pendulum: { label: "Pendulum", params: { length: "m 0.1-10", angle: "degrees 2-170", g: "m/s²" } },
+  molecule: { label: "Molecule", params: { molecule: Object.keys(MOLECULES).join(" | ") } },
+  dna: { label: "DNA", params: { sequence: "6-30 letters A, C, G, T" } },
+};
+export const TRANSITIONS = { cut: "Cut", fade: "Through black", flash: "Through white", zoom: "Zoom blur", panel: "Colour panel" };
+export const LOOKS = {
+  clean: { bloom: 0.3, vignette: 0.15, grain: 0.015, aberration: 0, exposure: 1.05 },
+  cinematic: { bloom: 0.55, vignette: 0.45, grain: 0.035, aberration: 0.012, exposure: 1 },
+  noir: { bloom: 0.4, vignette: 0.7, grain: 0.06, aberration: 0.006, exposure: 0.8 },
+  vivid: { bloom: 0.85, vignette: 0.25, grain: 0.02, aberration: 0.018, exposure: 1.15 },
+};
+export const TYPES = {
+  title: { label: "Words", needs: "lines" }, product: { label: "3D product", needs: "a .glb model" }, science: { label: "Science animation", needs: "sim" }, plot: { label: "Function graph", needs: "plot" },
+  chart: { label: "Figures", needs: "items with values" }, points: { label: "Points", needs: "items" }, image: { label: "Picture", needs: "asset" }, clip: { label: "Video clip", needs: "asset" }, cta: { label: "End card", needs: "nothing" },
+};
+export const LIMITS = { scenes: 24, minDur: 1, maxDur: 30, lines: 3, items: 5, keys: 12 };
+const DEFAULT_SIM = { orbits: { yearsPerSecond: 0.4 }, waves: { wavelength: 1, separation: 3, speed: 1 }, projectile: { speed: 20, angle: 45, g: 9.80665, height: 0, rate: 1 }, pendulum: { length: 1, angle: 40, g: 9.80665 }, molecule: {}, dna: {} };
+const RANGE = { yearsPerSecond: [0.05, 5], wavelength: [0.4, 3], separation: [0, 6], speed: [0.2, 1000], angle: [2, 170], g: [0.1, 30], height: [0, 1000], rate: [0.1, 5], length: [0.1, 10] };
+const KEY_RANGE = { yaw: [-20, 20], pitch: [-1.2, 1.5], dist: [0.3, 4], light: [0, 2], x: [0, 1], y: [0, 1] };
+
+/** Fill in what a scene leaves out. Never changes what the user set. */
+export function normaliseScene(s, i, n) {
+  const o = { ...s };
+  o.id ??= `s${i + 1}`; o.dur ??= 4; o.in ??= "cut"; o.seed ??= i + 1;
+  if (o.type === "product") { o.shot ??= "orbit"; o.align ??= "left"; } else if (o.type === "science") { o.align ??= "left"; o.sim = { ...DEFAULT_SIM[o.sim?.kind], ...o.sim }; } else o.world ??= "aurora";
+  o.align ??= o.type === "title" || o.type === "cta" ? "center" : "left";
+  return o;
+}
+/** Every problem of a film, in words. `ctx`: {model parts, asset roles by type}. */
+export function filmProblems(film, { parts = null, assets = {} } = {}) {
+  const p = [], scenes = film?.scenes, num = (v, [a, b]) => Number.isFinite(v) && v >= a && v <= b, str = (v, max) => v == null || (typeof v === "string" && v.length <= max), has = (o, k) => typeof k === "string" && Object.hasOwn(o, k);
+  if (!Array.isArray(scenes) || !scenes.length || scenes.length > LIMITS.scenes) return [`content.scenes: 1-${LIMITS.scenes} scenes`];
+  if (film.look != null && !has(LOOKS, film.look)) p.push(`content.look: one of ${Object.keys(LOOKS).join(", ")}`);
+  const ids = new Set();
+  scenes.forEach((s, i) => {
+    const at = `scene ${i + 1}`, need = (ok, m) => { if (!ok) p.push(`${at}: ${m}`); };
+    if (!s || typeof s !== "object" || !has(TYPES, s.type)) return p.push(`${at}: type must be one of ${Object.keys(TYPES).join(", ")}`);
+    const id = s.id ?? `s${i + 1}`; need(typeof id === "string" && /^[a-z][a-z0-9-]{0,30}$/.test(id) && !["root", "gl", "soundtrack", "wm", "ad-tag"].includes(id) && !/^cap-/.test(id), "id: small letters, digits and '-', starting with a letter"); need(!ids.has(id), `the id "${id}" is used twice`); ids.add(id);
+    need(s.dur == null || num(s.dur, [LIMITS.minDur, LIMITS.maxDur]), `dur: ${LIMITS.minDur}-${LIMITS.maxDur} seconds`);
+    need(s.in == null || has(TRANSITIONS, s.in), `in: one of ${Object.keys(TRANSITIONS).join(", ")}`); need(s.align == null || ["left", "right", "center", "lower"].includes(s.align), "align: left, right, center or lower");
+    need(s.world == null || has(WORLDS, s.world), `world: one of ${Object.keys(WORLDS).join(", ")}`); need(s.seed == null || (Number.isInteger(s.seed) && s.seed >= 0 && s.seed < 1e6), "seed: a whole number");
+    need(s.lines == null || (Array.isArray(s.lines) && s.lines.length <= LIMITS.lines && s.lines.every((l) => typeof l === "string" && l.trim() && l.length <= 60)), `lines: up to ${LIMITS.lines} lines of 60 letters`); need(s.accent == null || (Array.isArray(s.accent) && s.accent.every((l) => typeof l === "string")), "accent: a list of words");
+    need(str(s.kicker, 40), "kicker: up to 40 letters"); need(str(s.text, 180), "text: up to 180 letters");
+    if (s.type === "title") need(s.lines?.length, "lines are required");
+    if (s.type === "product") {
+      need(parts, "needs a 3D model: an asset with role \"model\" (.glb)"); need(s.shot == null || has(SHOTS, s.shot), `shot: one of ${Object.keys(SHOTS).join(", ")}`);
+      if (s.shot === "explode") { need(Array.isArray(s.parts) && s.parts.length >= 2 && s.parts.length <= LIMITS.items && s.parts.every((x) => x?.title), "explode needs 2-5 parts {node, title, text?}"); for (const x of Array.isArray(s.parts) ? s.parts : []) need(!parts || parts.includes(x?.node), `the model has no part called "${x?.node}" (it has: ${(parts || []).slice(0, 12).join(", ") || "no named parts"})`); }
+      if (s.keys != null) { need(Array.isArray(s.keys) && s.keys.length <= LIMITS.keys, `keys: up to ${LIMITS.keys}`); for (const k of Array.isArray(s.keys) ? s.keys : []) { need(num(k?.t, [0, LIMITS.maxDur]), "every key needs t (seconds into the scene)"); for (const [n, v] of Object.entries(k || {})) if (n !== "t") need(has(KEY_RANGE, n) && num(v, KEY_RANGE[n]), `key ${n}: ${has(KEY_RANGE, n) ? `${KEY_RANGE[n][0]} to ${KEY_RANGE[n][1]}` : `unknown; use ${Object.keys(KEY_RANGE).join(", ")}`}`); } }
+    }
+    if (s.type === "science") {
+      const m = s.sim || {}; if (!has(SIMS, m.kind)) return p.push(`${at}: sim.kind must be one of ${Object.keys(SIMS).join(", ")}`);
+      for (const [k, r] of Object.entries(RANGE)) if (m[k] != null) need(num(m[k], r), `sim.${k}: ${r[0]} to ${r[1]}`);
+      if (m.kind === "projectile" && m.angle != null) need(num(m.angle, [5, 89]), "sim.angle: 5 to 89");
+      if (m.kind === "orbits") need(Array.isArray(m.bodies) && m.bodies.length >= 1 && m.bodies.length <= 5 && m.bodies.every((b) => num(b?.a, [0.1, 40]) && num(b.e ?? 0, [0, 0.9]) && num(b.phase ?? 0, [0, 1]) && num(b.size ?? 0.07, [0.02, 0.2]) && str(b.name, 20) && (b.color == null || /^#[0-9a-f]{6}$/i.test(b.color))), "sim.bodies: 1-5 of {name, a 0.1-40 AU, e 0-0.9}");
+      if (m.kind === "molecule") need(has(MOLECULES, m.molecule), `sim.molecule: one of ${Object.keys(MOLECULES).join(", ")}`); if (m.kind === "dna") need(/^[ACGT]{6,30}$/.test(m.sequence || ""), "sim.sequence: 6-30 letters A, C, G, T");
+    }
+    if (s.type === "plot") { const g = s.plot || {}, pair = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && v[0] < v[1]; need(pair(g.x) && pair(g.y), "plot.x and plot.y: [from, to]"); need(Array.isArray(g.fns) && g.fns.length >= 1 && g.fns.length <= 3, "plot.fns: 1-3 of {expr, label?}"); for (const f of Array.isArray(g.fns) ? g.fns : []) try { expression(f?.expr); } catch (e) { need(false, e.message); } }
+    if (s.type === "chart") need(Array.isArray(s.items) && s.items.length >= 1 && s.items.length <= LIMITS.items && s.items.every((x) => x && Number.isFinite(x.value) && x.value >= 0 && x.label), "items: 1-5 of {value (0 or more), label, prefix?, unit?}");
+    if (s.type === "points") need(Array.isArray(s.items) && s.items.length >= 1 && s.items.length <= LIMITS.items && s.items.every((x) => x?.title), "items: 1-5 of {title, text?, icon?}");
+    if (s.type === "image" || s.type === "clip") need(assets[s.asset] === (s.type === "image" ? "image" : "video"), `asset must name ${s.type === "image" ? "a picture" : "a video"} in the film's assets`); if (s.type === "clip") { need(s.from == null || num(s.from, [0, 36000]), "from: seconds into the clip"); need(s.rate == null || num(s.rate, [0.25, 4]), "rate: 0.25 to 4"); }
+  });
+  return p;
+}
+/** Statements in a film that need proof. */
+export const filmClaims = (film) => (film.scenes || []).flatMap((s) => [...(s.type === "points" ? s.items || [] : []).map((x) => x?.title), ...(s.type === "chart" ? s.items || [] : []).map((x) => figure(x)), ...(s.parts || []).map((x) => x?.title)]).filter(Boolean);
+export const figure = (x) => `${x.prefix || ""}${x.value}${x.unit || ""} ${x.label}`;

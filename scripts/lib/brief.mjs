@@ -5,12 +5,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspectGlb } from "../../adapters/media/glb.mjs";
 import { ASPECTS } from "../../templates/shared/base.mjs";
+import { filmProblems, filmClaims } from "../../templates/film/scenes.mjs";
+import { filmLength } from "../../templates/film/build.mjs";
 
 // PKG_ROOT: where the engine's code and node_modules live. ROOT: the workspace (assets/, projects/,
 // outputs/, briefs/). They are the same folder unless an embedding app sets ACS_WORKSPACE.
 export const PKG_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const ROOT = process.env.ACS_WORKSPACE ? path.resolve(process.env.ACS_WORKSPACE) : PKG_ROOT;
-export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic", "story", "screencast", "explainer", "model-3d"];
+export const CATEGORIES = ["motion-graphics", "product-commercial", "software-business", "tool-stack", "kinetic", "cinematic", "story", "screencast", "explainer", "model-3d", "film"];
 export const MEDIA_TYPES = {
   image: [".png", ".jpg", ".jpeg", ".webp", ".svg"],
   audio: [".wav", ".mp3", ".m4a"],
@@ -83,6 +85,8 @@ export function validateBrief(b) {
   need(typeof b.hook === "string" && b.hook.trim(), "hook is required");
   need(b.cta && typeof b.cta.text === "string" && b.cta.text.trim(), "cta.text is required");
   need(b.cta?.url == null || typeof b.cta.url === "string", "cta.url must be a string or null");
+  // a film is as long as its scenes
+  if (b.category === "film" && Array.isArray(b.content?.scenes) && b.content.scenes.every((s) => s && (s.dur == null || Number.isFinite(s.dur)))) { b.durationSeconds = filmLength(b.content.scenes, b.render?.fps || 30); b.voice = { ...(b.voice || {}), timing: "fixed" }; }
   const d = b.durationSeconds;
   need(Number.isFinite(d) && d >= 6 && d <= 60, `durationSeconds must be a number from 6 to 60 (got ${JSON.stringify(d)})`);
   need(Object.keys(ASPECTS).includes(b.aspectRatio), `aspectRatio must be one of: ${Object.keys(ASPECTS).join(", ")}`);
@@ -94,6 +98,7 @@ export function validateBrief(b) {
   }
 
   b.render = { quality: "preview", fps: 30, allowPaidServices: false, ...(b.render || {}) };
+  need(b.render.fx == null || ["lite", "standard", "full"].includes(b.render.fx), "render.fx must be lite, standard or full");
   need([24, 25, 30].includes(b.render.fps), "render.fps must be 24, 25 or 30");
   need(["preview", "final"].includes(b.render.quality), "render.quality must be preview or final");
   need(b.render.watermark == null || (typeof b.render.watermark === "string" && b.render.watermark.length <= 40), "render.watermark must be a short string");
@@ -145,6 +150,7 @@ export function validateBrief(b) {
     if (Array.isArray(c.steps)) claims.push(...c.steps.map((x) => x.title));
     if (Array.isArray(c.facts)) claims.push(...c.facts.map((f) => `${f.value} ${f.label}`));
   }
+  if (b.category === "film") claims.push(...filmClaims(c));
   for (const claim of claims) {
     if (claim && !verified.has(String(claim).trim().toLowerCase())) {
       p.push(`claim "${claim}" is not listed in verifiedClaims; add it there only once it is verified`);
@@ -152,6 +158,10 @@ export function validateBrief(b) {
   }
 
   // Category content
+  if (b.category === "film") {
+    const types = Object.fromEntries((b.assets || []).filter((a) => a?.role && b._media[a.role]).map((a) => [a.role, typeOf(b._media[a.role])])), g = types.model === "model" ? inspectGlb(b._media.model) : null;
+    p.push(...(g?.problems || []).map((x) => `model: ${x}`), ...filmProblems(c, { parts: g && g.parts.map((x) => x.name), assets: types }));
+  }
   if (b.category === "motion-graphics") {
     need(Array.isArray(c.hook?.lines) && c.hook.lines.length >= 1 && c.hook.lines.length <= 3, "content.hook.lines: 1-3 lines");
     need(c.problem && Array.isArray(c.problem.points) && c.problem.points.length >= 1, "content.problem.points: at least one");

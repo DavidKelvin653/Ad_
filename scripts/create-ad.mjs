@@ -21,6 +21,7 @@ const TEMPLATES = {
   screencast: () => import("../templates/screencast/build.mjs"),
   explainer: () => import("../templates/explainer/build.mjs"),
   "model-3d": () => import("../templates/model-3d/build.mjs"),
+  film: () => import("../templates/film/build.mjs"),
 };
 
 export async function createAd({ briefPath, aspect, id, force = false, duration, quiet = false }) {
@@ -51,7 +52,7 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
   fs.copyFileSync(path.join(PKG_ROOT, "node_modules/gsap/dist/gsap.min.js"), path.join(dir, "assets/vendor/gsap.min.js"));
   for (const f of FONT_FILES) fs.copyFileSync(path.join(PKG_ROOT, "node_modules/@fontsource", f.pkg, "files", f.file), path.join(dir, "assets/fonts", f.file));
 
-  if (tpl.STAGE_FILE) fs.copyFileSync(tpl.STAGE_FILE, path.join(dir, "assets/vendor/stage3d.js"));
+  if (tpl.STAGE_FILE) fs.copyFileSync(tpl.STAGE_FILE, path.join(dir, "assets/vendor", tpl.STAGE_NAME || "stage3d.js"));
 
   // Copy media into the project; templates reference project-relative paths only.
   const media = {};

@@ -1,0 +1,44 @@
+{
+  "durationSeconds": 22.5,
+  "fps": 30,
+  "scenes": {
+    "open": {
+      "start": 0,
+      "dur": 3,
+      "end": 3,
+      "label": "Words: Built for cold mornings."
+    },
+    "light": {
+      "start": 3,
+      "dur": 3.5,
+      "end": 6.5,
+      "label": "3D product: Nordlys"
+    },
+    "close": {
+      "start": 6.5,
+      "dur": 3,
+      "end": 9.5,
+      "label": "3D product: Down to the seal."
+    },
+    "inside": {
+      "start": 9.5,
+      "dur": 6,
+      "end": 15.5,
+      "label": "3D product"
+    },
+    "round": {
+      "start": 15.5,
+      "dur": 3,
+      "end": 18.5,
+      "label": "3D product: Every side considered."
+    },
+    "end": {
+      "start": 18.5,
+      "dur": 4,
+      "end": 22.5,
+      "label": "End card: Take the warmth with you."
+    }
+  },
+  "narration": [],
+  "expectAudio": true
+}

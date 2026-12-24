@@ -1,0 +1,246 @@
+{
+ "projectId": "film-science-16x9",
+ "category": "film",
+ "demo": true,
+ "brand": {
+  "name": "Open Lab",
+  "colors": [
+   "#0B1020",
+   "#F4F6FF",
+   "#4F6BFF",
+   "#5CE1C2"
+  ]
+ },
+ "hook": "Physics you can see.",
+ "cta": {
+  "text": "Keep exploring"
+ },
+ "durationSeconds": 40,
+ "aspectRatio": "16:9",
+ "verifiedClaims": [
+  "Gravity bends the path",
+  "88 days Mercury",
+  "225 days Venus",
+  "365 days Earth"
+ ],
+ "audio": {
+  "music": "generate",
+  "mood": "calm",
+  "seed": 5
+ },
+ "render": {
+  "quality": "final",
+  "fps": 30,
+  "allowPaidServices": false
+ },
+ "content": {
+  "look": "clean",
+  "scenes": [
+   {
+    "id": "cells",
+    "type": "title",
+    "dur": 3,
+    "world": "cells",
+    "lines": [
+     "Physics you",
+     "can see."
+    ],
+    "accent": [
+     "see"
+    ]
+   },
+   {
+    "id": "planets",
+    "type": "science",
+    "dur": 4,
+    "sim": {
+     "kind": "orbits",
+     "bodies": [
+      {
+       "name": "Mercury",
+       "a": 0.387,
+       "e": 0.206
+      },
+      {
+       "name": "Venus",
+       "a": 0.723,
+       "e": 0.007
+      },
+      {
+       "name": "Earth",
+       "a": 1,
+       "e": 0.017
+      },
+      {
+       "name": "Mars",
+       "a": 1.524,
+       "e": 0.093
+      }
+     ]
+    },
+    "kicker": "Orbits",
+    "lines": [
+     "Closer means",
+     "faster."
+    ],
+    "text": "A planet's year grows with its distance: period squared equals distance cubed."
+   },
+   {
+    "id": "throw",
+    "type": "science",
+    "dur": 4,
+    "sim": {
+     "kind": "projectile",
+     "speed": 20,
+     "angle": 52
+    },
+    "kicker": "Motion",
+    "lines": [
+     "A thrown ball"
+    ],
+    "text": "No air resistance. Gravity 9.81 m/s²."
+   },
+   {
+    "id": "swing",
+    "type": "science",
+    "dur": 4,
+    "sim": {
+     "kind": "pendulum",
+     "length": 1,
+     "angle": 50
+    },
+    "align": "right",
+    "kicker": "Pendulum",
+    "lines": [
+     "Wide swings",
+     "take longer."
+    ]
+   },
+   {
+    "id": "waves",
+    "type": "science",
+    "dur": 4,
+    "sim": {
+     "kind": "waves",
+     "wavelength": 1.1,
+     "separation": 3.2
+    },
+    "kicker": "Interference",
+    "lines": [
+     "Two waves,",
+     "one pattern."
+    ]
+   },
+   {
+    "id": "water",
+    "type": "science",
+    "dur": 3,
+    "sim": {
+     "kind": "molecule",
+     "molecule": "water"
+    },
+    "kicker": "Molecules",
+    "lines": [
+     "Bent, not",
+     "straight."
+    ]
+   },
+   {
+    "id": "dna",
+    "type": "science",
+    "dur": 4,
+    "sim": {
+     "kind": "dna",
+     "sequence": "ATGCGTACCTGAAGTCCGATA"
+    },
+    "align": "right",
+    "kicker": "DNA",
+    "lines": [
+     "One turn every",
+     "10.5 pairs."
+    ]
+   },
+   {
+    "id": "graph",
+    "type": "plot",
+    "dur": 4,
+    "world": "tunnel",
+    "plot": {
+     "x": [
+      0,
+      12.6
+     ],
+     "y": [
+      -1.2,
+      1.2
+     ],
+     "fns": [
+      {
+       "expr": "exp(-x/5)*cos(2x)",
+       "label": "Damped swing"
+      },
+      {
+       "expr": "exp(-x/5)",
+       "label": "Envelope"
+      }
+     ]
+    },
+    "kicker": "Graphs",
+    "lines": [
+     "Friction wins",
+     "in the end."
+    ]
+   },
+   {
+    "id": "nums",
+    "type": "chart",
+    "dur": 3,
+    "world": "particles",
+    "kicker": "Year length",
+    "lines": [
+     "In Earth days"
+    ],
+    "items": [
+     {
+      "value": 88,
+      "label": "Mercury",
+      "unit": " days"
+     },
+     {
+      "value": 225,
+      "label": "Venus",
+      "unit": " days"
+     },
+     {
+      "value": 365,
+      "label": "Earth",
+      "unit": " days"
+     }
+    ]
+   },
+   {
+    "id": "list",
+    "type": "points",
+    "dur": 3,
+    "world": "city",
+    "lines": [
+     "What to",
+     "remember"
+    ],
+    "items": [
+     {
+      "title": "Gravity bends the path",
+      "icon": "drop"
+     }
+    ]
+   },
+   {
+    "id": "end",
+    "type": "cta",
+    "dur": 4,
+    "in": "flash",
+    "world": "aurora"
+   }
+  ]
+ }
+}

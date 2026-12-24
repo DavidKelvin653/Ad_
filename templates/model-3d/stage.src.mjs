@@ -10,7 +10,7 @@ const ease = (x) => { x = clamp(x); return x * x * x * (x * (6 * x - 15) + 10); 
 async function mount({ canvas, url, S, E, parts, view, accent, leaders }) {
   const root = document.getElementById("root"), W = root.clientWidth, H = root.clientHeight;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.setSize(W, H, false); // 4K is drawn in 4K
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, W / H, 0.01, 100);
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture;

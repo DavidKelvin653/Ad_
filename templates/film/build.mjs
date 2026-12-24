@@ -1,0 +1,121 @@
+// "Film": an ordered list of scenes on one 3D stage. Product shots, procedural worlds, science animations, graphs,
+// figures, pictures and clips can be mixed freely. Every scene's markup depends only on the scene itself.
+import fs from "node:fs";
+import crypto from "node:crypto";
+import { esc, words, documentHtml, audioHtml, captionsHtml, CAPTION_CSS, noteHtml, layoutOf, icon } from "../shared/base.mjs";
+import { normaliseScene, LOOKS, TYPES } from "./scenes.mjs";
+import { expression, samplePlot, MOLECULES, projectile, kepler } from "./physics.mjs";
+
+export const meta = { category: "film" };
+export const STAGE_FILE = new URL("./world.min.js", import.meta.url), STAGE_NAME = "film.js";
+const stageHash = () => crypto.createHash("sha256").update(fs.readFileSync(STAGE_FILE)).digest("hex").slice(0, 16);
+const snap = (x, fps) => Math.round(x * fps) / fps;
+/** Length of a film in seconds, on the frame grid. */
+export const filmLength = (scenes, fps = 30) => +(scenes.reduce((s, x) => s + Math.round((x.dur ?? 4) * fps), 0) / fps).toFixed(4);
+
+// where the subject sits and how much of the frame it may fill, given the side the words are on
+const PLACE = {
+  "ar-wide": { left: { at: [0.69, 0.5], fill: [0.46, 0.76] }, right: { at: [0.31, 0.5], fill: [0.46, 0.76] }, center: { at: [0.5, 0.5], fill: [0.7, 0.8] }, lower: { at: [0.5, 0.42], fill: [0.74, 0.64] } },
+  "ar-tall": { left: { at: [0.47, 0.47], fill: [0.74, 0.34] }, right: { at: [0.47, 0.47], fill: [0.74, 0.34] }, center: { at: [0.47, 0.42], fill: [0.74, 0.5] }, lower: { at: [0.47, 0.32], fill: [0.74, 0.4] } },
+  "ar-square": { left: { at: [0.5, 0.66], fill: [0.8, 0.5] }, right: { at: [0.5, 0.66], fill: [0.8, 0.5] }, center: { at: [0.5, 0.5], fill: [0.76, 0.74] }, lower: { at: [0.5, 0.38], fill: [0.76, 0.6] } },
+};
+const EXPLODE = { "ar-wide": { at: [0.3, 0.5], fill: [0.36, 0.86] }, "ar-tall": { at: [0.27, 0.4], fill: [0.36, 0.48] }, "ar-square": { at: [0.26, 0.56], fill: [0.4, 0.76] } };
+const READ = { projectile: [["time", "Time"], ["height", "Height"], ["distance", "Distance"], ["speed", "Speed"]], pendulum: [["time", "Time"], ["angle", "Angle"], ["period", "Period"]], orbits: [["time", "Elapsed"]], waves: [["wavelength", "Wavelength"]], molecule: [], dna: [["pairs", "Base pairs"], ["turns", "Turns"]] };
+
+function plotSvg(g, i) {
+  const [x0, x1] = g.x, [y0, y1] = g.y, W = 100, H = 62, X = (x) => ((x - x0) / (x1 - x0)) * W, Y = (y) => H - ((y - y0) / (y1 - y0)) * H, tick = (a, b) => { const raw = (b - a) / 5, m = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 5, 10].map((k) => k * m).find((k) => k >= raw); return Array.from({ length: 12 }, (_, j) => Math.ceil(a / s) * s + j * s).filter((v) => v <= b + 1e-9).map((v) => +v.toFixed(6)); };
+  const zero = (v, a, b) => Math.min(b, Math.max(a, v));
+  return `<svg class="plot" viewBox="-7 -4 114 74" aria-hidden="true"><clipPath id="pc-${i}"><rect width="${W}" height="${H}"/></clipPath>${tick(x0, x1).map((v) => `<line class="g" x1="${X(v)}" x2="${X(v)}" y1="0" y2="${H}"/><text x="${X(v)}" y="${H + 5}" text-anchor="middle">${v}</text>`).join("")}${tick(y0, y1).map((v) => `<line class="g" x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}"/><text x="-1.6" y="${Y(v) + 1.2}" text-anchor="end">${v}</text>`).join("")}
+    <line class="ax" x1="0" x2="${W}" y1="${Y(zero(0, y0, y1))}" y2="${Y(zero(0, y0, y1))}"/><line class="ax" y1="0" y2="${H}" x1="${X(zero(0, x0, x1))}" x2="${X(zero(0, x0, x1))}"/>
+    <g clip-path="url(#pc-${i})">${g.fns.map((f, j) => samplePlot(expression(f.expr), g.x, g.y).map((run) => `<path class="fn f${j}" pathLength="1" d="${run.map(([x, y], k) => `${k ? "L" : "M"}${X(x).toFixed(2)} ${Y(y).toFixed(2)}`).join("")}"/>`).join("")).join("")}</g></svg>
+    <div class="legend">${g.fns.map((f, j) => `<span class="f${j}">${esc(f.label || `y = ${f.expr}`)}</span>`).join("")}</div>`;
+}
+const head = (s, tag = "div") => `${s.kicker ? `<div class="k">${esc(s.kicker)}</div>` : ""}${s.lines?.length ? `<${tag} class="h${Math.max(...s.lines.map((l) => l.length)) > 22 ? " long" : ""}">${s.lines.map((l) => `<div>${words(l, s.accent)}</div>`).join("")}</${tag}>` : ""}${s.text ? `<div class="txt">${esc(s.text)}</div>` : ""}`;
+
+function sceneHtml(s, i, at, next, brief, ctx, cls) {
+  const place = s.shot === "explode" ? EXPLODE[cls] : PLACE[cls][s.align], cfg = { type: ["product", "science"].includes(s.type) ? s.type : "world", world: s.world, seed: s.seed, shot: s.shot, sim: s.sim, keys: s.keys, parts: s.shot === "explode" ? s.parts.map((p) => ({ node: p.node })) : undefined, in: s.in, out: next?.in || "cut", place, dim: ["plot", "chart", "points"].includes(s.type) ? 0.38 : undefined, // figures come first, scenery second
+    usesModel: s.type === "product" || undefined };
+  let inner = `<div class="tx">${head(s)}</div>`, under = "";
+  if (s.shot === "explode") inner = `<svg class="lead" data-layout-ignore aria-hidden="true">${s.parts.map(() => "<line/>").join("")}</svg><div class="tx top">${head({ ...s, text: null })}</div><div class="cards">${s.parts.map((p) => `<div class="pt"><b>${esc(p.title)}</b>${p.text ? `<span>${esc(p.text)}</span>` : ""}</div>`).join("")}</div>`;
+  if (s.type === "science") {
+    const m = MOLECULES[s.sim.molecule], reads = READ[s.sim.kind], bodies = s.sim.kind === "orbits" ? s.sim.bodies : [];
+    inner = `<div class="tx">${head(s)}${reads.length ? `<div class="reads">${reads.map(([k, l]) => `<div><span>${l}</span><b data-read="${k}"></b></div>`).join("")}</div>` : ""}${m ? `<div class="reads"><div><span>${esc(m.name)}</span><b>${esc(m.formula)}</b></div><div><span>Shape</span><b class="sm">${esc(m.fact)}</b></div></div>` : ""}</div>${bodies.map((b, j) => (b.name ? `<span class="lab" data-lab="${j}" data-layout-ignore>${esc(b.name)}</span>` : "")).join("")}`;
+  }
+  if (s.type === "plot") inner = `<div class="tx">${head(s)}</div><div class="panel">${plotSvg(s.plot, s.id)}</div>`;
+  if (s.type === "chart") { const max = Math.max(...s.items.map((x) => x.value)) || 1; inner = `<div class="tx">${head(s)}</div><div class="panel bars">${s.items.map((x, j) => { const dp = (String(x.value).split(".")[1] || "").length; return `<div class="bar"><div class="bl"><span>${esc(x.label)}</span><b data-count="${x.value}" data-at="${(0.4 + j * 0.15).toFixed(2)}" data-dp="${dp}" data-pre="${esc(x.prefix || "")}" data-post="${esc(x.unit || "")}">${esc(`${x.prefix || ""}${x.value}${x.unit || ""}`)}</b></div><div class="bt"><i style="width:${((100 * x.value) / max).toFixed(2)}%"></i></div></div>`; }).join("")}</div>`; }
+  if (s.type === "points") inner = `<div class="tx">${head(s)}</div><div class="panel list">${s.items.map((x) => `<div class="it">${x.icon ? `<i>${icon(x.icon)}</i>` : ""}<div><b>${esc(x.title)}</b>${x.text ? `<span>${esc(x.text)}</span>` : ""}</div></div>`).join("")}</div>`;
+  if (s.type === "image") { under = `<div class="pic"><img src="${esc(ctx.media[s.asset])}" alt=""/></div><div class="shade"></div>`; }
+  if (s.type === "clip") { under = `<video id="v-${s.id}" class="clip pic" src="${esc(ctx.media[s.asset])}" data-start="${at.start}" data-duration="${at.dur}" data-media-start="${(s.from || 0).toFixed(3)}" data-playback-rate="${s.rate || 1}" data-track-index="2" muted playsinline></video><div class="shade"></div>`; }
+  if (s.type === "cta") inner = `<div class="tx">${ctx.logo ? `<img class="logo" src="${esc(ctx.logo)}" alt="${esc(brief.brand.name)} logo"/>` : `<div class="k">${esc(brief.brand.name)}</div>`}${head({ ...s, kicker: null, lines: s.lines?.length ? s.lines : [brief.hook] })}<div class="btn"><span>${esc(brief.cta.text)}</span>${icon("arrow", "")}</div>${brief.cta.url ? `<div class="url">${esc(brief.cta.url)}</div>` : ""}</div>${noteHtml(brief, ctx.media.model ? "Fictional product, illustrative animation" : "Demonstration film")}`;
+  return `      <section id="${s.id}" class="clip scene t-${s.type} al-${s.align}" data-start="${at.start}" data-duration="${at.dur}" data-track-index="1" data-film='${esc(JSON.stringify(cfg))}'>${under}<div class="inner">${inner}</div>${s.in === "panel" ? `<div class="wipe in" data-layout-ignore></div>` : ""}${next?.in === "panel" ? `<div class="wipe out" data-layout-ignore></div>` : ""}</section>`;
+}
+
+export function build(brief, ctx) {
+  const c = brief.content, fps = brief.render.fps, cls = layoutOf(brief.aspectRatio), scenes = c.scenes.map((s, i) => normaliseScene(s, i, c.scenes.length)), T = {}, [dark, light, accent, accent2 = accent] = brief.brand.colors;
+  let f = 0; for (const s of scenes) { const n = Math.round(s.dur * fps); T[s.id] = { start: +(f / fps).toFixed(4), dur: +(n / fps).toFixed(4), end: +((f + n) / fps).toFixed(4), label: `${TYPES[s.type].label}${s.lines?.length ? `: ${s.lines.join(" ")}` : ""}` }; f += n; }
+  const total = +(f / fps).toFixed(4), look = { ...LOOKS[c.look || "cinematic"], motionBlur: !!c.motionBlur }, needsModel = scenes.some((s) => s.type === "product");
+  const css = `
+:root{--dark:${dark};--light:${light};--accent:${accent};--accent2:${accent2};}
+#root{background:var(--dark);font-family:"ACS Inter";color:var(--light);}
+#gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;}
+section{z-index:3;}.inner{z-index:3;}
+.w.accent{color:var(--accent2);}
+.tx{position:absolute;display:flex;flex-direction:column;gap:2cqmin;text-shadow:0 .2cqmin 2.4cqmin color-mix(in srgb,var(--dark) 80%,transparent);}
+.k{font:800 2.5cqmin "ACS Grotesk";letter-spacing:.18em;text-transform:uppercase;color:var(--accent2);}
+.h{font:900 10.4cqmin/1.02 "ACS Inter";letter-spacing:-.045em;}.h.long{font-size:7cqmin;}
+.txt{font:500 3.2cqmin/1.42 "ACS Inter";max-width:78cqmin;}
+.ar-wide .tx{left:6cqw;width:39cqw;top:8cqh;bottom:8cqh;justify-content:center;}
+.ar-wide .al-right .tx{left:auto;right:6cqw;}
+.al-center .tx{left:8cqw!important;right:8cqw;width:auto!important;align-items:center;text-align:center;}
+.ar-wide .al-center .h{font-size:12cqmin;}.ar-wide .al-center .h.long{font-size:8cqmin;}
+.ar-wide .al-lower .tx{width:auto;right:6cqw;top:auto;bottom:9cqh;}
+.ar-tall .tx{left:9cqw;right:18.5cqw;top:11cqh;bottom:auto;}.ar-tall .al-center .tx{left:9cqw!important;right:18.5cqw;top:24cqh;}
+.ar-tall .h{font-size:10.4cqmin;}.ar-tall .h.long{font-size:8cqmin;}.ar-tall .txt{font-size:3.9cqmin;}
+.ar-tall .al-lower .tx{top:auto;bottom:40cqh;}
+.ar-square .tx{left:7cqw;right:7cqw;top:7cqh;}.ar-square .al-center .tx{top:10cqh;bottom:10cqh;justify-content:center;}.ar-square .al-lower .tx{top:auto;bottom:8cqh;}
+.lead{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}.lead line{stroke:var(--accent2);stroke-width:.28cqmin;opacity:0;}
+.cards,.panel{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:2cqmin;}
+.ar-wide .cards,.ar-wide .panel{left:53cqw;right:6cqw;top:8cqh;bottom:8cqh;}.ar-wide .al-right .panel{left:6cqw;right:53cqw;}.ar-wide .tx.top{left:auto;right:6cqw;width:41cqw;top:6cqh;bottom:auto;}.ar-wide .tx.top .h{font-size:5cqmin;}.ar-wide .tx.top + .cards{top:18cqh;}
+.ar-tall .panel{left:9cqw;right:18.5cqw;top:32cqh;height:32cqh;}.ar-tall .cards{left:47cqw;right:18.5cqw;top:22cqh;bottom:38cqh;}
+.ar-square .panel{left:7cqw;right:7cqw;top:36cqh;bottom:6cqh;}.ar-square .cards{left:51cqw;right:5cqw;top:22cqh;bottom:5cqh;}.ar-square .tx.top .h{font-size:6cqmin;}
+.pt,.it{border-left:.6cqmin solid var(--accent2);background:color-mix(in srgb,var(--dark) 80%,transparent);border-radius:0 1.4cqmin 1.4cqmin 0;padding:1.6cqmin 2.2cqmin;opacity:0;}
+.pt b,.it b{display:block;font:800 3.5cqmin/1.15 "ACS Inter";letter-spacing:-.02em;}.pt span,.it span{display:block;margin-top:.5cqmin;font:500 2.5cqmin/1.35 "ACS Inter";}
+.it{display:flex;gap:2cqmin;align-items:center;}.it i{flex:0 0 5cqmin;height:5cqmin;color:var(--accent2);}.ar-tall .it b,.ar-tall .pt b{font-size:4cqmin;}.ar-tall .it span,.ar-tall .pt span{font-size:2.9cqmin;}
+.reads{display:flex;flex-wrap:wrap;gap:1.6cqmin;margin-top:1cqmin;text-shadow:none;}.reads div{background:color-mix(in srgb,var(--dark) 82%,transparent);border:.16cqmin solid color-mix(in srgb,var(--light) 26%,transparent);border-radius:1.2cqmin;padding:1.2cqmin 1.8cqmin;min-width:19cqmin;}
+.reads span{display:block;font:600 2.1cqmin "ACS Inter";}.reads b{display:block;margin-top:.4cqmin;font:800 3.6cqmin "ACS Grotesk";font-variant-numeric:tabular-nums;color:var(--accent2);min-height:1.1em;}.reads b.sm{font-size:2.8cqmin;}
+.lab{position:absolute;font:700 2.3cqmin "ACS Inter";translate:-50% -100%;text-shadow:0 0 1cqmin var(--dark),0 0 .4cqmin var(--dark);}
+.bar .bl{display:flex;justify-content:space-between;align-items:baseline;gap:2cqmin;}.bar span{font:700 3cqmin/1.2 "ACS Inter";}.bar b{font:900 5.6cqmin "ACS Inter";letter-spacing:-.04em;color:var(--accent2);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.bt{height:1.8cqmin;margin-top:.8cqmin;border-radius:1cqmin;background:color-mix(in srgb,var(--light) 16%,transparent);overflow:hidden;}.bt i{display:block;height:100%;border-radius:1cqmin;background:linear-gradient(90deg,var(--accent),var(--accent2));transform-origin:0 50%;}
+.plot{width:100%;max-height:100%;background:color-mix(in srgb,var(--dark) 84%,transparent);border-radius:2cqmin;overflow:visible;}.plot text{font:600 3px "ACS Grotesk";fill:var(--light);}.plot .g{stroke:var(--light);stroke-opacity:.14;stroke-width:.2;}.plot .ax{stroke:var(--light);stroke-width:.4;stroke-opacity:.7;}
+.fn{fill:none;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;}.fn.f0{stroke:var(--accent2);}.fn.f1{stroke:var(--accent);}.fn.f2{stroke:var(--light);}
+.legend{display:flex;gap:3cqmin;flex-wrap:wrap;font:700 2.7cqmin "ACS Grotesk";}.legend .f0{color:var(--accent2);}.legend .f1{color:color-mix(in srgb,var(--accent) 60%,#fff);}
+.pic{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;z-index:1;object-fit:cover;}.pic img{width:100%;height:100%;object-fit:cover;display:block;}.shade{position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,color-mix(in srgb,var(--dark) 82%,transparent),transparent 75%);}.al-center .shade{background:color-mix(in srgb,var(--dark) 48%,transparent);}.al-lower .shade,.ar-square .shade{background:linear-gradient(0deg,color-mix(in srgb,var(--dark) 85%,transparent),transparent 70%);}.ar-tall .shade,.ar-square .al-left .shade{background:linear-gradient(180deg,color-mix(in srgb,var(--dark) 85%,transparent),transparent 60%);}
+.logo{height:9cqmin;align-self:center;}.btn{display:inline-flex;align-items:center;align-self:center;gap:1.4cqmin;margin-top:1.4cqmin;background:var(--accent);color:#fff;font:900 3.8cqmin "ACS Inter";padding:2.2cqmin 4.6cqmin;border-radius:10cqmin;text-shadow:none;}.btn svg{width:3.2cqmin;height:3.2cqmin;}.url{font:700 3cqmin "ACS Inter";}
+.t-cta .h{font-size:8.4cqmin!important;}.t-cta .h.long{font-size:6.4cqmin!important;}
+.wipe{position:absolute;inset:0;z-index:20;background:linear-gradient(120deg,var(--accent),var(--accent2));}
+${CAPTION_CSS}
+.ar-wide .caption{bottom:4cqh;}.ar-square .caption{bottom:3cqh;}`;
+  const body = `
+      ${needsModel ? `<link rel="preload" as="fetch" crossorigin href="${esc(ctx.media.model)}" />` : ""}
+      <canvas id="gl" data-stage="${stageHash()}" data-layout-ignore></canvas>
+${scenes.map((s, i) => sceneHtml(s, i, T[s.id], scenes[i + 1], brief, ctx, cls)).join("\n")}
+      <script src="assets/vendor/${STAGE_NAME}"></script>
+${captionsHtml(ctx.captions)}
+${audioHtml(ctx.audio, total)}`;
+  const script = `
+      const M = Math.min(document.getElementById("root").clientWidth, document.getElementById("root").clientHeight) / 100, q = (el, s) => [...el.querySelectorAll(s)];
+      const hf = (window.__hf = window.__hf || {}); (hf.buildReady = hf.buildReady || {})["acs-film"] = window.ACSFilm.mount({ canvas: document.getElementById("gl"), fps: ${fps}, colors: ${JSON.stringify([dark, light, accent, accent2])}, level: ${JSON.stringify(brief.render.fx || "standard")}, look: ${JSON.stringify(look)}, model: ${needsModel ? JSON.stringify(ctx.media.model) : "null"} });
+      document.querySelectorAll("section[data-film]").forEach((el) => {
+        const s = parseFloat(el.dataset.start), d = parseFloat(el.dataset.duration), cfg = JSON.parse(el.dataset.film), rise = (t, at, gap) => t.length && tl.fromTo(t, { opacity: 0, y: 3 * M }, { opacity: 1, y: 0, duration: 0.5, stagger: gap, ease: "expo.out" }, s + at);
+        rise(q(el, ".k, .logo"), 0.15, 0); rise(q(el, ".h .w"), 0.22, Math.min(0.09, 0.7 / Math.max(1, q(el, ".h .w").length))); rise(q(el, ".txt"), 0.7, 0); rise(q(el, ".reads > div"), 0.8, 0.1); rise(q(el, ".btn, .url"), 0.8, 0.15); rise(q(el, ".it"), 0.6, Math.min(0.7, (d - 2) / Math.max(1, q(el, ".it").length)));
+        q(el, ".bt i").forEach((b, i) => tl.fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "power3.out" }, s + 0.4 + i * 0.15));
+        q(el, ".fn").forEach((p) => tl.fromTo(p, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: Math.max(1, d * 0.6), ease: "power1.inOut" }, s + 0.6));
+        const cards = q(el, ".pt"), span = (d - 1.8) / Math.max(1, cards.length); cards.forEach((c, i) => { tl.fromTo(c, { opacity: 0, x: 3 * M }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, s + 0.9 + i * span); tl.fromTo(q(el, ".lead line")[i], { opacity: 0 }, { opacity: 0.8, duration: 0.35 }, s + 1 + i * span); });
+        q(el, ".pic img").forEach((p) => tl.fromTo(p, { scale: 1.02 }, { scale: 1.12, duration: d, ease: "none" }, s));
+        for (const [w, from, to, at] of [[q(el, ".wipe.in")[0], 0, 100, s], [q(el, ".wipe.out")[0], -100, 0, s + d - 0.35]]) if (w) tl.fromTo(w, { xPercent: from }, { xPercent: to, duration: 0.35, ease: from ? "power2.in" : "power2.out" }, at);
+        if (cfg.in === "fade") tl.fromTo(q(el, ".inner, .pic, .shade"), { opacity: 0 }, { opacity: 1, duration: 0.35 }, s);
+        if (cfg.out !== "cut" && cfg.out !== "panel") tl.fromTo(q(el, ".inner" + (cfg.out === "fade" ? ", .pic, .shade" : "")), { opacity: 1 }, { opacity: 0, duration: 0.3, immediateRender: false }, s + d - 0.3);
+      });`;
+  const html = documentHtml({ title: `${brief.brand.name} film`, brief, aspect: brief.aspectRatio, total, fps, variables: [], css, body, script, bg: dark });
+  return { html: html.replace('data-composition-id="main"', 'data-composition-id="main" data-scene-local'), timeline: T };
+}
