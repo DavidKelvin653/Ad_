@@ -39,19 +39,27 @@ test("scene keys: editing one scene changes only that scene's key; shared change
   } finally { fs.rmSync(d, { recursive: true, force: true }); }
 });
 
-const chromeCount = () => { try { return Number(execSync("pgrep -fc 'hyperframes-owned-browser' || true").toString().trim()) || 0; } catch { return 0; } };
+// everything this process started, however deep; other renders and HyperFrames' own warm browser do not count
+const descendants = () => {
+  const rows = execSync("ps -eo pid=,ppid=,args=", { maxBuffer: 32e6 }).toString().trim().split("\n").map((l) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(l)).filter(Boolean).map(([, pid, ppid, args]) => ({ pid, ppid, args }));
+  const mine = new Set([String(process.pid)]);
+  for (let n = 0; n !== mine.size;) { n = mine.size; for (const r of rows) if (mine.has(r.ppid)) mine.add(r.pid); }
+  return rows.filter((r) => mine.has(r.pid) && /hyperframes/.test(r.args));
+};
+const running = (list) => { const now = execSync("ps -eo pid=,args=", { maxBuffer: 32e6 }).toString().split("\n").map((l) => l.trim()); return list.filter((r) => now.some((l) => l.startsWith(`${r.pid} `) && l.includes("hyperframes"))); };
 
 test("cancelling a render stops the renderer and leaves no partial output or temp copies", { skip: !have && "needs projects/accept-educational-16x9", timeout: 120000 }, async () => {
   const id = "accept-educational-16x9";
   const out = path.join(ROOT, "outputs", id);
-  const before = chromeCount();
+  let started = [];
   const ac = new AbortController();
-  setTimeout(() => ac.abort(), 6000);
+  setTimeout(() => { started = descendants(); ac.abort(); }, 6000);
   await assert.rejects(renderAd({ project: id, quality: "preview", skipCheck: true, signal: ac.signal }), /cancel/);
   await new Promise((r) => setTimeout(r, 4000)); // SIGTERM, then SIGKILL after 3 s
   assert.ok(!fs.readdirSync(out).some((f) => f.includes(".partial")), "no partial mp4 left");
   assert.ok(!fs.readdirSync(os.tmpdir()).some((f) => f.startsWith(`acs-preview-${id}-${process.pid}`)), "temp preview copy removed");
-  assert.ok(chromeCount() <= before, "renderer browsers stopped");
+  assert.ok(started.some((r) => r.args.includes("hyperframes-owned-browser")), "a renderer browser was running when cancelled");
+  assert.deepEqual(running(started), [], "renderer and its browsers stopped");
 });
 
 test("a render over its time limit is stopped the same way", { skip: !have && "needs projects/accept-educational-16x9", timeout: 120000 }, async () => {
