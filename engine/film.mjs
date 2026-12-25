@@ -37,11 +37,19 @@ export function filmBriefs({ film, id, name, colors, logo, url, cta, tagline, di
     const v = validateBrief(structuredClone(brief)); return { ...brief, durationSeconds: v.durationSeconds };
   });
 }
+/** Width and height of a picture, from its first bytes. */
+export function pictureSize(file) {
+  const fd = fs.openSync(file, "r"), b = Buffer.alloc(262144); let n; try { n = fs.readSync(fd, b, 0, b.length, 0); } finally { fs.closeSync(fd); }
+  if (b.toString("latin1", 12, 16) === "IHDR") return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  if (b.toString("latin1", 8, 12) === "WEBP") { const k = b.toString("latin1", 12, 16); if (k === "VP8X") return { w: b.readUIntLE(24, 3) + 1, h: b.readUIntLE(27, 3) + 1 }; if (k === "VP8L") { const v = b.readUInt32LE(21); return { w: (v & 0x3fff) + 1, h: ((v >>> 14) & 0x3fff) + 1 }; } return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff }; }
+  if (b.readUInt16BE(0) === 0xffd8) for (let i = 2; i + 9 < n && b[i] === 0xff; i += 2 + b.readUInt16BE(i + 2)) if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(b[i + 1])) return { w: b.readUInt16BE(i + 7), h: b.readUInt16BE(i + 5) };
+  return undefined;
+}
 /** The film as a page: the same markup the renderer gets, at a smaller size, with a small player added. `fileUrl` maps an asset path to a URL.
  * `spoken`: seconds of the voice lines already made, by scene id; captions of the others use an estimate. */
 export function livePage(brief, { nonce, fileUrl, height = 540, spoken = {} }) {
   const b = validateBrief(structuredClone(brief)), url = (p) => fileUrl(path.relative(ROOT, p).split(path.sep).join("/")), media = Object.fromEntries((b.assets || []).filter((a) => b._media[a.role]).map((a) => [a.role, url(b._media[a.role])]));
-  const ctx = { media, logo: b._media.logo ? url(b._media.logo) : undefined, sizes: {}, captions: [], audio: null };
+  const ctx = { media, logo: b._media.logo ? url(b._media.logo) : undefined, sizes: Object.fromEntries(Object.entries(b._media).filter(([, f]) => /\.(png|jpe?g|webp)$/i.test(f)).map(([role, f]) => [role, pictureSize(f)])), captions: [], audio: null };
   if (b.voice.mode === "kokoro" && b.voice.captions !== false) {
     const known = (id) => (Object.hasOwn(spoken || {}, id) && spoken[id] > 0 && spoken[id] < 60 ? spoken[id] : null);
     ctx.captions = placeNarration(b.voice.script.map((l) => ({ scene: l.scene, text: l.caption, dur: known(l.scene) ?? speechTime(l.text) })), build(b, ctx).timeline, { warn: false }).filter((c) => c.start < b.durationSeconds);

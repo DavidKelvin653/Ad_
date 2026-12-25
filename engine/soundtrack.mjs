@@ -33,7 +33,7 @@ export function makeSoundtrack(brief, T, narration, dir) {
   fs.mkdirSync(dir, { recursive: true }); const a = brief.audio, rights = [], clips = clipSounds(brief, T, dir), voices = [...narration, ...clips]; let music = null;
   if (a.music === "generate") {
     music = path.join(dir, "music.wav");
-    writeWav(music, synthesize({ duration: brief.durationSeconds, cuts: Object.values(T).slice(1).map((s) => s.start), impact: T.cta?.start ?? null, mood: a.mood || "confident", seed: a.seed ?? 7, dropAt: Object.values(T)[1]?.start ?? 0 }));
+    writeWav(music, synthesize({ duration: brief.durationSeconds, cuts: Object.values(T).slice(1).map((s) => s.start), dings: Object.values(T).flatMap((s) => s.dings || []), impact: T.cta?.start ?? null, mood: a.mood || "confident", seed: a.seed ?? 7, dropAt: Object.values(T)[1]?.start ?? 0 }));
     rights.push({ role: "music", file: music, rights: "original, synthesised locally by adapters/audio/synth.mjs (no samples)" });
   } else if (a.music === "file") {
     music = path.join(dir, "music" + path.extname(brief._media.music)); fs.copyFileSync(brief._media.music, music);

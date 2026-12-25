@@ -80,6 +80,8 @@ test("music synthesis is deterministic and peak-normalised", () => {
   let peak = 0;
   for (let i = 0; i < a.L.length; i++) peak = Math.max(peak, Math.abs(a.L[i]), Math.abs(a.R[i]));
   assert.ok(peak <= 0.9 && peak > 0.8, `peak ${peak}`);
+  const quiet = synthesize({ duration: 2, seed: 5 }), rung = synthesize({ duration: 2, seed: 5, dings: [1] }), change = (from, to) => { let d = 0; for (let i = from; i < to; i++) d = Math.max(d, Math.abs(rung.L[i] - quiet.L[i])); return d; };
+  assert.ok(change(48000, 60000) > 3 * change(0, 40000), "a message sound is heard where it is asked for");
 });
 
 test("every category generates for every aspect ratio, brand text flows through", async () => {

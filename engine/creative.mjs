@@ -23,7 +23,7 @@ function kit(r) {
     pain: r.pain && title(two(end(cap(r.pain)))), outcome: r.outcome && title(two(end(cap(r.outcome)))), cta: { type: "cta", dur: 4, product: r.model ? true : undefined, world: r.model ? "studio" : undefined, lines: r.outcome ? two(end(cap(r.outcome))) : undefined },
     list: points.length && { type: "points", lines: two(r.name), items: points }, chart: facts.length && { type: "chart", lines: two(r.name), items: facts },
     media: [...(r.images || []).map((asset) => ({ type: "image", asset, align: "lower" })), ...(r.clips || []).map((asset) => ({ type: "clip", asset, align: "lower" }))],
-    shot: (shot, o = {}) => ({ type: "product", shot, ...o }), open: r.parts?.length >= 2 && { type: "product", shot: "tour", world: "studio", lines: ["Look inside."], big: true, parts: r.parts.slice(0, 5) }, sims: [].concat(r.science || []).map((s) => ({ type: "science", ...s })), plots: [].concat(r.plot || []).map((p) => ({ type: "plot", ...p })) };
+    shot: (shot, o = {}) => ({ type: "product", shot, ...o }), open: r.parts?.length >= 2 && { type: "product", shot: "tour", world: "studio", lines: two(r.name), parts: r.parts.slice(0, 5) }, sims: [].concat(r.science || []).map((s) => ({ type: "science", ...s })), plots: [].concat(r.plot || []).map((p) => ({ type: "plot", ...p })) };
 }
 // story forms: what each needs, and its beats in order
 const FORMS = {
@@ -52,7 +52,7 @@ export function refine(film, { seconds = 20 } = {}) {
     if (S.at(-1).type === "cta" && S.at(-1).dur < 3.5) { S.at(-1).dur = 3.5; fix("held the end card longer"); }
     // spare time goes to the pictures; when too long, scenes give up what reading does not need
     const total = S.reduce((t, s) => t + s.dur, 0), over = total - seconds;
-    if (Math.abs(over) > 0.5) { const room = S.map((s, i) => (over > 0 ? Math.max(0, s.dur - Math.max(2, readingTime(s))) : i && s.type !== "cta" ? Math.max(0, (["explode", "tour"].includes(s.shot) || s.type === "science" ? 12 : 8) - s.dur) : 0)), all = room.reduce((x, y) => x + y, 0), k = all ? Math.min(1, Math.abs(over) / all) : 0; if (k > 0.02) { S.forEach((s, i) => { s.dur = Math.round((s.dur - Math.sign(over) * room[i] * k) * 10) / 10; }); fix("matched the length you asked for"); } }
+    if (Math.abs(over) > 0.5) { const room = S.map((s, i) => (over > 0 ? Math.max(0, s.dur - Math.max(2, readingTime(s))) : i && s.type !== "cta" ? Math.max(0, (["explode", "tour"].includes(s.shot) || s.type === "screen" || s.type === "science" ? 12 : 8) - s.dur) : 0)), all = room.reduce((x, y) => x + y, 0), k = all ? Math.min(1, Math.abs(over) / all) : 0; if (k > 0.02) { S.forEach((s, i) => { s.dur = Math.round((s.dur - Math.sign(over) * room[i] * k) * 10) / 10; }); fix("matched the length you asked for"); } }
     if (!changed) break;
   }
   return { film: f, fixed: [...fixed] };

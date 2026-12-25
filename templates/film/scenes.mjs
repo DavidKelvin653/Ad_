@@ -23,9 +23,9 @@ export const LOOKS = {
 };
 export const TYPES = {
   title: { label: "Words", needs: "lines" }, product: { label: "3D product", needs: "a .glb model" }, science: { label: "Science animation", needs: "sim" }, plot: { label: "Function graph", needs: "plot" },
-  chart: { label: "Figures", needs: "items with values" }, points: { label: "Points", needs: "items" }, image: { label: "Picture", needs: "asset" }, clip: { label: "Video clip", needs: "asset" }, cta: { label: "End card", needs: "nothing" },
+  chart: { label: "Figures", needs: "items with values" }, points: { label: "Points", needs: "items" }, screen: { label: "Screenshot tour", needs: "asset and parts" }, alerts: { label: "Pile of messages", needs: "items" }, image: { label: "Picture", needs: "asset" }, clip: { label: "Video clip", needs: "asset" }, cta: { label: "End card", needs: "nothing" },
 };
-export const LIMITS = { scenes: 24, minDur: 1, maxDur: 30, total: 180, lines: 3, items: 5, keys: 12 };
+export const LIMITS = { scenes: 24, minDur: 1, maxDur: 30, total: 180, lines: 3, items: 5, alerts: 8, keys: 12 };
 const DEFAULT_SIM = { orbits: { yearsPerSecond: 0.4 }, waves: { wavelength: 1, separation: 3, speed: 1 }, projectile: { speed: 20, angle: 45, g: 9.80665, height: 0, rate: 1 }, pendulum: { length: 1, angle: 40, g: 9.80665 }, molecule: {}, dna: {} };
 const RANGE = { yearsPerSecond: [0.05, 5], wavelength: [0.4, 3], separation: [0, 6], speed: [0.2, 1000], angle: [2, 170], g: [0.1, 30], height: [0, 1000], rate: [0.1, 5], length: [0.1, 10] };
 const KEY_RANGE = { yaw: [-20, 20], pitch: [-1.2, 1.5], dist: [0.3, 4], light: [0, 2], x: [0, 1], y: [0, 1] };
@@ -36,6 +36,7 @@ export function normaliseScene(s, i, n) {
   o.id ??= `s${i + 1}`; o.dur ??= 4; o.in ??= "cut"; o.seed ??= i + 1;
   if (o.type === "product") { o.shot ??= "orbit"; o.align ??= "left"; } else if (o.type === "science") { o.align ??= "left"; o.sim = { ...DEFAULT_SIM[o.sim?.kind], ...o.sim }; } else o.world ??= "aurora";
   if (o.type === "cta" && o.product) { o.shot ??= "rise"; o.align ??= "left"; }
+  if (["screen", "alerts"].includes(o.type) && o.align !== "right") o.align = "left"; // the picture has its own place beside the words
   o.align ??= o.type === "title" || o.type === "cta" ? "center" : "left";
   return o;
 }
@@ -73,6 +74,10 @@ export function filmProblems(film, { parts = null, assets = {} } = {}) {
     if (s.type === "plot") { const g = s.plot || {}, pair = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && v[0] < v[1]; need(pair(g.x) && pair(g.y), "plot.x and plot.y: [from, to]"); need(Array.isArray(g.fns) && g.fns.length >= 1 && g.fns.length <= 3, "plot.fns: 1-3 of {expr, label?}"); for (const f of Array.isArray(g.fns) ? g.fns : []) try { expression(f?.expr); } catch (e) { need(false, e.message); } }
     if (s.type === "chart") need(Array.isArray(s.items) && s.items.length >= 1 && s.items.length <= LIMITS.items && s.items.every((x) => x && Number.isFinite(x.value) && x.value >= 0 && x.label), "items: 1-5 of {value (0 or more), label, prefix?, unit?}");
     if (s.type === "points") need(Array.isArray(s.items) && s.items.length >= 1 && s.items.length <= LIMITS.items && s.items.every((x) => x?.title), "items: 1-5 of {title, text?, icon?}");
+    if (["screen", "alerts"].includes(s.type)) need(!s.text, "text: this kind of scene has no sentence of its own");
+    if (s.type === "alerts") { need(Array.isArray(s.items) && s.items.length >= 1 && s.items.length <= LIMITS.alerts && s.items.every((x) => typeof x?.title === "string" && x.title.trim() && x.title.length <= 40 && str(x.text, 40)), `items: 1-${LIMITS.alerts} of {title, text?, icon?}, each up to 40 letters`); need(s.done == null || (typeof s.done === "string" && s.done.trim() && s.done.length <= 14), "done: a stamp of up to 14 letters"); }
+    if (s.type === "screen") { need(assets[s.asset] === "image", "asset must name a picture in the film's assets"); need(Array.isArray(s.parts) && s.parts.length >= 1 && s.parts.length <= LIMITS.items && s.parts.every((x) => typeof x?.title === "string" && x.title.trim() && x.title.length <= 60 && Array.isArray(x.box) && x.box.length === 4 && x.box.every((v) => num(v, [0, 1])) && x.box[2] >= 0.02 && x.box[3] >= 0.02 && x.box[0] + x.box[2] <= 1.001 && x.box[1] + x.box[3] <= 1.001), "parts: 1-5 of {title, text?, box: [left, top, width, height] from 0 to 1}"); need((s.dur ?? 4) >= 1.6 + 0.6 * (s.parts?.length || 0), "dur: 1.6 seconds and 0.6 more for every part"); }
+    if (Array.isArray(s.parts)) need(s.parts.every((x) => str(x?.cue, 40)), "cue: up to 40 letters");
     if (s.type === "image" || s.type === "clip") need(assets[s.asset] === (s.type === "image" ? "image" : "video"), `asset must name ${s.type === "image" ? "a picture" : "a video"} in the film's assets`); if (s.type === "clip") { need(s.from == null || num(s.from, [0, 36000]), "from: seconds into the clip"); need(s.rate == null || num(s.rate, [0.25, 4]), "rate: 0.25 to 4"); need(s.sound == null || typeof s.sound === "boolean", "sound: true or false"); }
   });
   return p;

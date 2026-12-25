@@ -3,6 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
+import { ffmpeg } from "../adapters/media/ffmpeg.mjs";
+import { promises } from "../app/claims.mjs";
 import { kepler, projectile, pendulum, pendulumPeriod, MOLECULES, expression, G } from "../templates/film/physics.mjs";
 import { filmProblems, filmClaims, TYPES, SIMS, WORLDS } from "../templates/film/scenes.mjs";
 import { validateBrief, BriefError, PKG_ROOT } from "../scripts/lib/brief.mjs";
@@ -30,6 +33,16 @@ test("a film is checked scene by scene, in words", () => {
   assert.throws(() => validateBrief(film([{ type: "points", dur: 6, items: [{ title: "Cures everything" }] }])), (e) => e instanceof BriefError && /not listed in verifiedClaims/.test(e.message)); assert.deepEqual(filmClaims({ scenes: [{ type: "chart", items: [{ value: 88, unit: "%", label: "Reuse" }] }] }), ["88% Reuse"]);
   for (const f of fs.readdirSync(path.join(PKG_ROOT, "briefs/films"))) assert.ok(validateBrief(JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "briefs/films", f), "utf8"))));
   assert.equal(Object.keys(SIMS).length, 6); assert.equal(Object.keys(WORLDS).length, 8); assert.ok(TYPES.product);
+});
+test("a tour stops when the voice names each part; messages land faster and faster, each with a sound", async () => {
+  const parts = [{ title: "Someone joins", cue: "form", box: [0.1, 0.1, 0.3, 0.1] }, { title: "New Lead", box: [0.5, 0.5, 0.2, 0.1] }], shot = { id: "a", type: "screen", asset: "pic", dur: 6, lines: ["Look"], parts, say: "Look. They fill in the form, and become a new lead right away." }, pile = { id: "b", type: "alerts", dur: 4, items: ["One", "Two", "Three", "Four"].map((title) => ({ title })) };
+  const ctx = { media: { pic: "p.png" }, sizes: { pic: { w: 1920, h: 900 } }, captions: [{ scene: "a", start: 0.3, dur: 4.4, text: shot.say }], audio: null }, b = { ...film([{ type: "title", lines: ["x"] }, { type: "cta" }]), aspectRatio: "9:16", render: { fps: 30 } }, make = (scenes, c = ctx) => build({ ...b, content: { scenes } }, c), cfg = (html, id) => JSON.parse(new RegExp(`<section id="${id}"[^>]*data-film='([^']*)'`).exec(html)[1].replaceAll("&quot;", '"'));
+  const out = make([shot, pile, { type: "cta" }]), [one, two] = cfg(out.html, "a").stops; assert.ok(one > 1.4 && one < 2.2 && two > one + 0.5 && two < 3.9, `${one} ${two}`); assert.equal(cfg(make([shot, pile, { type: "cta" }], { ...ctx, captions: [] }).html, "a").stops[0], 1.1, "without a voice the stops are spread evenly");
+  for (const [z, x, y] of cfg(out.html, "a").views) assert.ok(z >= 1 && x <= 0 && y <= 0 && x >= -100 * (z - 1) - 0.01, "the window never shows past the edge of the picture");
+  const t = out.timeline.b.dings; assert.equal(t.length, 4); assert.ok(t[0] > 6 && t[3] < 10 && t[1] - t[0] > t[3] - t[2]);
+  const bad = (s, re) => assert.match(filmProblems({ scenes: [s] }, { assets: { pic: "image" } }).join("; "), re); bad({ ...shot, asset: "none" }, /picture/); bad({ ...shot, parts: [{ title: "x", box: [0.9, 0, 0.5, 0.1] }] }, /box/); bad({ ...shot, dur: 2 }, /dur/); bad({ ...pile, items: Array(9).fill({ title: "x" }) }, /1-8/); bad({ ...pile, done: "a stamp that is too long" }, /done/); assert.deepEqual(filmProblems({ scenes: [shot, pile] }, { assets: { pic: "image" } }), []);
+  assert.deepEqual(filmClaims({ scenes: [shot, pile] }), ["Someone joins", "New Lead"], "what a screenshot is said to show must be confirmed"); assert.deepEqual(promises({ scenes: [{ ...pile, items: [{ title: "You earned $500" }] }] }).map((x) => x.text), ["You earned $500"]);
+  const { pictureSize } = await import("../engine/film.mjs"), dir = fs.mkdtempSync(path.join(os.tmpdir(), "size-")); try { for (const f of ["a.png", "a.jpg", "a.webp"]) { ffmpeg(["-f", "lavfi", "-i", "color=c=red:s=322x178", "-frames:v", "1", path.join(dir, f)]); assert.deepEqual(pictureSize(path.join(dir, f)), { w: 322, h: 178 }, f); } } finally { fs.rmSync(dir, { recursive: true }); }
 });
 test("hostile text stays text", () => {
   const evil = `'"></section><script>alert(1)</script>`, b = validateBrief(film([{ type: "title", dur: 6, lines: [evil.slice(0, 60)], text: evil }, { type: "science", sim: { kind: "orbits", bodies: [{ name: "<b>x</b>", a: 1 }] } }])), { html } = build(b, { media: {} });

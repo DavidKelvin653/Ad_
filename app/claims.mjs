@@ -22,5 +22,5 @@ export function promisesIn(texts) {
 /** Every promise in the free words of a film, once each: [{text, why}]. `more`: other words shown, such as the button. */
 export function promises(film, more = []) {
   const joined = (l) => (Array.isArray(l) ? l.join(" ") : null), list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
-  return promisesIn([...list(film.scenes).flatMap((s) => [joined(s.lines), s.word, s.kicker, s.text, ...(film.voice ? [s.say] : []), ...[...list(s.items), ...list(s.parts)].map((x) => x.text)]), ...list(film.openings).flatMap((o) => [joined(o.lines), o.say]), ...more]);
+  return promisesIn([...list(film.scenes).flatMap((s) => [joined(s.lines), s.word, s.kicker, s.text, ...(film.voice ? [s.say] : []), ...[...list(s.items), ...list(s.parts)].map((x) => x.text), ...(s.type === "alerts" ? [...list(s.items).map((x) => x.title), s.done] : [])]), ...list(film.openings).flatMap((o) => [joined(o.lines), o.say]), ...more]);
 }
