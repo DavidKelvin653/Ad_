@@ -6,6 +6,9 @@ import * as T from "../app/timeline.mjs";
 import { concepts, readingTime, contrast } from "../engine/creative.mjs";
 import http from "node:http";
 import { chooseConcept } from "../engine/localmodel.mjs";
+import { speak, kokoroAvailable } from "../adapters/voice/voice.mjs";
+import { kokoroModelPresent } from "../engine/capabilities.mjs";
+import { probe, run } from "../adapters/media/ffmpeg.mjs";
 import { filmBriefs, livePage } from "../engine/film.mjs";
 import { filmProblems, filmClaims } from "../templates/film/scenes.mjs";
 import { studio, cleanUp, refused } from "./helpers.mjs";
@@ -66,6 +69,16 @@ test("voice: written from the words on screen, scenes grow to fit and never shri
   for (const x of [{ voice: "../x" }, { voice: "constructor" }, { mood: "toString" }]) assert.throws(() => filmBriefs({ film: { ...d, claims: ["20% Oxygen"], ...x }, id: "v", name: "V" }), /voice: one of/);
   assert.match(filmProblems({ scenes: [{ id: "a", type: "title", dur: 3, lines: ["x"], say: "y".repeat(301) }] }).join(), /say/);
 });
+test("speaking styles: the film's, a scene's own, refusals, and films without one unchanged", async () => {
+  const film = { voice: "am_fenrir", tone: "warm", scenes: [{ type: "title", dur: 4, lines: ["Hi"], say: "Hi.", tone: "excited" }, { type: "cta", dur: 4, say: "Bye." }] }, tones = (f) => filmBriefs({ film: f, id: "t", name: "T" })[0].voice.script.map((l) => l.tone);
+  assert.deepEqual(tones(film), ["excited", "warm"]); assert.ok(filmBriefs({ film: { ...film, tone: undefined, scenes: [{ ...film.scenes[0], tone: undefined }, film.scenes[1]] }, id: "t", name: "T" })[0].voice.script.every((l) => !("tone" in l)));
+  assert.throws(() => tones({ ...film, tone: "constructor" }), /tone: one of/); assert.throws(() => tones({ ...film, scenes: [{ ...film.scenes[0], tone: "loud" }, film.scenes[1]] }), /tone: one of/);
+  const s = await studio(), a = await s.as("to", ["read", "render"]); await assert.rejects(a.speak("Hi", "af_heart", "toString"), refused(400, /tone/)); assert.equal((await a.createFilm({ name: "T", film })).film.tone, "warm");
+});
+test("a styled line is spoken, polished, evenly loud, made once, and calm styles take longer than lively ones", { skip: !(kokoroAvailable() && kokoroModelPresent()) && "needs the local voice" }, () => {
+  const say = (tone) => speak("Your cup can wait.", { voiceId: "am_fenrir", tone }), [e, c, plain] = ["excited", "serious", undefined].map(say); assert.ok(c.seconds > e.seconds * 1.1, `${c.seconds} against ${e.seconds}`); assert.equal(new Set([e.key, c.key, plain.key]).size, 3); assert.equal(say("excited").key, e.key);
+  for (const x of [e, c]) { const a = probe(x.file).streams[0]; assert.equal(a.sample_rate, "48000"); const v = Number(/mean_volume: (-?[\d.]+)/.exec(run("ffmpeg", ["-hide_banner", "-i", x.file, "-af", "volumedetect", "-f", "null", "-"]).stderr)[1]); assert.ok(v > -30 && v < -17, `level ${v}`); }
+});
 test("voice over the API: needs a key, only known voices, only its own files", async () => {
   const s = await studio(), a = await s.as("v", ["read", "render"]), viewer = await s.as("w", ["read"]);
   await assert.rejects(viewer.speak("Hi"), refused(403)); await assert.rejects(a.speak("Hi", "--output"), refused(400, /voice/)); await assert.rejects(a.speak(" "), refused(400)); await assert.rejects(a.speak("x".repeat(301)), refused(400));
@@ -101,4 +114,13 @@ test("screen ads and brand kits ask about promises too; a confirmed line stays c
   const p = await a.createProject({ ...body, confirmed: ["Save 10 hours every week"] }); assert.deepEqual(p.options.confirmed, ["Save 10 hours every week"]);
   const edit = (b) => a.req("PATCH", `/api/projects/${p.id}`, b); await assert.rejects(edit({ cta: "Earn today" }), refused(400, /Earn today/)); const q = await edit({ cta: "Earn today", confirmed: ["Earn today"] }); assert.deepEqual(q.options.confirmed, ["Save 10 hours every week", "Earn today"]); await edit({ benefitLine: "Made for you" });
   await assert.rejects(a.req("POST", `/api/projects/${p.id}/remix`, { hooks: [{ lines: ["Results guaranteed"] }] }), refused(400, /guarantee/)); assert.equal((await a.req("POST", `/api/projects/${p.id}/remix`, { aspects: ["9:16"] })).briefIds.length, 1);
+});
+
+test("bright stages, fast moves, big words and the product on the end card: what is allowed, and captions that repeat a headline stay away", () => {
+  const glb = "assets/demo/nordlys-flask.glb", make = (scenes, assets = [{ role: "model", path: glb }]) => filmBriefs({ film: { voice: "af_heart", assets, scenes }, id: "n", name: "N" }), end = { type: "cta", dur: 4, product: true, big: true, lines: ["Go"] };
+  assert.equal(make([{ type: "product", shot: "fly", world: "studio", word: "NORDLYS", align: "lower", lines: ["Hi"] }, end]).length, 1);
+  assert.throws(() => make([{ type: "title", dur: 4, lines: ["Hi"] }, end], []), /3D model/); assert.throws(() => make([{ type: "product", word: "MUCHTOOLONGWORD" }, end]), /up to 12 letters/); assert.throws(() => make([{ type: "title", lines: ["Hi"], word: "NO" }, end]), /only a product scene/); assert.throws(() => make([{ type: "product" }, { ...end, shot: "explode" }]), /other than explode/);
+  const [b] = make([{ id: "a", type: "title", dur: 4, lines: ["Your cup", "can wait."], say: "Your cup can wait." }, { id: "b", type: "title", dur: 4, lines: ["Slow down."], say: "Take your time today." }, end]), said = (html) => [...html.matchAll(/class="cap-line">(.*?)<\/span><\/div>/g)].map((m) => m[1].replace(/<[^>]+>/g, "")).join(" ");
+  const { html } = livePage(b, { nonce: "x", fileUrl: (p) => p }); assert.equal(said(html), "Take your time today."); assert.match(html.replaceAll("&quot;", '"'), /"type":"product"[^']*"shot":"rise"/);
+  const l = concepts({ ...ask }); assert.ok(l.some((c) => c.film.scenes.some((s) => s.world === "studio" && s.type === "product")) && l.every((c) => c.film.scenes.at(-1).product), "suggested films use them");
 });

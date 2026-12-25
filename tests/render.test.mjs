@@ -55,7 +55,7 @@ test("cancelling a render stops the renderer and leaves no partial output or tem
   let started = [];
   const ac = new AbortController();
   // cancel in the middle of the work: once a browser of this render has been open for a moment, however busy the machine is
-  (async () => { for (const end = Date.now() + 40000; Date.now() < end; await new Promise((r) => setTimeout(r, 300))) if (descendants().some((r) => r.args.includes("hyperframes-owned-browser"))) break; await new Promise((r) => setTimeout(r, 1000)); started = descendants(); ac.abort(); })();
+  (async () => { for (const end = Date.now() + 40000; Date.now() < end; await new Promise((r) => setTimeout(r, 300))) { const open = () => descendants().some((r) => r.args.includes("hyperframes-owned-browser")); if (!open()) continue; await new Promise((r) => setTimeout(r, 1000)); started = descendants(); if (started.some((r) => r.args.includes("hyperframes-owned-browser"))) break; } ac.abort(); })(); // the renderer may close a first browser and open another: cancel only while one is open
   await assert.rejects(renderAd({ project: id, quality: "preview", skipCheck: true, signal: ac.signal }), /cancel/);
   await new Promise((r) => setTimeout(r, 4000)); // SIGTERM, then SIGKILL after 3 s
   assert.ok(!fs.readdirSync(out).some((f) => f.includes(".partial")), "no partial mp4 left");
