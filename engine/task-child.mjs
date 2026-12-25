@@ -7,7 +7,7 @@ const TASKS = {
   produce: async ({ brief, opts }, ctx) => (await import("./index.mjs")).produce(brief, { ...opts, ...ctx }),
   export: async (a, ctx) => (await import("./exports.mjs")).exportVideo(a.projectId, a.preset, { ...a.opts, ...ctx }),
   briefs: async (a) => (await import("./screen.mjs")).screenBriefs(a),
-  speak: async ({ text, voice }) => { const v = await import("../adapters/voice/voice.mjs"), { key, seconds } = v.speak(v.spoken(text), { voiceId: voice }); return { key, seconds }; },
+  speak: async ({ text, voice, tone }) => { const v = await import("../adapters/voice/voice.mjs"), { key, seconds } = v.speak(v.spoken(text), { voiceId: voice, tone }); return { key, seconds }; },
   filmSound: async ({ brief }) => (await import("./soundtrack.mjs")).filmSound(brief),
   film: async ({ live, ...a }) => {
     const briefs = (await import("./film.mjs")).filmBriefs(a); if (!live) return { briefs };

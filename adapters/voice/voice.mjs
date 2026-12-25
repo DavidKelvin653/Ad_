@@ -5,11 +5,13 @@
 //  - mode "file": a narration file the user supplied (one file, starts at 0 s or voice.start).
 import path from "node:path";
 import fs from "node:fs";
-import { run, durationOf } from "../media/ffmpeg.mjs";
+import { run, ffmpeg, durationOf } from "../media/ffmpeg.mjs";
 import { hyperframesCli, HF_ENV } from "../../scripts/lib/hf.mjs";
-import { kokoroModelPresent } from "../../engine/capabilities.mjs";
+import { kokoroModelPresent, KOKORO_FILES } from "../../engine/capabilities.mjs";
 import crypto from "node:crypto";
-import { ROOT } from "../../scripts/lib/brief.mjs";
+import { ROOT, PKG_ROOT } from "../../scripts/lib/brief.mjs";
+import { TONES } from "./tones.mjs";
+export { TONES };
 const TTS_CACHE = path.join(ROOT, ".cache", "tts");
 
 export function kokoroAvailable() {
@@ -30,16 +32,25 @@ const needVoice = () => {
 };
 /** Spoken form of a web address or brand: "ledgerly.app" → "ledgerly dot app". */
 export const spoken = (t) => String(t).replace(/([a-z0-9])\.([a-z]{2,})/gi, "$1 dot $2").replace(/\bio\b/gi, "I O");
-export const VOICES = { af_heart: "Warm (US, female)", am_michael: "Calm (US, male)", bf_emma: "Clear (UK, female)", bm_george: "Assured (UK, male)" };
+export const VOICES = { af_heart: "Warm (US, female)", am_michael: "Calm (US, male)", bf_emma: "Clear (UK, female)", bm_george: "Assured (UK, male)", am_fenrir: "Lively (US, male)", af_bella: "Bright (US, female)", am_puck: "Playful (US, male)" };
+// what a recording booth and an engineer add: no rumble, less boxiness, clearer consonants, softer s, steady level
+const POLISH = "highpass=f=75,equalizer=f=280:t=q:w=1.1:g=-2.5,equalizer=f=3400:t=q:w=0.9:g=2.5,treble=g=2:f=8500,deesser=i=0.25,acompressor=threshold=0.1:ratio=3:attack=6:release=120:makeup=1.7,alimiter=limit=0.89:level=0";
 export const spokenFile = (key) => (/^[0-9a-f]{64}$/.test(key) ? path.join(TTS_CACHE, `${key}.wav`) : null);
 /** One line of speech. The same line in the same voice at the same speed is made once and reused; kept per workspace in .cache/tts/. */
-export function speak(text, { voiceId = "af_heart", speed } = {}) {
-  const key = crypto.createHash("sha256").update(JSON.stringify(["kokoro-v1.0", voiceId, speed || 1, text])).digest("hex"), file = spokenFile(key);
+export function speak(text, { voiceId = "af_heart", speed, tone } = {}) {
+  const style = Object.hasOwn(TONES, tone || "") ? TONES[tone] : null; // without a style the line is read as it always was
+  const key = crypto.createHash("sha256").update(JSON.stringify(["kokoro-v1.0", voiceId, speed || 1, text, ...(style ? ["4", style, POLISH] : [])])).digest("hex"), file = spokenFile(key);
   if (!fs.existsSync(file)) {
     needVoice(); fs.mkdirSync(TTS_CACHE, { recursive: true });
     // the words go through a file: as an argument, "--text-file=…" or "notes.txt" would make the tool read another file aloud
     const tmp = path.join(TTS_CACHE, `.${process.pid}-${key.slice(0, 12)}`), words = `${tmp}.txt`, wav = `${tmp}.wav`;
-    try { fs.writeFileSync(words, String(text)); hyperframesCli(["tts", "--text-file", words, "--voice", voiceId, "--output", wav, ...(speed ? ["--speed", String(speed)] : [])]); fs.renameSync(wav, file); }
+    if (style) {
+      const job = `${tmp}.json`, raw = `${tmp}-raw.wav`, py = HF_ENV.HYPERFRAMES_PYTHON || "python3", rate = Math.round(24000 * style.pitch);
+      try {
+        fs.writeFileSync(job, JSON.stringify({ model: KOKORO_FILES[0], voices: KOKORO_FILES[1], voice: voiceId, text: String(text), out: raw, rows: style.rows, speed: ((speed || 1) * style.speed) / style.pitch, move: style.move }));
+        run(py, [path.join(PKG_ROOT, "adapters/voice/speak.py"), job], { env: HF_ENV }); ffmpeg(["-i", raw, "-af", `asetrate=${rate},aresample=48000,${POLISH}`, "-ac", "1", "-c:a", "pcm_s16le", wav]); fs.renameSync(wav, file);
+      } finally { for (const f of [job, raw, wav]) fs.rmSync(f, { force: true }); }
+    } else try { fs.writeFileSync(words, String(text)); hyperframesCli(["tts", "--text-file", words, "--voice", voiceId, "--output", wav, ...(speed ? ["--speed", String(speed)] : [])]); fs.renameSync(wav, file); }
     finally { fs.rmSync(words, { force: true }); fs.rmSync(wav, { force: true }); }
   }
   return { key, file, seconds: +durationOf(file).toFixed(3) };
@@ -69,7 +80,7 @@ export function makeNarration(brief, timelineMap, outDir) {
   const lines = v.script.filter((l) => !l.scene || timelineMap[l.scene]);
   lines.forEach((line, i) => {
     const file = path.join(outDir, `vo-${String(i).padStart(2, "0")}.wav`);
-    fs.copyFileSync(speak(line.text, v).file, file);
+    fs.copyFileSync(speak(line.text, { ...v, tone: line.tone }).file, file);
     const dur = durationOf(file);
     segs.push({ file, start: 0, dur: +dur.toFixed(3), text: line.text, caption: line.caption || line.text, scene: line.scene, offset: line.offset });
   });

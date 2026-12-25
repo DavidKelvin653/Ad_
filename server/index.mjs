@@ -365,7 +365,7 @@ function filmFrom(f) {
   const ours = (p) => typeof p === "string" && /^assets\/(user\/uploads|demo)\//.test(p) && !p.split("/").includes("..");
   if (f.track && !ours(f.track.path)) bad("film.track.path: an uploaded music file");
   for (const a of assets) if (!a || !/^[a-z][a-z0-9-]{0,30}$/.test(a.role) || !ours(a.path)) bad("film.assets: each needs a role and an uploaded file");
-  return { scenes: f.scenes, ...(f.look ? { look: f.look } : {}), ...(f.motionBlur ? { motionBlur: true } : {}), ...(f.voice ? { voice: f.voice, ...(f.captions === false ? { captions: false } : {}) } : {}), ...(f.mood ? { mood: f.mood } : {}), ...(f.track ? { track: { path: f.track.path, ...(f.track.from ? { from: f.track.from } : {}) } } : {}), ...(f.musicDb ? { musicDb: f.musicDb } : {}), ...(Array.isArray(f.openings) && f.openings.length ? { openings: f.openings.slice(0, 20).map((o) => ({ lines: o?.lines, ...(o?.say ? { say: o.say } : {}) })) } : {}), assets: assets.map(({ role, path: p }) => ({ role, path: p })), claims: (Array.isArray(f.claims) ? f.claims : []).filter((c) => typeof c === "string" && c.length <= 400).slice(0, 100) };
+  return { scenes: f.scenes, ...(f.look ? { look: f.look } : {}), ...(f.motionBlur ? { motionBlur: true } : {}), ...(f.voice ? { voice: f.voice, ...(f.tone ? { tone: f.tone } : {}), ...(f.captions === false ? { captions: false } : {}) } : {}), ...(f.mood ? { mood: f.mood } : {}), ...(f.track ? { track: { path: f.track.path, ...(f.track.from ? { from: f.track.from } : {}) } } : {}), ...(f.musicDb ? { musicDb: f.musicDb } : {}), ...(Array.isArray(f.openings) && f.openings.length ? { openings: f.openings.slice(0, 20).map((o) => ({ lines: o?.lines, ...(o?.say ? { say: o.say } : {}) })) } : {}), assets: assets.map(({ role, path: p }) => ({ role, path: p })), claims: (Array.isArray(f.claims) ? f.claims : []).filter((c) => typeof c === "string" && c.length <= 400).slice(0, 100) };
 }
 const filmFiles = (f) => [...f.assets.map((a) => a.path), ...(f.track ? [f.track.path] : [])];
 on("GET", "/api/film/options", (req, res) => send(res, 200, filmOptions()));
@@ -378,8 +378,8 @@ on("POST", "/api/film/concepts", async (req, res) => {
 let speaking = Promise.resolve(), waiting = 0;
 on("POST", "/api/film/voice", async (req, res) => {
   const b = await json(req); if (typeof b.text !== "string" || !b.text.trim() || b.text.length > 300) return fail(res, 400, "text: 1 to 300 letters");
-  if (!Object.hasOwn(filmOptions().voices, b.voice || "")) return fail(res, 400, `voice: one of ${Object.keys(filmOptions().voices).join(", ")}`); if (waiting >= 30) return fail(res, 429, "too many lines are waiting for the voice; try again in a moment");
-  waiting++; const mine = speaking.then(() => runTask("speak", { text: b.text.trim(), voice: b.voice })).finally(() => { waiting--; }); speaking = mine.catch(() => {});
+  if (!Object.hasOwn(filmOptions().voices, b.voice || "")) return fail(res, 400, `voice: one of ${Object.keys(filmOptions().voices).join(", ")}`); if (b.tone != null && !Object.hasOwn(filmOptions().tones, b.tone)) return fail(res, 400, `tone: one of ${Object.keys(filmOptions().tones).join(", ")}`); if (waiting >= 30) return fail(res, 429, "too many lines are waiting for the voice; try again in a moment");
+  waiting++; const mine = speaking.then(() => runTask("speak", { text: b.text.trim(), voice: b.voice, tone: b.tone })).finally(() => { waiting--; }); speaking = mine.catch(() => {});
   try { const r = await mine; send(res, 201, { seconds: r.seconds, url: `/api/film/voice/${r.key}` }); } catch (e) { fail(res, 409, e.message); }
 });
 on("GET", "/api/film/voice/:key", (req, res, q, p) => { const f = spokenFile(p.key); return f ? serveFile(res, f, path.dirname(f), req) : fail(res, 404, "not found"); });

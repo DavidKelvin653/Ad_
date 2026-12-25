@@ -1,5 +1,6 @@
 // What a film may contain: the scene types, their options and limits. Used by validation, the API, the director and the editor.
 import { MOLECULES, expression } from "./physics.mjs";
+import { TONES } from "../../adapters/voice/tones.mjs";
 
 export const WORLDS = { aurora: "Slow light and drifting points", terrain: "Flight over a landscape", city: "Flight through a city at night", tunnel: "Flight through rings", particles: "A turning ring of particles", cells: "Drifting living cells", studio: "Bright coloured studio", sunrise: "Low sun" };
 export const STAGES = ["studio", "sunrise"]; // the backgrounds a product can stand in; otherwise it stands in the dark
@@ -52,7 +53,7 @@ export function filmProblems(film, { parts = null, assets = {} } = {}) {
     need(s.world == null || has(WORLDS, s.world), `world: one of ${Object.keys(WORLDS).join(", ")}`); need(s.seed == null || (Number.isInteger(s.seed) && s.seed >= 0 && s.seed < 1e6), "seed: a whole number");
     need(s.lines == null || (Array.isArray(s.lines) && s.lines.length <= LIMITS.lines && s.lines.every((l) => typeof l === "string" && l.trim() && l.length <= 60)), `lines: up to ${LIMITS.lines} lines of 60 letters`); need(s.accent == null || (Array.isArray(s.accent) && s.accent.every((l) => typeof l === "string")), "accent: a list of words");
     need(s.skip == null || num(s.skip, [0, 180]), "skip: seconds"); need(s.full == null || num(s.full, [LIMITS.minDur, 180]), "full: seconds");
-    need(s.say == null || (typeof s.say === "string" && s.say.trim() && s.say.length <= 300), "say: up to 300 letters for the voice"); need(s.music == null || ["quiet", "off"].includes(s.music), "music: quiet or off"); need(s.focus == null || num(s.focus, [0, 100]), "focus: 0 (left) to 100 (right)"); need(str(s.kicker, 40), "kicker: up to 40 letters"); need(str(s.text, 180), "text: up to 180 letters");
+    need(s.say == null || (typeof s.say === "string" && s.say.trim() && s.say.length <= 300), "say: up to 300 letters for the voice"); need(s.tone == null || has(TONES, s.tone), `tone: one of ${Object.keys(TONES).join(", ")}`); need(s.music == null || ["quiet", "off"].includes(s.music), "music: quiet or off"); need(s.focus == null || num(s.focus, [0, 100]), "focus: 0 (left) to 100 (right)"); need(str(s.kicker, 40), "kicker: up to 40 letters"); need(str(s.text, 180), "text: up to 180 letters");
     need(s.word == null || (typeof s.word === "string" && s.word.trim() && s.word.length <= 12), "word: one word of up to 12 letters"); need(s.word == null || s.type === "product", "word: only a product scene has a word behind it"); need(s.big == null || typeof s.big === "boolean", "big: true or false");
     if (s.type === "cta" && s.product) { need(parts, "product: needs a 3D model: an asset with role \"model\" (.glb)"); need(s.shot == null || (has(SHOTS, s.shot) && s.shot !== "explode"), "shot: a camera move other than explode"); }
     if (s.type === "title") need(s.lines?.length, "lines are required");

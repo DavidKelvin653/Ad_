@@ -6,6 +6,9 @@ import * as T from "../app/timeline.mjs";
 import { concepts, readingTime, contrast } from "../engine/creative.mjs";
 import http from "node:http";
 import { chooseConcept } from "../engine/localmodel.mjs";
+import { speak, kokoroAvailable } from "../adapters/voice/voice.mjs";
+import { kokoroModelPresent } from "../engine/capabilities.mjs";
+import { probe, run } from "../adapters/media/ffmpeg.mjs";
 import { filmBriefs, livePage } from "../engine/film.mjs";
 import { filmProblems, filmClaims } from "../templates/film/scenes.mjs";
 import { studio, cleanUp, refused } from "./helpers.mjs";
@@ -65,6 +68,16 @@ test("voice: written from the words on screen, scenes grow to fit and never shri
   assert.equal(filmBriefs({ film: { ...d, claims: ["20% Oxygen"], voice: undefined }, id: "v", name: "V" })[0].voice, undefined, "no voice, no speech");
   for (const x of [{ voice: "../x" }, { voice: "constructor" }, { mood: "toString" }]) assert.throws(() => filmBriefs({ film: { ...d, claims: ["20% Oxygen"], ...x }, id: "v", name: "V" }), /voice: one of/);
   assert.match(filmProblems({ scenes: [{ id: "a", type: "title", dur: 3, lines: ["x"], say: "y".repeat(301) }] }).join(), /say/);
+});
+test("speaking styles: the film's, a scene's own, refusals, and films without one unchanged", async () => {
+  const film = { voice: "am_fenrir", tone: "warm", scenes: [{ type: "title", dur: 4, lines: ["Hi"], say: "Hi.", tone: "excited" }, { type: "cta", dur: 4, say: "Bye." }] }, tones = (f) => filmBriefs({ film: f, id: "t", name: "T" })[0].voice.script.map((l) => l.tone);
+  assert.deepEqual(tones(film), ["excited", "warm"]); assert.ok(filmBriefs({ film: { ...film, tone: undefined, scenes: [{ ...film.scenes[0], tone: undefined }, film.scenes[1]] }, id: "t", name: "T" })[0].voice.script.every((l) => !("tone" in l)));
+  assert.throws(() => tones({ ...film, tone: "constructor" }), /tone: one of/); assert.throws(() => tones({ ...film, scenes: [{ ...film.scenes[0], tone: "loud" }, film.scenes[1]] }), /tone: one of/);
+  const s = await studio(), a = await s.as("to", ["read", "render"]); await assert.rejects(a.speak("Hi", "af_heart", "toString"), refused(400, /tone/)); assert.equal((await a.createFilm({ name: "T", film })).film.tone, "warm");
+});
+test("a styled line is spoken, polished, evenly loud, made once, and calm styles take longer than lively ones", { skip: !(kokoroAvailable() && kokoroModelPresent()) && "needs the local voice" }, () => {
+  const say = (tone) => speak("Your cup can wait.", { voiceId: "am_fenrir", tone }), [e, c, plain] = ["excited", "serious", undefined].map(say); assert.ok(c.seconds > e.seconds * 1.1, `${c.seconds} against ${e.seconds}`); assert.equal(new Set([e.key, c.key, plain.key]).size, 3); assert.equal(say("excited").key, e.key);
+  for (const x of [e, c]) { const a = probe(x.file).streams[0]; assert.equal(a.sample_rate, "48000"); const v = Number(/mean_volume: (-?[\d.]+)/.exec(run("ffmpeg", ["-hide_banner", "-i", x.file, "-af", "volumedetect", "-f", "null", "-"]).stderr)[1]); assert.ok(v > -30 && v < -17, `level ${v}`); }
 });
 test("voice over the API: needs a key, only known voices, only its own files", async () => {
   const s = await studio(), a = await s.as("v", ["read", "render"]), viewer = await s.as("w", ["read"]);
