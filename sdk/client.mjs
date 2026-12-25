@@ -46,6 +46,17 @@ export class Studio {
   /** The whole sound of an unsaved film, mixed as a render would: {seconds, url} (url is null for a silent film). */
   filmSound({ film, aspect, brandKitId, name, cta }) { return this.req("POST", "/api/film/sound", { film, aspect, brandKitId, name, cta }); }
   livePreview({ film, aspect, brandKitId, name, cta, spoken }) { return this.req("POST", "/api/film/live", { film, aspect, brandKitId, name, cta, spoken }); }
+  // flows: steps joined on the canvas, or written as data {name, steps: [{id, type, set}], links: [{from, to, input}]}
+  flowSteps() { return this.req("GET", "/api/flows/steps"); }
+  flows() { return this.req("GET", "/api/flows"); }
+  flow(id) { return this.req("GET", `/api/flows/${id}`); }
+  createFlow(flow) { return this.req("POST", "/api/flows", flow); }
+  saveFlow(id, flow) { return this.req("PUT", `/api/flows/${id}`, flow); }
+  /** `confirmed`: statements the owner says are true and can prove. */
+  runFlow(id, { confirmed } = {}) { return this.req("POST", `/api/flows/${id}/run`, { confirmed }); }
+  stopFlow(id) { return this.req("POST", `/api/flows/${id}/cancel`); }
+  /** The flow once it stops running: done, waiting for a person, failed or cancelled. */
+  async waitFlow(id, { intervalMs = 1500, timeoutMs = 60 * 60e3 } = {}) { for (const end = Date.now() + timeoutMs; Date.now() < end; await new Promise((r) => setTimeout(r, intervalMs))) { const f = await this.flow(id); if (f.run && f.run.status !== "running") return f; } throw new Error("timed out waiting for the flow"); }
   job(id) { return this.req("GET", `/api/jobs/${id}`); }
   cancel(id) { return this.req("POST", `/api/jobs/${id}/cancel`); }
   retry(id) { return this.req("POST", `/api/jobs/${id}/retry`); }

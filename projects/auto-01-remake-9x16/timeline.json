@@ -1,0 +1,122 @@
+{
+  "durationSeconds": 25.9,
+  "fps": 30,
+  "scenes": {
+    "s1": {
+      "start": 0,
+      "dur": 3.9,
+      "end": 3.9,
+      "label": "Pile of messages: Still copying leads by hand?",
+      "dings": [
+        0.3,
+        1.07,
+        1.551,
+        1.962,
+        2.333,
+        2.676,
+        3
+      ]
+    },
+    "s2": {
+      "start": 3.9,
+      "dur": 2.5,
+      "end": 6.4,
+      "label": "Words: Export. Paste. Repeat."
+    },
+    "s3": {
+      "start": 6.4,
+      "dur": 1.9,
+      "end": 8.3,
+      "label": "Words: What if it ran itself?"
+    },
+    "s4": {
+      "start": 8.3,
+      "dur": 6.5,
+      "end": 14.8,
+      "label": "Screenshot tour: One rule."
+    },
+    "s5": {
+      "start": 14.8,
+      "dur": 3.7,
+      "end": 18.5,
+      "label": "Screenshot tour: One workflow."
+    },
+    "s6": {
+      "start": 18.5,
+      "dur": 3.2,
+      "end": 21.7,
+      "label": "Pile of messages: You’re off the clock.",
+      "dings": [
+        19.2,
+        19.849,
+        20.254,
+        20.6
+      ]
+    },
+    "s7": {
+      "start": 21.7,
+      "dur": 4.2,
+      "end": 25.9,
+      "label": "End card: Let automation take the night shift."
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 3.911,
+      "text": "It's nearly midnight... and you're still copying leads by hand?",
+      "caption": "It's nearly midnight... and you're still copying leads by hand?",
+      "scene": "s1",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 4.331,
+      "dur": 2.257,
+      "text": "Export. Paste. Repeat.",
+      "caption": "Export. Paste. Repeat.",
+      "scene": "s2",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 6.708,
+      "dur": 1.429,
+      "text": "What if it ran itself?",
+      "caption": "What if it ran itself?",
+      "scene": "s3",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 8.6,
+      "dur": 5.806,
+      "text": "In Systeme dot I O, someone subscribes. A rule tags them as a new lead, every time.",
+      "caption": "In Systeme.io, someone subscribes. A rule tags them as a new lead, every time.",
+      "scene": "s4",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 15.1,
+      "dur": 2.42,
+      "text": "Then a workflow adds them to your email campaign.",
+      "caption": "Then a workflow adds them to your email campaign.",
+      "scene": "s5",
+      "file": "assets/audio/vo-04.wav"
+    },
+    {
+      "start": 18.8,
+      "dur": 1.726,
+      "text": "Meanwhile... you're off the clock.",
+      "caption": "Meanwhile... you're off the clock.",
+      "scene": "s6",
+      "file": "assets/audio/vo-05.wav"
+    },
+    {
+      "start": 22,
+      "dur": 3.219,
+      "text": "Let automation take the night shift. Start free today!",
+      "caption": "Let automation take the night shift. Start free today!",
+      "scene": "s7",
+      "file": "assets/audio/vo-06.wav"
+    }
+  ],
+  "expectAudio": true
+}

@@ -5,7 +5,9 @@ Category `film`: a film is a list of scenes. Each scene is one of the types belo
 | Type | Shows |
 |---|---|
 | `title`, `cta` | words over a generated world; the end card |
-| `product` | your `.glb` model. `shot`: orbit, push, hero, top, macro, sweep, explode (labelled parts) |
+| `product` | your `.glb` model. `shot`: orbit, push, hero, top, macro, sweep, fly, rise, explode (labelled parts), tour (the camera visits each part as the voice names it; `parts: [{node, title, text?, cue?}]`) |
+| `screen` | a screenshot in a floating window; the camera goes to each of its `parts: [{title, text?, box: [left, top, width, height] from 0 to 1, cue?}]` as the voice says the title, or the words in `cue`. Titles must be confirmed as true |
+| `alerts` | up to 8 messages `items: [{title, text?, icon?}]` that pile up faster and faster, each with a short sound when the music is generated. With `done: "Done"` they get that stamp one by one instead |
 | `science` | `sim.kind`: orbits (Kepler), waves (two sources), projectile, pendulum (exact, also wide swings), molecule, dna |
 | `plot`, `chart` | graphs of functions of x; figures as growing bars |
 | `points`, `image`, `clip` | statements; your pictures and footage |

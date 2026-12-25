@@ -79,6 +79,9 @@ With `ACS_API_TOKEN` set, every `/api` and `/files` call needs `Authorization: B
 | `POST /api/uploads?name=file.mp4` | raw file bytes | `{path, kind, w, h, duration, idleSeconds \| palette}` |
 | `GET/POST /api/brand-kits`, `PUT/DELETE /api/brand-kits/:id` | `{name, url, colors[4], cta, tagline, logo, disclosure{text,tag}, claims[]}` | kit(s) (402 when over plan) |
 | `GET /api/openapi.json` | — | every endpoint and its scope, for code generators |
+| `GET /api/flows`, `/api/flows/:id`, `/api/flows/steps` | — | flows, one flow with the state of each step, the steps there are: [FLOWS.md](FLOWS.md) |
+| `POST /api/flows`, `PUT` / `DELETE /api/flows/:id` | `{name, steps, links}` or `{starter}` | the flow |
+| `POST /api/flows/:id/run`, `/cancel` | `{confirmed?}` | starts it (202) or stops it |
 | `GET /api/film/options` | — | scene types, worlds, shots, simulations, limits |
 | `POST /api/film/concepts` | `{name, pain?, outcome?, points?, facts?, science?, model?, seconds?, useLocalModel?}` | `{concepts: [{id, film, score, checks, claims}], director}` |
 | `POST /api/film/voice` | `{text, voice}` | `{seconds, url}`: one spoken line, made on this machine |

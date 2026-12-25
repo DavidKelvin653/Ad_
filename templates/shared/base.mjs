@@ -186,6 +186,11 @@ export function audioHtml(audio, total) {
  * Time inside a segment is shared out by character count (+ a pause after punctuation),
  * which tracks Kokoro's even delivery closely enough for word-by-word highlighting.
  */
+/** When each word is said, in seconds from the start of the line: long words and punctuation take longer. */
+export function wordTimes(text, dur) {
+  const ws = String(text).split(/\s+/).filter(Boolean), weight = (w) => w.length + 2 + (/[.,!?;:]$/.test(w) ? 4 : 0), total = ws.reduce((a, w) => a + weight(w), 0) || 1; let t = 0;
+  return ws.map((w) => { const d = (dur * weight(w)) / total, at = t; t += d; return { w, at, d }; });
+}
 export function captionPages(segments, maxWords = 4, maxChars = 24) {
   const pages = [];
   for (const seg of segments || []) {

@@ -3,8 +3,8 @@
 import { sameWords } from "../../app/claims.mjs";
 import fs from "node:fs";
 import crypto from "node:crypto";
-import { esc, words, documentHtml, audioHtml, captionsHtml, CAPTION_CSS, noteHtml, layoutOf, icon } from "../shared/base.mjs";
-import { normaliseScene, LOOKS, TYPES } from "./scenes.mjs";
+import { ASPECTS, wordTimes, esc, words, documentHtml, audioHtml, captionsHtml, CAPTION_CSS, noteHtml, layoutOf, icon } from "../shared/base.mjs";
+import { STAGES, OPENS, normaliseScene, LOOKS, TYPES } from "./scenes.mjs";
 import { expression, samplePlot, MOLECULES, projectile, kepler } from "./physics.mjs";
 
 export const meta = { category: "film" };
@@ -22,6 +22,7 @@ const PLACE = {
 };
 // the product on the end card leaves room for the button
 const ENDCARD = { "ar-wide": PLACE["ar-wide"].left, "ar-tall": { at: [0.47, 0.56], fill: [0.7, 0.34] }, "ar-square": { at: [0.79, 0.6], fill: [0.36, 0.66] } };
+const TOUR = { "ar-wide": { left: { at: [0.7, 0.5], fill: [0.44, 0.84] }, right: { at: [0.3, 0.5], fill: [0.44, 0.84] } }, "ar-tall": { left: { at: [0.47, 0.56], fill: [0.8, 0.46] }, right: { at: [0.47, 0.56], fill: [0.8, 0.46] } }, "ar-square": { left: { at: [0.52, 0.71], fill: [0.84, 0.5] }, right: { at: [0.52, 0.71], fill: [0.84, 0.5] } } };
 const EXPLODE = { "ar-wide": { at: [0.3, 0.5], fill: [0.36, 0.86] }, "ar-tall": { at: [0.27, 0.4], fill: [0.36, 0.48] }, "ar-square": { at: [0.26, 0.56], fill: [0.4, 0.76] } };
 const READ = { projectile: [["time", "Time"], ["height", "Height"], ["distance", "Distance"], ["speed", "Speed"]], pendulum: [["time", "Time"], ["angle", "Angle"], ["period", "Period"]], orbits: [["time", "Elapsed"]], waves: [["wavelength", "Wavelength"]], molecule: [], dna: [["pairs", "Base pairs"], ["turns", "Turns"]] };
 
@@ -33,16 +34,39 @@ function plotSvg(g, i) {
     <g clip-path="url(#pc-${i})">${g.fns.map((f, j) => samplePlot(expression(f.expr), g.x, g.y).map((run) => `<path class="fn f${j}" pathLength="1" d="${run.map(([x, y], k) => `${k ? "L" : "M"}${X(x).toFixed(2)} ${Y(y).toFixed(2)}`).join("")}"/>`).join("")).join("")}</g></svg>
     <div class="legend">${g.fns.map((f, j) => `<span class="f${j}">${esc(f.label || `y = ${f.expr}`)}</span>`).join("")}</div>`;
 }
-const head = (s, tag = "div") => `${s.kicker ? `<div class="k">${esc(s.kicker)}</div>` : ""}${s.lines?.length ? `<${tag} class="h${s.big ? " big" : Math.max(...s.lines.map((l) => l.length)) > 22 ? " long" : ""}"${s.big ? ` style="--n:${(Math.max(4, ...s.lines.map((l) => l.length)) * 0.56).toFixed(2)}"` : ""}>${s.lines.map((l) => `<div>${words(l, s.accent)}</div>`).join("")}</${tag}>` : ""}${s.text ? `<div class="txt">${esc(s.text)}</div>` : ""}`;
+const head = (s, tag = "div") => `${s.kicker ? `<div class="k">${esc(s.kicker)}</div>` : ""}${s.lines?.length ? `<${tag} class="h${s.big ? " big" : Math.max(...s.lines.map((l) => l.length)) > (["screen", "alerts"].includes(s.type) ? 14 : 22) ? " long" : ""}"${s.big ? ` style="--n:${(Math.max(4, ...s.lines.map((l) => l.length)) * 0.56).toFixed(2)}"` : ""}>${s.lines.map((l) => `<div>${words(l, s.accent)}</div>`).join("")}</${tag}>` : ""}${s.text ? `<div class="txt">${esc(s.text)}</div>` : ""}`;
 
 /** A caption that says what the headline says, give or take one word, would only be read twice. */
 const repeats = (text, s) => { const a = sameWords(text), b = sameWords((s?.lines || []).join(" ")); return !!b && (` ${a} `).includes(` ${b} `) && a.split(" ").length - b.split(" ").length <= 1; };
+const bare = (t) => sameWords(t).split(" ").filter((w) => w && !["a", "an", "the", "and", "or", "of", "with", "its", "your", "then"].includes(w));
+/** The same for a tour, which shows each name as it is said. */
+const named = (text, s) => { const names = s?.shot === "tour" || s?.type === "screen" ? s.parts : null; if (!names) return false; const seen = new Set(bare([...(s.lines || []), ...names.map((x) => x.title)].join(" "))); return bare(text).every((w) => seen.has(w)); };
+/** When a tour reaches each stop: as the voice names it, else evenly. Seconds into the scene. */
+const stops = (titles, at, said) => {
+  const n = titles.length, even = titles.map((_, i) => +(1.1 + (i * (at.dur - 1.9)) / n).toFixed(3)), line = (said || []).find((c) => c.scene === at.id); if (!line) return even;
+  const words = wordTimes(line.text, line.dur).map((x) => ({ w: sameWords(x.w), at: x.at + line.start - at.start })), out = []; let from = 0;
+  for (const t of titles) { const want = bare(t.cue || t.title), i = words.findIndex((x, j) => j >= from && want.length && want.every((w, k) => words[j + k]?.w === w)); if (i < 0) return even; out.push(+Math.max(0.7, words[i].at - 0.2).toFixed(3)); from = i + 1; }
+  return out.every((t, i) => t - (out[i - 1] ?? -1) >= 0.45) && out.at(-1) <= at.dur - 0.9 ? out : even;
+};
 /** What stays in view when the format is narrower than the picture. */
 const view = (s) => (s.focus == null ? "" : ` style="object-position:${Number(s.focus)}% 50%"`);
 /** Each side of a change takes half its length, and never more than half of the scene it is in. */
 const half = (total, dur) => (total == null ? 0.35 : +Math.min(total / 2, dur / 2).toFixed(3));
 const showsProduct = (s) => s.type === "product" || (s.type === "cta" && !!s.product);
-const worldOf = (s, cls) => ({ type: showsProduct(s) ? "product" : s.type === "science" ? s.type : "world", world: s.world, seed: s.seed, shot: s.shot, sim: s.sim, keys: s.keys, skip: s.skip || undefined, full: s.full, parts: s.shot === "explode" ? s.parts.map((p) => ({ node: p.node })) : undefined, place: s.shot === "explode" ? EXPLODE[cls] : s.type === "cta" && s.product && s.align === "left" ? ENDCARD[cls] : PLACE[cls][s.align], dim: ["plot", "chart", "points"].includes(s.type) ? 0.38 : undefined, usesModel: showsProduct(s) || undefined, word: s.word || undefined }); // figures come first, scenery second
+const worldOf = (s, cls) => ({ type: showsProduct(s) ? "product" : s.type === "science" ? s.type : "world", world: s.world, seed: s.seed, shot: s.shot, sim: s.sim, keys: s.keys, skip: s.skip || undefined, full: s.full, parts: OPENS.includes(s.shot) ? s.parts.map((p) => ({ node: p.node })) : undefined, place: s.shot === "explode" ? EXPLODE[cls] : s.shot === "tour" ? TOUR[cls][s.align] || PLACE[cls][s.align] : s.type === "cta" && s.product && s.align === "left" ? ENDCARD[cls] : PLACE[cls][s.align], dim: ["plot", "chart", "points"].includes(s.type) ? 0.38 : undefined, usesModel: showsProduct(s) || undefined, word: s.word || undefined }); // figures come first, scenery second
+/** Where the window with the screenshot is, as parts of the frame. */
+const WINDOW = { "ar-wide": { left: [0.46, 0.1, 0.49, 0.67], right: [0.05, 0.1, 0.49, 0.67] }, "ar-tall": { left: [0.07, 0.285, 0.8, 0.31] }, "ar-square": { left: [0.07, 0.35, 0.86, 0.46] } };
+const windowOf = (s, cls) => WINDOW[cls][s.align] || WINDOW[cls].left;
+/** How the picture lies in its window at the start and at each part: [scale, x %, y %] of the picture's own size at window width. */
+const views = (s, size, aspect, cls) => {
+  const A = ASPECTS[aspect], [, , fw, fh] = windowOf(s, cls), w = fw * A.w, h = fh * A.h, { w: iw, h: ih } = size || { w: 16, h: 10 }, H = (w * ih) / iw, z0 = Math.max(1, h / H), zMax = Math.max(z0, (iw / w) * 2.6);
+  const at = (z, cx, cy) => { const x = Math.min(0, Math.max(w - z * w, w / 2 - z * cx * w)), y = Math.min(0, Math.max(h - z * H, h / 2 - z * cy * H)); return [+z.toFixed(4), +((100 * x) / w).toFixed(3), +((100 * y) / H).toFixed(3)]; };
+  return [at(z0, s.parts[0].box[0], 0), ...s.parts.map(({ box: [x, y, bw, bh] }) => at(Math.min(zMax, Math.max(z0, Math.min(w / (bw * w * 1.16), h / (bh * H * 1.3)))), x + bw / 2, y + bh / 2))];
+};
+const screenHtml = (s, ctx, v, cls) => { const [x, y, w, h] = windowOf(s, cls).map((n) => (100 * n).toFixed(2)), z = ctx.sizes[s.asset] || { w: 16, h: 10 }; return `<div class="deep" style="left:${x}cqw;top:${y}cqh;width:${w}cqw;height:${h}cqh"><div class="win" data-layout-allow-overflow><div class="shot" style="aspect-ratio:${z.w}/${z.h}"><img src="${esc(ctx.media[s.asset])}" alt=""/>${s.parts.map(({ box }, i) => `<div class="ring" style="left:${(100 * box[0]).toFixed(3)}%;top:${(100 * box[1]).toFixed(3)}%;width:${(100 * box[2]).toFixed(3)}%;height:${(100 * box[3]).toFixed(3)}%;--z:${v[i + 1][0]}"></div>`).join("")}</div></div></div>`; };
+/** When each message lands: slowly at first, then faster and faster. With `done` they are there from the start and get their stamp one by one. */
+const pops = (s, d) => { const n = s.items.length, from = s.done ? 0.7 : 0.3, room = Math.max(0.2, d - from - (s.done ? 1.1 : 0.9)); return s.items.map((_, i) => +(from + (n > 1 ? room * (i / (n - 1)) ** 0.7 : 0)).toFixed(3)); };
+const stopsHtml = (s, list) => `<div class="tx stops"><div class="first">${head({ ...s, text: null })}</div>${list.map((x, i) => `<div class="stop">${list.length > 1 ? `<div class="k">${i + 1} / ${list.length}</div>` : ""}<div class="h${x.title.length > 14 ? " long" : ""}">${esc(x.title)}</div>${x.text ? `<div class="txt">${esc(x.text)}</div>` : ""}</div>`).join("")}</div>`;
 function sceneHtml(s, i, at, next, brief, ctx, cls, prev) {
   const mix = s.in === "dissolve", cfg = { ...worldOf(s, cls), in: s.in, out: next?.in || "cut", inD: mix ? +Math.min(s.inFor ?? 0.7, at.dur / 2).toFixed(3) : half(s.inFor, at.dur), outD: next?.in === "dissolve" ? Math.min(0.35, at.dur / 2) : half(next?.inFor, at.dur) };
   // a dissolve happens at the start of the new scene: the picture of the scene before goes on for that long, on top, and fades away
@@ -55,6 +79,9 @@ function sceneHtml(s, i, at, next, brief, ctx, cls, prev) {
   }
   let inner = `<div class="tx">${head(s)}</div>`, under = "", video = ""; const focus = view(s);
   if (s.shot === "explode") inner = `<svg class="lead" data-layout-ignore aria-hidden="true">${s.parts.map(() => "<line/>").join("")}</svg><div class="tx top">${head({ ...s, text: null })}</div><div class="cards">${s.parts.map((p) => `<div class="pt"><b>${esc(p.title)}</b>${p.text ? `<span>${esc(p.text)}</span>` : ""}</div>`).join("")}</div>`;
+  if (s.shot === "tour") { cfg.stops = stops(s.parts, { ...at, id: s.id }, ctx.captions); inner = stopsHtml(s, s.parts); }
+  if (s.type === "screen") { cfg.stops = stops(s.parts, { ...at, id: s.id }, ctx.captions); cfg.views = views(s, ctx.sizes[s.asset], brief.aspectRatio, cls); inner = stopsHtml(s, s.parts) + screenHtml(s, ctx, cfg.views, cls); }
+  if (s.type === "alerts") { cfg.pops = pops(s, at.dur); inner = `<div class="tx">${head(s)}</div><div class="pile">${s.items.map((x, j) => { const n = s.items.length, side = (j * 0.618 + s.seed * 0.37) % 1; return `<div class="al" style="top:${n > 1 ? ((78 * j) / (n - 1)).toFixed(2) : 30}%;left:${(side * 12).toFixed(2)}%;--r:${((side - 0.5) * 7).toFixed(2)}deg"><i>${icon(x.icon || "bell")}</i><div><b>${esc(x.title)}</b>${x.text ? `<span data-layout-allow-overlap data-layout-allow-occlusion>${esc(x.text)}</span>` : ""}</div>${s.done ? `<em>${icon("check")}${esc(s.done)}</em>` : ""}</div>`; }).join("")}</div>`; }
   if (s.type === "science") {
     const m = MOLECULES[s.sim.molecule], reads = READ[s.sim.kind], bodies = s.sim.kind === "orbits" ? s.sim.bodies : [];
     inner = `<div class="tx">${head(s)}${reads.length ? `<div class="reads">${reads.map(([k, l]) => `<div><span>${l}</span><b data-read="${k}"></b></div>`).join("")}</div>` : ""}${m ? `<div class="reads"><div><span>${esc(m.name)}</span><b>${esc(m.formula)}</b></div><div><span>Shape</span><b class="sm">${esc(m.fact)}</b></div></div>` : ""}</div>${bodies.map((b, j) => (b.name ? `<span class="lab" data-lab="${j}" data-layout-ignore>${esc(b.name)}</span>` : "")).join("")}`;
@@ -64,21 +91,23 @@ function sceneHtml(s, i, at, next, brief, ctx, cls, prev) {
   if (s.type === "points") inner = `<div class="tx">${head(s)}</div><div class="panel list${s.items.length > 3 ? " many" : ""}">${s.items.map((x) => `<div class="it">${x.icon ? `<i>${icon(x.icon)}</i>` : ""}<div><b>${esc(x.title)}</b>${x.text ? `<span>${esc(x.text)}</span>` : ""}</div></div>`).join("")}</div>`;
   if (s.type === "image") { under = `<div class="pic"><img src="${esc(ctx.media[s.asset])}" alt=""${focus}/></div><div class="shade"></div>`; }
   if (s.type === "clip") { video = `      <video id="v-${s.id}" class="clip pic"${focus} src="${esc(ctx.media[s.asset])}" data-start="${at.start}" data-duration="${at.dur}" data-media-start="${(s.from || 0).toFixed(3)}" data-playback-rate="${s.rate || 1}" data-track-index="2" muted playsinline></video>\n`; under = `<div class="shade"></div>`; } // beside its scene, not inside it: the renderer cannot time a video within another timed element
-  if (s.type === "cta") inner = `<div class="tx">${ctx.logo ? `<img class="logo" src="${esc(ctx.logo)}" alt="${esc(brief.brand.name)} logo"/>` : `<div class="k">${esc(brief.brand.name)}</div>`}${head({ ...s, kicker: null, lines: s.lines?.length ? s.lines : [brief.hook] })}<div class="btn"><span>${esc(brief.cta.text)}</span>${icon("arrow", "")}</div>${brief.cta.url ? `<div class="url">${esc(brief.cta.url)}</div>` : ""}</div>${noteHtml(brief, ctx.media.model ? "Fictional product, illustrative animation" : "Demonstration film")}`;
-  return `${video}${old}      <section id="${s.id}" class="clip scene t-${s.type} al-${s.align}" data-start="${at.start}" data-duration="${at.dur}" data-track-index="1" data-film='${esc(JSON.stringify(cfg))}'>${under}${ghost}<div class="inner${["plot", "chart", "points"].includes(s.type) ? " flow" : ""}">${inner}</div>${s.in === "panel" ? `<div class="wipe in" data-layout-ignore></div>` : ""}${next?.in === "panel" ? `<div class="wipe out" data-layout-ignore></div>` : ""}</section>`;
+  if (s.type === "cta") inner = `<div class="tx">${ctx.logo ? `<img class="logo" src="${esc(ctx.logo)}" alt="${esc(brief.brand.name)} logo"/>` : `<div class="k">${esc(brief.brand.name)}</div>`}${head({ ...s, kicker: null, lines: s.lines?.length ? s.lines : [brief.hook] })}<div class="btn"><span>${esc(brief.cta.text)}</span>${icon("arrow", "")}</div>${brief.cta.url ? `<div class="url">${esc(brief.cta.url)}</div>` : ""}</div>${note(brief, ctx.media.model ? "Fictional product, illustrative animation" : "Demonstration film")}`;
+  return `${video}${old}      <section id="${s.id}" class="clip scene t-${s.type} al-${s.align}${STAGES.includes(s.world) ? " lit" : ""}" data-start="${at.start}" data-duration="${at.dur}" data-track-index="1" data-film='${esc(JSON.stringify(cfg))}'>${under}${ghost}<div class="inner${["plot", "chart", "points"].includes(s.type) ? " flow" : ""}">${inner}</div>${s.in === "panel" ? `<div class="wipe in" data-layout-ignore></div>` : ""}${next?.in === "panel" ? `<div class="wipe out" data-layout-ignore></div>` : ""}</section>`;
 }
 
+/** The affiliate notice must be readable on any backdrop. Styled in place, so that only the scene which has it is rendered again. */
+const note = (...a) => noteHtml(...a).replace(/>(.+)<\/div>/, ' style="opacity:1"><span style="display:inline-block;color:#fff;text-shadow:none;background:rgba(10,12,18,.66);border-radius:1.4cqmin;padding:1cqmin 2.2cqmin">$1</span></div>');
 export function build(brief, ctx) {
   const c = brief.content, fps = brief.render.fps, cls = layoutOf(brief.aspectRatio), scenes = c.scenes.map((s, i) => normaliseScene(s, i, c.scenes.length)), T = {}, [dark, light, accent, accent2 = accent] = brief.brand.colors;
   if (scenes[0].in === "dissolve") scenes[0].in = "cut"; // there is nothing before it
-  let f = 0; for (const s of scenes) { const n = Math.round(s.dur * fps); T[s.id] = { start: +(f / fps).toFixed(4), dur: +(n / fps).toFixed(4), end: +((f + n) / fps).toFixed(4), label: `${TYPES[s.type].label}${s.lines?.length ? `: ${s.lines.join(" ")}` : ""}` }; f += n; }
+  let f = 0; for (const s of scenes) { const n = Math.round(s.dur * fps); T[s.id] = { start: +(f / fps).toFixed(4), dur: +(n / fps).toFixed(4), end: +((f + n) / fps).toFixed(4), label: `${TYPES[s.type].label}${s.lines?.length ? `: ${s.lines.join(" ")}` : ""}`, ...(s.type === "alerts" ? { dings: pops(s, n / fps).map((t) => +(f / fps + t).toFixed(3)) } : {}) }; f += n; }
   const total = +(f / fps).toFixed(4), look = { ...LOOKS[c.look || "cinematic"], motionBlur: !!c.motionBlur }, needsModel = scenes.some(showsProduct);
   const css = `
 :root{--dark:${dark};--light:${light};--accent:${accent};--accent2:${accent2};}
 #root{background:var(--dark);font-family:"ACS Inter";color:var(--light);}
 #gl{position:absolute;inset:0;width:100%;height:100%;z-index:1;}
 section{z-index:3;}.inner{z-index:3;}
-.w.accent{color:var(--accent2);}
+.w.accent{color:var(--accent2);}.lit .k{color:var(--light);}.lit .demo-note{color:var(--light);opacity:1;text-shadow:0 0 1.2cqmin var(--dark);}.lit .w.accent{color:var(--dark);background:var(--light);border-radius:.14em;padding:0 .1em;text-shadow:none;} /* on a bright backdrop coloured words would vanish */
 .tx{position:absolute;display:flex;flex-direction:column;gap:2cqmin;text-shadow:0 .2cqmin 2.4cqmin color-mix(in srgb,var(--dark) 80%,transparent);}
 .k{font:800 2.5cqmin "ACS Grotesk";letter-spacing:.18em;text-transform:uppercase;color:var(--accent2);}
 .h{font:900 10.4cqmin/1.02 "ACS Inter";letter-spacing:-.045em;}.h.long{font-size:7cqmin;}
@@ -116,6 +145,14 @@ video.pic,video.ghost{z-index:2!important;}.ghost{position:absolute;inset:0;widt
 .t-cta .h{font-size:8.4cqmin!important;}.t-cta .h.long{font-size:6.4cqmin!important;}
 #root .h.big{font-size:min(21cqmin,calc(var(--w,41cqw) / var(--n)))!important;line-height:.94;letter-spacing:-.055em;}.ar-wide .al-center,.ar-wide .al-lower{--w:84cqw;}.ar-tall{--w:71cqw;}.ar-square{--w:84cqw;}.ar-square .t-cta.al-left{--w:54cqw;}
 .t-cta.al-left .logo,.t-cta.al-left .btn,.t-cta.al-right .logo,.t-cta.al-right .btn{align-self:flex-start;}
+.deep{position:absolute;perspective:150cqmin;}.win{position:absolute;inset:0;overflow:hidden;border-radius:2.4cqmin;background:#fff;box-shadow:0 0 0 .5cqmin color-mix(in srgb,var(--light) 85%,transparent),0 5cqmin 12cqmin color-mix(in srgb,#000 55%,transparent);}
+.shot{position:absolute;left:0;top:0;width:100%;transform-origin:0 0;}.shot img{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.ring{position:absolute;opacity:0;border-radius:calc(1.2cqmin / var(--z));box-shadow:0 0 0 calc(.6cqmin / var(--z)) var(--accent),0 0 0 200cqmin color-mix(in srgb,var(--dark) 42%,transparent);}
+.pile{position:absolute;left:52cqw;right:6cqw;top:12cqh;bottom:12cqh;}.ar-wide .al-right .pile{left:6cqw;right:52cqw;}.ar-wide.caps-on .pile{bottom:19cqh;top:8cqh;}.ar-tall .pile{left:8cqw;right:16cqw;top:29cqh;bottom:41cqh;}.ar-square .pile{left:12cqw;right:12cqw;top:33cqh;bottom:17cqh;}.ar-tall .pile .al,.ar-square .pile .al{width:88%;}
+.al{position:absolute;width:84%;display:flex;gap:2.4cqmin;align-items:center;padding:2.2cqmin 2.6cqmin;border-radius:2.6cqmin;background:#fff;color:#111827;box-shadow:0 1.4cqmin 4cqmin color-mix(in srgb,#000 38%,transparent);opacity:0;}
+.al i{flex:0 0 7cqmin;height:7cqmin;border-radius:1.8cqmin;background:var(--accent);color:#fff;display:grid;place-items:center;}.al i svg{width:4.2cqmin;height:4.2cqmin;}.al b{display:block;font:800 3.9cqmin/1.12 "ACS Inter";letter-spacing:-.02em;}.al span{display:block;margin-top:.4cqmin;font:500 2.8cqmin/1.2 "ACS Inter";color:#4B5563;}
+.al em{position:absolute;right:-2cqmin;top:-2.6cqmin;height:5.6cqmin;display:flex;align-items:center;gap:.8cqmin;padding:0 2.2cqmin;border-radius:3cqmin;background:#15803D;color:#fff;font:800 3cqmin/1 "ACS Inter";box-shadow:0 .8cqmin 2cqmin rgb(0 0 0/.3);opacity:0;}.al em svg{width:3.4cqmin;height:3.4cqmin;}
+.tx.stops{display:grid!important;align-content:center;}.stops>div{grid-area:1/1;align-self:center;display:flex;flex-direction:column;gap:1.6cqmin;}.ar-tall .stops>div,.ar-square .stops>div{align-self:start;}.stop{opacity:0;}.ar-wide .stop .h{font-size:11.5cqmin;}
 .wipe{position:absolute;inset:0;z-index:20;background:linear-gradient(120deg,var(--accent),var(--accent2));}
 ${CAPTION_CSS}
 .ar-tall .caption{--cap-bottom:23cqh;}
@@ -125,7 +162,7 @@ ${CAPTION_CSS}
       <canvas id="gl" data-stage="${stageHash()}" data-layout-ignore></canvas>
 ${scenes.map((s, i) => sceneHtml(s, i, T[s.id], scenes[i + 1], brief, ctx, cls, i ? { s: scenes[i - 1], at: T[scenes[i - 1].id] } : null)).join("\n")}
       <script src="assets/vendor/${STAGE_NAME}"></script>
-${captionsHtml((ctx.captions || []).filter((x) => { const s = scenes.find((y) => y.id === x.scene); return s?.type !== "cta" && !repeats(x.text, s); }))}
+${captionsHtml((ctx.captions || []).filter((x) => { const s = scenes.find((y) => y.id === x.scene); return s?.type !== "cta" && !repeats(x.text, s) && !named(x.text, s); }))}
 ${audioHtml(ctx.audio, total)}`;
   const script = `
       const M = Math.min(document.getElementById("root").clientWidth, document.getElementById("root").clientHeight) / 100, q = (el, s) => [...el.querySelectorAll(s)], pics = (el) => [...q(el, ".pic, .shade"), document.getElementById("v-" + el.id)].filter(Boolean), lit = (k) => k === "fade" || k === "flash"; // a picture gives way to the black or white behind it
@@ -135,6 +172,17 @@ ${audioHtml(ctx.audio, total)}`;
         rise(q(el, ".k, .logo"), 0.15, 0); const punch = q(el, ".h.big .w"); if (punch.length) tl.fromTo(punch, { opacity: 0, scale: 1.7, y: 0 }, { opacity: 1, scale: 1, y: 0, duration: 0.34, stagger: Math.min(0.13, 0.8 / punch.length), ease: "power4.out" }, s + 0.12); rise(q(el, ".h:not(.big) .w"), 0.22, Math.min(0.09, 0.7 / Math.max(1, q(el, ".h .w").length))); rise(q(el, ".txt"), 0.7, 0); rise(q(el, ".reads > div"), 0.8, 0.1); rise(q(el, ".btn, .url"), 0.8, 0.15); rise(q(el, ".it"), 0.6, Math.min(0.7, (d - 2) / Math.max(1, q(el, ".it").length)));
         q(el, ".bt i").forEach((b, i) => tl.fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "power3.out" }, s + 0.4 + i * 0.15));
         q(el, ".fn").forEach((p) => tl.fromTo(p, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: Math.max(1, d * 0.6), ease: "power1.inOut" }, s + 0.6));
+        if (cfg.stops) { const n = cfg.stops.length, S = q(el, ".stop"); if (cfg.stops[0]) tl.fromTo(q(el, ".first"), { opacity: 1, y: 0 }, { opacity: 0, y: -4 * M, duration: 0.22, ease: "power2.in", immediateRender: false }, s + cfg.stops[0] - 0.2); S.forEach((c, i) => { const at = s + cfg.stops[i]; tl.fromTo(c, { opacity: 0, y: 7 * M }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, at); if (i < n - 1) tl.fromTo(c, { opacity: 1, y: 0 }, { opacity: 0, y: -4 * M, duration: 0.18, ease: "power2.in", immediateRender: false }, s + cfg.stops[i + 1] - 0.18); }); }
+        if (cfg.views) {
+          const shot = q(el, ".shot"), rings = q(el, ".ring"), view = ([scale, xPercent, yPercent]) => ({ scale, xPercent, yPercent, force3D: false }), n = cfg.stops.length;
+          tl.fromTo(q(el, ".win"), { rotationY: -24, rotationX: 9, scale: 0.86, y: 14 * M, opacity: 0 }, { rotationY: -9, rotationX: 3, scale: 1, y: 0, opacity: 1, duration: 0.7, ease: "expo.out" }, s); tl.fromTo(q(el, ".win"), { rotationY: -9, rotationX: 3 }, { rotationY: 5, rotationX: -2, duration: d - 0.7, ease: "none", immediateRender: false }, s + 0.7);
+          cfg.stops.forEach((at, i) => { tl.fromTo(shot, view(cfg.views[i]), { ...view(cfg.views[i + 1]), duration: 0.55, ease: "power3.inOut", immediateRender: !i }, s + Math.max(0, at - 0.3)); tl.fromTo(rings[i], { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, s + at + 0.15); if (i < n - 1) tl.fromTo(rings[i], { opacity: 1 }, { opacity: 0, duration: 0.2, immediateRender: false }, s + cfg.stops[i + 1] - 0.3); });
+        }
+        if (cfg.pops) q(el, ".al").forEach((c, i) => {
+          const at = s + cfg.pops[i], turn = parseFloat(getComputedStyle(c).getPropertyValue("--r")), stamp = q(c, "em"), n = cfg.pops.length;
+          if (!stamp.length) return tl.fromTo(c, { opacity: 0, scale: 1.55, y: -9 * M, rotation: turn * 3 }, { opacity: 1, scale: 1, y: 0, rotation: turn, duration: 0.32, ease: "back.out(1.6)" }, at);
+          tl.fromTo(c, { opacity: 0, y: 5 * M, rotation: turn }, { opacity: 1, y: 0, rotation: turn, duration: 0.3, ease: "expo.out" }, s + 0.08 + i * 0.03); tl.fromTo(stamp, { opacity: 0, scale: 2.2, rotation: 14 }, { opacity: 1, scale: 1, rotation: -4, duration: 0.26, ease: "power4.out" }, at); tl.fromTo(c, { rotation: turn }, { rotation: 0, duration: 0.3, ease: "back.out(3)", immediateRender: false }, at + 0.05);
+        });
         const cards = q(el, ".pt"), span = (d - 1.8) / Math.max(1, cards.length); cards.forEach((c, i) => { tl.fromTo(c, { opacity: 0, x: 3 * M }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, s + 0.9 + i * span); tl.fromTo(q(el, ".lead line")[i], { opacity: 0 }, { opacity: 0.8, duration: 0.35 }, s + 1 + i * span); });
         q(el, ".pic img").forEach((p) => tl.fromTo(p, { scale: 1.02 }, { scale: 1.12, duration: d, ease: "none" }, s));
         for (const [w, from, to, at] of [[q(el, ".wipe.in")[0], 0, 100, s], [q(el, ".wipe.out")[0], -100, 0, s + d - cfg.outD]]) if (w) tl.fromTo(w, { xPercent: from }, { xPercent: to, duration: from ? cfg.outD : cfg.inD, ease: from ? "power2.in" : "power2.out" }, at);

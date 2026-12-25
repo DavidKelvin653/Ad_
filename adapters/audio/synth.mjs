@@ -57,12 +57,13 @@ function reverb(input, mix = 0.25, size = 1) {
  * @param {object} o
  * @param {number} o.duration seconds
  * @param {number[]} o.cuts scene boundary times (whoosh lands on each)
+ * @param {number[]} [o.dings] times of short message sounds
  * @param {number} [o.impact] time of the final impact (CTA)
  * @param {string} [o.mood]
  * @param {number} [o.seed]
  * @param {number} [o.dropAt] time the beat starts (after the hook)
  */
-export function synthesize({ duration, cuts = [], impact = null, mood = "confident", seed = 7, dropAt = 0 }) {
+export function synthesize({ duration, cuts = [], dings = [], impact = null, mood = "confident", seed = 7, dropAt = 0 }) {
   const M = MOODS[mood] || MOODS.confident;
   const N = Math.ceil(duration * SR);
   const rnd = mulberry32(seed);
@@ -183,6 +184,11 @@ export function synthesize({ duration, cuts = [], impact = null, mood = "confide
       fx[s0 + j] += (lp1 - lp2) * env * 0.9;
     }
   }
+  // Message sounds: two short soft tones, a little higher each time
+  dings.forEach((at, i) => {
+    const s0 = Math.floor(at * SR), up = Math.pow(2, Math.min(i, 7) / 12);
+    for (const [from, f, g] of [[0, 880, 0.2], [0.07, 1318.5, 0.17]]) for (let j = 0, a = s0 + Math.floor(from * SR); j < 0.35 * SR && a + j < N; j++) { const tt = j / SR; fx[a + j] += (Math.sin(2 * Math.PI * f * up * tt) + 0.25 * Math.sin(4 * Math.PI * f * up * tt)) * Math.min(1, tt / 0.004) * Math.exp(-tt * 16) * g; }
+  });
   // Impact at the CTA: riser before, boom on it
   if (impact != null) {
     const r0 = Math.max(0, Math.floor((impact - 1.6) * SR));

@@ -23,10 +23,10 @@ function kit(r) {
     pain: r.pain && title(two(end(cap(r.pain)))), outcome: r.outcome && title(two(end(cap(r.outcome)))), cta: { type: "cta", dur: 4, product: r.model ? true : undefined, world: r.model ? "studio" : undefined, lines: r.outcome ? two(end(cap(r.outcome))) : undefined },
     list: points.length && { type: "points", lines: two(r.name), items: points }, chart: facts.length && { type: "chart", lines: two(r.name), items: facts },
     media: [...(r.images || []).map((asset) => ({ type: "image", asset, align: "lower" })), ...(r.clips || []).map((asset) => ({ type: "clip", asset, align: "lower" }))],
-    shot: (shot, o = {}) => ({ type: "product", shot, ...o }), open: r.parts?.length >= 2 && { type: "product", shot: "explode", parts: r.parts.slice(0, 5) }, sims: [].concat(r.science || []).map((s) => ({ type: "science", ...s })), plots: [].concat(r.plot || []).map((p) => ({ type: "plot", ...p })) };
+    shot: (shot, o = {}) => ({ type: "product", shot, ...o }), open: r.parts?.length >= 2 && { type: "product", shot: "tour", world: "studio", lines: two(r.name), parts: r.parts.slice(0, 5) }, sims: [].concat(r.science || []).map((s) => ({ type: "science", ...s })), plots: [].concat(r.plot || []).map((p) => ({ type: "plot", ...p })) };
 }
 // story forms: what each needs, and its beats in order
-const FORMS = {
+export const FORMS = {
   reveal: { title: "The reveal", idea: "Keep the product in the dark, let light find it, then open it up.", look: "cinematic", worlds: ["aurora", "particles"], if: (r) => r.model, beats: (k, r) => [k.shot("sweep", { lines: two(r.name), in: "fade" }), k.shot("macro", { lines: k.hook(0), in: "zoom", align: "right" }), k.open || k.list, k.shot("fly", { in: "flash", world: "studio", word: k.word, align: "lower", lines: k.outcome?.lines }), k.cta] },
   turn: { title: "The turn", idea: "Start with the problem your viewer knows, then change the mood in one cut.", look: "noir", worlds: ["city", "aurora", "terrain"], if: (r) => r.pain, beats: (k, r) => [{ ...k.pain, in: "fade" }, r.model ? k.shot("fly", { in: "flash", world: "studio", lines: two(r.name), big: true }) : { ...(k.outcome || k.title(two(r.name))), in: "flash" }, k.media[0], k.list, k.chart, k.cta] },
   proof: { title: "The proof", idea: "Open on your strongest number and let the evidence sell.", look: "clean", worlds: ["particles", "tunnel", "aurora"], if: (r) => r.facts?.length, beats: (k, r) => [{ ...k.chart, in: "fade", lines: k.hook(1) }, r.model && k.shot("rise", { lines: two(r.name), in: "panel", world: "sunrise" }), k.media[0], k.list, k.cta] },
@@ -52,7 +52,7 @@ export function refine(film, { seconds = 20 } = {}) {
     if (S.at(-1).type === "cta" && S.at(-1).dur < 3.5) { S.at(-1).dur = 3.5; fix("held the end card longer"); }
     // spare time goes to the pictures; when too long, scenes give up what reading does not need
     const total = S.reduce((t, s) => t + s.dur, 0), over = total - seconds;
-    if (Math.abs(over) > 0.5) { const room = S.map((s, i) => (over > 0 ? Math.max(0, s.dur - Math.max(2, readingTime(s))) : i && s.type !== "cta" ? Math.max(0, (s.shot === "explode" || s.type === "science" ? 12 : 8) - s.dur) : 0)), all = room.reduce((x, y) => x + y, 0), k = all ? Math.min(1, Math.abs(over) / all) : 0; if (k > 0.02) { S.forEach((s, i) => { s.dur = Math.round((s.dur - Math.sign(over) * room[i] * k) * 10) / 10; }); fix("matched the length you asked for"); } }
+    if (Math.abs(over) > 0.5) { const room = S.map((s, i) => (over > 0 ? Math.max(0, s.dur - Math.max(2, readingTime(s))) : i && s.type !== "cta" ? Math.max(0, (["explode", "tour"].includes(s.shot) || s.type === "screen" || s.type === "science" ? 12 : 8) - s.dur) : 0)), all = room.reduce((x, y) => x + y, 0), k = all ? Math.min(1, Math.abs(over) / all) : 0; if (k > 0.02) { S.forEach((s, i) => { s.dur = Math.round((s.dur - Math.sign(over) * room[i] * k) * 10) / 10; }); fix("matched the length you asked for"); } }
     if (!changed) break;
   }
   return { film: f, fixed: [...fixed] };

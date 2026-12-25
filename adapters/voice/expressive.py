@@ -1,5 +1,5 @@
 """One line of speech with the expressive voice (Chatterbox, MIT licence). Runs offline, on the processor.
-Input: a JSON file {dir, speakers, voice, text, out, strength, takes, take}. Output: a 24 kHz wav and one line of JSON."""
+Input: a JSON file {dir, speakers, voice, text, out, strength, takes, take, enough?}. Output: a 24 kHz wav and one line of JSON."""
 import difflib, json, re, sys
 import numpy as np
 
@@ -151,7 +151,7 @@ def main():
         tried.append([seed, round(heard, 2)])
         if best is None or heard > best[0]:
             best = (heard, seed, audio)
-        if heard > 0.95:
+        if heard > job.get("enough", 0.95):
             break
     if best is None:
         sys.exit("the expressive voice could not say this line; change the words or use another voice")

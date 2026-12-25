@@ -1,0 +1,38 @@
+{
+  "projectId": "auto-01-remake-9x16",
+  "demo": false,
+  "assets": [
+    {
+      "role": "rules",
+      "source": "assets/user/systeme/rules-full.png",
+      "projectPath": "assets/media/rules.png",
+      "rights": "supplied by user"
+    },
+    {
+      "role": "workflow",
+      "source": "assets/user/systeme/workflow-start.png",
+      "projectPath": "assets/media/workflow.png",
+      "rights": "supplied by user"
+    },
+    {
+      "role": "narration",
+      "projectPath": "assets/audio/",
+      "rights": "generated locally with Chatterbox (MIT licence)"
+    },
+    {
+      "role": "fonts",
+      "projectPath": "assets/fonts/",
+      "rights": "Inter, Space Grotesk, Playfair Display, Manrope: SIL OFL 1.1 (via @fontsource)"
+    },
+    {
+      "role": "animation library",
+      "projectPath": "assets/vendor/gsap.min.js",
+      "rights": "GSAP Standard no-charge licence"
+    },
+    {
+      "role": "music",
+      "projectPath": "assets/audio/music.wav",
+      "rights": "original, synthesised locally by adapters/audio/synth.mjs (no samples)"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 // Studio web app: vanilla JS, no build step. Talks to server/index.mjs.
 import { makeFilms } from "/film.js";
+import { makeFlows } from "/flow.js";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const view = $("#view");
@@ -590,14 +591,14 @@ async function plan() {
 // ───────────────── router ─────────────────
 async function route() {
   const [, page = "home", arg] = location.hash.split("/");
-  const nav = { project: "library", edit: "library", film: arg ? "library" : "create", kits: "account", plan: "account", credits: "account" }[page] || page;
+  const nav = { project: "library", edit: "library", film: arg ? "library" : "create", flow: "flows", kits: "account", plan: "account", credits: "account" }[page] || page;
   document.querySelectorAll("[data-nav]").forEach((a) => { a.classList.toggle("on", a.dataset.nav === nav); a.toggleAttribute("aria-current", a.dataset.nav === nav); });
-  closeInbox(); $("#dialog").close(); films.leave();
+  closeInbox(); $("#dialog").close(); films.leave(); flows.leave();
   try {
     if (!CONFIG) await loadConfig();
-    await ({ home, create, library, kits, results, plan, account: () => credits(), credits: () => credits(arg), project: () => project(arg), film: () => films.open(arg), edit: () => edit(arg) }[page] || home)();
+    await ({ home, create, library, kits, results, plan, account: () => credits(), credits: () => credits(arg), project: () => project(arg), film: () => films.open(arg), flows: () => flows.open(), flow: () => flows.open(arg), edit: () => edit(arg) }[page] || home)();
   } catch (e) { view.innerHTML = `<div class="card empty">Something went wrong: ${esc(e.message)}</div>`; }
 }
-const films = makeFilms({ $, esc, api, post, toast, view });
+const films = makeFilms({ $, esc, api, post, toast, view }), flows = makeFlows({ $, esc, api, post, toast, view, confirmDialog });
 window.addEventListener("hashchange", route);
 route().then(() => watch());

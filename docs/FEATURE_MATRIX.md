@@ -23,6 +23,7 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | Low-memory handling | Partial | Worker count follows free memory and very low memory is refused with a message; not tested on a low-memory laptop |
 | Scene editing / storyboard UI | Partial | Storyboard file, contact sheets and HyperFrames preview; no timeline editor in the app |
 | 3D product films from a `.glb` model | Done | Turntable and exploded view with labelled parts, on the CPU. Compressed models (Draco, Meshopt, KTX2) are refused with a message |
+| Guided tours of a product or a screenshot; piles of messages | Done | The camera follows the voice by estimated word times, not by listening to the recording |
 | Blender, physics, maps | Not built | |
 | Background removal | Done | U2-Net small, local, after `npm run models:cutout`. Edges are soft on hair and glass, so check each result |
 | whisper.cpp | Not built | Detected only; needed only for narration you recorded yourself |
@@ -37,6 +38,7 @@ See [FILM.md](FILM.md) and [HARDWARE.md](HARDWARE.md).
 | Science animations and graphs | Done | Six simulations, checked against their equations |
 | Creative direction | Done | Rules, not AI. The optional local-model choice is tested with a stand-in only |
 | Timeline editor with live picture | Done | One track; no audio editing |
+| Flows: steps joined on a canvas, run again for every ad | Done | Films only; no loops or timers: [FLOWS.md](FLOWS.md) |
 | Profiles for 4, 8, 16, 32 GB | Partial | 32 GB is an estimate; no real 4 or 8 GB computer was used, only enforced limits |
 | Full playback and sound check | Done | Measures the file; it cannot judge taste |
 

@@ -1,0 +1,314 @@
+{
+  "projectId": "auto-01-remake-9x16",
+  "category": "film",
+  "brand": {
+    "name": "Systeme.io",
+    "colors": [
+      "#0B1020",
+      "#F4F8FF",
+      "#2563EB",
+      "#12B5E5"
+    ]
+  },
+  "hook": "Still copying leads by hand?",
+  "cta": {
+    "text": "Start free today",
+    "url": "systeme.io"
+  },
+  "disclosure": {
+    "text": "Independent affiliate ad. I may earn a commission at no extra cost to you.",
+    "tag": "Ad · Affiliate"
+  },
+  "durationSeconds": 25.9,
+  "aspectRatio": "9:16",
+  "verifiedClaims": [
+    "Someone subscribes",
+    "Tagged: New Lead",
+    "Always active",
+    "Added to your campaign"
+  ],
+  "assets": [
+    {
+      "role": "rules",
+      "path": "assets/user/systeme/rules-full.png",
+      "rights": "supplied by user"
+    },
+    {
+      "role": "workflow",
+      "path": "assets/user/systeme/workflow-start.png",
+      "rights": "supplied by user"
+    }
+  ],
+  "voice": {
+    "mode": "kokoro",
+    "language": "en",
+    "voiceId": "cx_lively",
+    "captions": true,
+    "timing": "fixed",
+    "script": [
+      {
+        "scene": "s1",
+        "text": "It's nearly midnight... and you're still copying leads by hand?",
+        "caption": "It's nearly midnight... and you're still copying leads by hand?",
+        "tone": "excited"
+      },
+      {
+        "scene": "s2",
+        "text": "Export. Paste. Repeat.",
+        "caption": "Export. Paste. Repeat.",
+        "tone": "serious"
+      },
+      {
+        "scene": "s3",
+        "text": "What if it ran itself?",
+        "caption": "What if it ran itself?",
+        "tone": "warm"
+      },
+      {
+        "scene": "s4",
+        "text": "In Systeme dot I O, someone subscribes. A rule tags them as a new lead, every time.",
+        "caption": "In Systeme.io, someone subscribes. A rule tags them as a new lead, every time.",
+        "tone": "natural"
+      },
+      {
+        "scene": "s5",
+        "text": "Then a workflow adds them to your email campaign.",
+        "caption": "Then a workflow adds them to your email campaign.",
+        "tone": "natural"
+      },
+      {
+        "scene": "s6",
+        "text": "Meanwhile... you're off the clock.",
+        "caption": "Meanwhile... you're off the clock.",
+        "tone": "warm"
+      },
+      {
+        "scene": "s7",
+        "text": "Let automation take the night shift. Start free today!",
+        "caption": "Let automation take the night shift. Start free today!",
+        "tone": "excited"
+      }
+    ]
+  },
+  "audio": {
+    "music": "generate",
+    "soundEffects": [],
+    "mood": "confident"
+  },
+  "render": {
+    "quality": "preview",
+    "fps": 30,
+    "allowPaidServices": false
+  },
+  "content": {
+    "scenes": [
+      {
+        "type": "alerts",
+        "world": "city",
+        "dur": 3.9,
+        "kicker": "11:48 PM",
+        "lines": [
+          "Still copying",
+          "leads by hand?"
+        ],
+        "accent": [
+          "hand?"
+        ],
+        "items": [
+          {
+            "title": "New subscriber",
+            "text": "Opt-in form",
+            "icon": "mail"
+          },
+          {
+            "title": "New subscriber",
+            "text": "Opt-in form",
+            "icon": "mail"
+          },
+          {
+            "title": "New subscriber",
+            "text": "Opt-in form",
+            "icon": "mail"
+          },
+          {
+            "title": "Update the sheet",
+            "text": "Reminder",
+            "icon": "clock"
+          },
+          {
+            "title": "New subscriber",
+            "text": "Opt-in form",
+            "icon": "mail"
+          },
+          {
+            "title": "Did you tag that one?",
+            "text": "Reminder",
+            "icon": "clock"
+          },
+          {
+            "title": "New subscriber",
+            "text": "Opt-in form",
+            "icon": "mail"
+          }
+        ],
+        "say": "It's nearly midnight... and you're still copying leads by hand?",
+        "tone": "excited"
+      },
+      {
+        "type": "title",
+        "world": "tunnel",
+        "big": true,
+        "dur": 2.5,
+        "in": "flash",
+        "inFor": 0.3,
+        "lines": [
+          "Export.",
+          "Paste.",
+          "Repeat."
+        ],
+        "say": "Export. Paste. Repeat.",
+        "tone": "serious"
+      },
+      {
+        "type": "title",
+        "world": "sunrise",
+        "big": true,
+        "dur": 1.9,
+        "in": "zoom",
+        "inFor": 0.4,
+        "lines": [
+          "What if it",
+          "ran itself?"
+        ],
+        "accent": [
+          "itself?"
+        ],
+        "say": "What if it ran itself?",
+        "tone": "warm"
+      },
+      {
+        "type": "screen",
+        "world": "studio",
+        "asset": "rules",
+        "dur": 6.5,
+        "in": "flash",
+        "inFor": 0.3,
+        "kicker": "Inside Systeme.io",
+        "lines": [
+          "One rule."
+        ],
+        "parts": [
+          {
+            "title": "Someone subscribes",
+            "cue": "someone subscribes",
+            "box": [
+              0.045,
+              0.355,
+              0.24,
+              0.09
+            ]
+          },
+          {
+            "title": "Tagged: New Lead",
+            "cue": "tags them",
+            "box": [
+              0.333,
+              0.355,
+              0.14,
+              0.09
+            ]
+          },
+          {
+            "title": "Always active",
+            "cue": "every",
+            "box": [
+              0.625,
+              0.355,
+              0.085,
+              0.09
+            ]
+          }
+        ],
+        "say": "In Systeme.io, someone subscribes. A rule tags them as a new lead, every time."
+      },
+      {
+        "type": "screen",
+        "world": "studio",
+        "seed": 9,
+        "asset": "workflow",
+        "dur": 3.7,
+        "in": "zoom",
+        "inFor": 0.4,
+        "kicker": "Inside Systeme.io",
+        "lines": [
+          "One workflow."
+        ],
+        "parts": [
+          {
+            "title": "Added to your campaign",
+            "cue": "adds them",
+            "box": [
+              0.14,
+              0.53,
+              0.57,
+              0.19
+            ]
+          }
+        ],
+        "say": "Then a workflow adds them to your email campaign."
+      },
+      {
+        "type": "alerts",
+        "world": "sunrise",
+        "dur": 3.2,
+        "in": "zoom",
+        "inFor": 0.4,
+        "done": "Automated",
+        "lines": [
+          "You’re off",
+          "the clock."
+        ],
+        "accent": [
+          "clock."
+        ],
+        "items": [
+          {
+            "title": "Tag new leads",
+            "icon": "check"
+          },
+          {
+            "title": "Add to campaign",
+            "icon": "mail"
+          },
+          {
+            "title": "Tag the next one",
+            "icon": "check"
+          },
+          {
+            "title": "Add that one too",
+            "icon": "mail"
+          }
+        ],
+        "say": "Meanwhile... you're off the clock.",
+        "tone": "warm"
+      },
+      {
+        "type": "cta",
+        "world": "studio",
+        "dur": 4.2,
+        "in": "flash",
+        "inFor": 0.3,
+        "lines": [
+          "Let automation",
+          "take the",
+          "night shift."
+        ],
+        "accent": [
+          "night"
+        ],
+        "say": "Let automation take the night shift. Start free today!",
+        "tone": "excited"
+      }
+    ]
+  }
+}

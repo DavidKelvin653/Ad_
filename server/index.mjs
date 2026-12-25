@@ -3,6 +3,8 @@
 //   npm run studio            → http://127.0.0.1:4317
 //   ACS_PORT=8080 ACS_HOST=0.0.0.0 ACS_API_TOKEN=secret npm run studio   (team server; token required on /api)
 // Endpoints are documented in docs/ENGINE.md.
+import { Readable } from "node:stream";
+import * as flows from "../engine/flows.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import crypto from "node:crypto";
@@ -19,7 +21,7 @@ import { current720, exportsFor, PRESETS } from "../engine/exports.mjs";
 import { produceInTask, runTask } from "../engine/tasks.mjs";
 import { filmClaims } from "../templates/film/scenes.mjs";
 import { filmOptions, livePage, liveFile, newNonce } from "../engine/film.mjs";
-import { concepts } from "../engine/creative.mjs";
+import { FORMS, concepts } from "../engine/creative.mjs";
 import { spokenFile } from "../adapters/voice/voice.mjs";
 import { soundFile } from "../engine/soundtrack.mjs";
 import { chooseConcept } from "../engine/localmodel.mjs";
@@ -267,7 +269,7 @@ export async function autoRefresh(now = new Date()) {
 }
 
 // ───────────── routes ─────────────
-const routes = [];
+const routes = [], DRAWFLOW = path.join(PKG_ROOT, "node_modules/drawflow/dist"); // the canvas of the flows, MIT licence
 const on = (method, pattern, fn, scope = method === "GET" ? "read" : "render") => routes.push({ method, pattern, scope, re: new RegExp("^" + pattern.replace(/:(\w+)/g, "(?<$1>[^/]+)") + "$"), fn });
 
 on("GET", "/api/health", (req, res) => send(res, 200, { ok: true, version: VERSION, workspace: ROOT === PKG_ROOT ? "package" : "custom" }));
@@ -356,6 +358,38 @@ on("GET", "/api/openapi.json", (req, res) => {
   for (const r of routes) { const params = [...r.pattern.matchAll(/:(\w+)/g)].map((m) => ({ name: m[1], in: "path", required: true, schema: { type: "string" } })); (paths[r.pattern.replace(/:(\w+)/g, "{$1}")] ??= {})[r.method.toLowerCase()] = { operationId: `${r.method.toLowerCase()}${r.pattern.replace(/\W+(\w)/g, (m, c) => c.toUpperCase())}`, description: `Needs the ${r.scope.replace("|", " or ")} scope.`, "x-scope": r.scope, ...(params.length ? { parameters: params } : {}), ...(["POST", "PUT", "PATCH"].includes(r.method) && !/uploads$/.test(r.pattern) ? { requestBody: { content: { "application/json": { schema: { type: "object" } } } } } : {}), responses: { 200: { description: "Done" }, 400: { description: "The request is wrong; `error` says why" }, 401: { description: "Missing or wrong API key" }, 403: { description: "The key lacks the scope" } } }; }
   send(res, 200, { openapi: "3.1.0", info: { title: "Studio API", version: VERSION, description: "See docs/ENGINE.md for the fields of each request." }, components: { securitySchemes: { key: { type: "http", scheme: "bearer" } } }, security: [{ key: [] }], paths });
 });
+// ───────────── flows: steps joined on a canvas ─────────────
+/** Ask this studio itself, as `who`: the same route, scope check and rules as a request from outside. */
+async function callSelf(who, method, url, body) {
+  const u = new URL(url, "http://studio"), r = routes.find((x) => x.method === method && x.re.test(u.pathname)); if (!r) throw new Error(`no such endpoint: ${method} ${u.pathname}`);
+  if (!r.scope.split("|").some((x) => who.scopes.includes(x))) throw Object.assign(new Error(`this needs the ${r.scope.replace("|", " or ")} scope`), { status: 403 });
+  let status = 200, data = null; const req = Object.assign(Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]), { method, url, headers: {}, who }), res = { writeHead: (c) => { status = c; }, setHeader() {}, end: (t) => { data = t ? JSON.parse(t) : null; } };
+  await r.fn(req, res, u.searchParams, r.re.exec(u.pathname).groups || {});
+  if (status >= 400) throw Object.assign(new Error(data?.error || `the answer was ${status}`), { status, unconfirmed: data?.unconfirmed, reasons: data?.reasons }); return data;
+}
+const runningFlows = new Map(), findFlow = (id) => store.read("flows").find((f) => f.id === id) || (() => { throw Object.assign(new Error("no such flow"), { status: 404 }); })();
+const saveFlow = (id, fn) => { let out; store.update("flows", (fs) => fs.map((f) => (f.id === id ? (out = { ...f, ...fn(f), updatedAt: new Date().toISOString() }) : f))); return out; };
+/** What the canvas shows: no film data, only how each step stands and what it made. */
+const flowView = ({ results = {}, confirmed, ...f }) => ({ ...f, missing: flows.missing(f), results: Object.fromEntries(Object.entries(results).map(([id, { key, out, kept, ...r }]) => [id, { ...r, ...(out?.projectId || kept?.projectId ? { projectId: out?.projectId || kept.projectId } : {}), ...(out?.videos ? { videos: out.videos } : {}), ...(out?.files ? { files: out.files } : {}) }])) });
+store.update("flows", (fs) => fs.map((f) => (f.run?.status === "running" ? { ...f, run: { ...f.run, status: "interrupted" }, results: Object.fromEntries(Object.entries(f.results || {}).map(([k, r]) => [k, ["running", "queued"].includes(r.status) ? { ...r, status: "cancelled", note: null } : r])) } : f))); // the studio stopped meanwhile: finished steps are kept, "Run" goes on
+on("GET", "/api/flows/steps", (req, res) => send(res, 200, { steps: Object.fromEntries(Object.entries(flows.STEPS).map(([k, { run, says, ...s }]) => [k, s])), starters: Object.fromEntries(Object.entries(flows.STARTERS).map(([k, { label, about }]) => [k, { label, about }])), concepts: { best: "The best for this idea", ...Object.fromEntries(Object.entries(FORMS).map(([k, f]) => [k, f.title])) }, presets: Object.fromEntries(Object.entries(PRESETS).map(([k, p]) => [k, p.label])) }));
+on("GET", "/api/flows", (req, res) => send(res, 200, store.read("flows").map(({ id, name, steps, run, updatedAt }) => ({ id, name, steps: steps.length, status: run?.status || null, updatedAt })).reverse()));
+on("POST", "/api/flows", async (req, res) => {
+  const b = await json(req); if (b.starter != null && !Object.hasOwn(flows.STARTERS, b.starter)) return fail(res, 400, `starter: one of ${Object.keys(flows.STARTERS).join(", ")}`); if (store.read("flows").length >= 200) return fail(res, 409, "there are 200 flows; delete some first");
+  const from = b.starter ? flows.STARTERS[b.starter] : b, at = new Date().toISOString(), flow = { id: store.newId("flow"), ...flows.cleanFlow({ ...from, name: b.name || from.label }), results: {}, createdAt: at, updatedAt: at }; store.update("flows", (fs) => [...fs, flow]); send(res, 201, flowView(flow));
+});
+on("GET", "/api/flows/:id", (req, res, q, p) => send(res, 200, flowView(findFlow(p.id))));
+on("PUT", "/api/flows/:id", async (req, res, q, p) => { const clean = flows.cleanFlow(await json(req)); findFlow(p.id); send(res, 200, flowView(saveFlow(p.id, (f) => ({ ...clean, results: Object.fromEntries(Object.entries(f.results || {}).filter(([id]) => clean.steps.some((s) => s.id === id && s.type === f.steps.find((x) => x.id === id)?.type))) })))); });
+on("DELETE", "/api/flows/:id", (req, res, q, p) => { findFlow(p.id); if (runningFlows.has(p.id)) return fail(res, 409, "this flow is running; stop it first"); store.update("flows", (fs) => fs.filter((f) => f.id !== p.id)); send(res, 200, { ok: true }); });
+on("POST", "/api/flows/:id/run", async (req, res, q, p) => {
+  const b = await json(req), flow = findFlow(p.id), gaps = flows.missing(flow); if (runningFlows.has(p.id)) return fail(res, 409, "this flow is already running"); if (gaps.length) return fail(res, 400, `${flows.STEPS[flow.steps.find((s) => s.id === gaps[0].id).type].label}: ${gaps[0].message}`, { missing: gaps }); if (runningFlows.size >= 10) return fail(res, 429, "ten flows are running; wait until one ends");
+  const ac = new AbortController(), who = { name: req.who.name, scopes: [...req.who.scopes] }, confirmed = statements([...(flow.confirmed || []), ...statements(b.confirmed)]); runningFlows.set(p.id, ac);
+  const view = flowView(saveFlow(p.id, () => ({ confirmed, run: { status: "running", startedAt: new Date().toISOString(), by: who.name } }))); send(res, 202, view);
+  flows.runFlow(flow, { results: flow.results, confirmed, signal: ac.signal, call: (...a) => callSelf(who, ...a), wait: (id) => jobs.wait(id), onChange: (id, patch) => saveFlow(p.id, (f) => (f.steps.some((s) => s.id === id) ? { results: { ...f.results, [id]: { ...f.results?.[id], ...patch } } } : {})) })
+    .catch((e) => { console.error(`flow ${p.id}: ${redact(e.message)}`); return "failed"; }).then((status) => { runningFlows.delete(p.id); saveFlow(p.id, (f) => ({ run: { ...f.run, status, finishedAt: new Date().toISOString() } })); });
+});
+on("POST", "/api/flows/:id/cancel", (req, res, q, p) => { findFlow(p.id); const ac = runningFlows.get(p.id); if (!ac) return fail(res, 409, "this flow is not running"); ac.abort(); send(res, 202, { status: "cancelling" }); });
+
 // ───────────── films ─────────────
 /** Only the fields a film has, and only files the studio may show. Everything else is checked by the film's own rules. */
 function filmFrom(f) {
@@ -690,6 +724,7 @@ const server = http.createServer(async (req, res) => {
       return serveFile(res, path.join(ROOT, relp), path.join(ROOT, allowed), req);
     }
     if (req.method !== "GET") return fail(res, 405, "method not allowed");
+    if (p.startsWith("/vendor/drawflow.min.")) return serveFile(res, path.join(DRAWFLOW, path.basename(p)), DRAWFLOW, req);
     if (p.startsWith("/live/")) {
       const [, , kind, name = ""] = p.split("/"), file = kind !== "page" && liveFile(kind, name), page = kind === "page" && live.get(name);
       if (file) return serveFile(res, file, path.dirname(file), req);

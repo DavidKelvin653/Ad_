@@ -29,7 +29,7 @@ const NEEDS = "the expressive voice is not installed. Run `npm run models:expres
 export function speakExpressive(text, { voiceId, strength, out, job, take = 0 }) {
   if (!expressivePresent()) throw new Error(NEEDS);
   const free = memory().availableGB; if (free < EXPRESSIVE_GB) throw new Error(`the expressive voice needs about ${EXPRESSIVE_GB} GB of free memory and this computer has ${free.toFixed(1)} GB free: close other programs, or choose another voice`);
-  fs.writeFileSync(job, JSON.stringify({ dir: EXPRESSIVE_DIR, speakers: path.join(PKG_ROOT, "adapters/voice/speakers"), voice: voiceId, text, out, strength, takes: 4, take }));
+  fs.writeFileSync(job, JSON.stringify({ dir: EXPRESSIVE_DIR, speakers: path.join(PKG_ROOT, "adapters/voice/speakers"), voice: voiceId, text, out, strength, takes: 4, take, enough: Number(process.env.ACS_VOICE_ENOUGH) || 0.95 })); // how clearly a take must be understood before no other is tried
   const r = run(HF_ENV.HYPERFRAMES_PYTHON || "python3", [path.join(PKG_ROOT, "adapters/voice/expressive.py"), job], { env: HF_ENV, allowFail: true });
   if (r.status !== 0) { const why = (r.stderr || "").trim().split("\n").at(-1); throw new Error(/^the expressive voice/.test(why) ? why : /No module named/.test(why) ? "the expressive voice needs onnxruntime, numpy and soundfile in .venv-voice (README, Voice)" : `the expressive voice failed: ${why}`); }
   return JSON.parse(r.stdout.trim().split("\n").at(-1));
