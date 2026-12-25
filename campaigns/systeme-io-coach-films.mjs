@@ -37,7 +37,7 @@ export const films = [
     sheet("Not sure where to start? Free checklist. Twenty boxes, from idea to open doors."),
     end("studio", ["Say it", "once."], "Say it once.")]),
   coach(5, "Great idea!", "lime", "bright", "lively", [
-    pile("studio", "Everyone you told", ["“Great idea!", "Tell me when!”"], [["Love it! Tell me when", "Your friend"], ["I’d take that course", "Your client"], ["Is it out yet?", "Someone nice"], ["Remind me!", "Your cousin"]], "Great idea! Love it! Tell me when it's out!", "excited"),
+    pile("studio", "Everyone you told", ["“Great", "idea!”"], [["Love it! Tell me when", "Your friend"], ["I’d take that course", "Your client"], ["Is it out yet?", "Someone nice"], ["Remind me!", "Your cousin"]], "Great idea! Love it! Tell me when it's out!", "excited"),
     big("tunnel", ["Who said", "that again?"], "So... where did you write their names down?", "serious"),
     show("start", ["Start a list."], [["trigger", "They fill in your form", "form"], ["campaign", "Added to your campaign", "campaign"]], "In Systeme.io, they fill in your form, and join your email campaign."),
     sheet(),
