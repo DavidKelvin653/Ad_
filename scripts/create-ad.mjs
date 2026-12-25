@@ -10,7 +10,7 @@ import { FONT_FILES, ASPECTS, setSceneOverrides } from "../templates/shared/base
 import { playable } from "../engine/clips.mjs";
 import { makeSoundtrack } from "../engine/soundtrack.mjs";
 import { durationOf, probe } from "../adapters/media/ffmpeg.mjs";
-import { makeNarration, sceneNeeds, placeNarration } from "../adapters/voice/voice.mjs";
+import { makeNarration, sceneNeeds, placeNarration, isExpressive } from "../adapters/voice/voice.mjs";
 
 const TEMPLATES = {
   "motion-graphics": () => import("../templates/motion-graphics/build.mjs"),
@@ -93,7 +93,7 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
   }
   const voiceEnd = narration.length ? Math.max(...narration.map((n) => n.start + n.dur)) : 0;
   if (voiceEnd > brief.durationSeconds - 0.2) throw new Error(`narration ends at ${voiceEnd.toFixed(2)} s but the ad is ${brief.durationSeconds} s: shorten the script, slow fewer lines into one scene, or raise durationSeconds`);
-  if (narration.length) rights.push({ role: "narration", projectPath: "assets/audio/", rights: brief.voice.mode === "kokoro" ? "generated locally with Kokoro-82M (Apache-2.0 weights)" : "supplied by user" });
+  if (narration.length) rights.push({ role: "narration", projectPath: "assets/audio/", rights: brief.voice.mode === "kokoro" ? isExpressive(brief.voice.voiceId) ? "generated locally with Chatterbox (MIT licence)" : "generated locally with Kokoro-82M (Apache-2.0 weights)" : "supplied by user" });
   rights.push({ role: "fonts", projectPath: "assets/fonts/", rights: "Inter, Space Grotesk, Playfair Display, Manrope: SIL OFL 1.1 (via @fontsource)" }, { role: "animation library", projectPath: "assets/vendor/gsap.min.js", rights: "GSAP Standard no-charge licence" });
   const sound = makeSoundtrack(brief, T, narration, audioDir);
   rights.push(...sound.rights.map(({ file, ...r }) => ({ role: r.role, projectPath: path.relative(dir, file).split(path.sep).join("/"), rights: r.rights })));

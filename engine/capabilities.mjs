@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { memory, renderPlan, PROFILES, hardwareEncoder } from "./hardware.mjs";
+import { expressivePresent } from "../adapters/voice/expressive.mjs";
 import { PKG_ROOT, ROOT } from "../scripts/lib/brief.mjs";
 
 const GB = 1024 ** 3;
@@ -74,6 +75,7 @@ export async function detectCapabilities() {
   const models = {
     kokoroRuntime: pyHas("kokoro_onnx"),
     kokoroModel: kokoroModelPresent(),
+    expressiveVoice: expressivePresent(),
     cutout: pyHas("onnxruntime") && fs.existsSync(path.join(os.homedir(), ".cache", "ai-commercial-studio", "u2netp.onnx")),
     ollama: await ollama(),
   };

@@ -5,6 +5,12 @@ import assert from "node:assert/strict";
 import * as T from "../app/timeline.mjs";
 import { concepts, readingTime, contrast } from "../engine/creative.mjs";
 import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { HF_ENV } from "../scripts/lib/hf.mjs";
+import { PKG_ROOT } from "../scripts/lib/brief.mjs";
+import { expressivePresent } from "../adapters/voice/expressive.mjs";
 import { chooseConcept } from "../engine/localmodel.mjs";
 import { speak, kokoroAvailable } from "../adapters/voice/voice.mjs";
 import { kokoroModelPresent } from "../engine/capabilities.mjs";
@@ -73,11 +79,21 @@ test("speaking styles: the film's, a scene's own, refusals, and films without on
   const film = { voice: "am_fenrir", tone: "warm", scenes: [{ type: "title", dur: 4, lines: ["Hi"], say: "Hi.", tone: "excited" }, { type: "cta", dur: 4, say: "Bye." }] }, tones = (f) => filmBriefs({ film: f, id: "t", name: "T" })[0].voice.script.map((l) => l.tone);
   assert.deepEqual(tones(film), ["excited", "warm"]); assert.ok(filmBriefs({ film: { ...film, tone: undefined, scenes: [{ ...film.scenes[0], tone: undefined }, film.scenes[1]] }, id: "t", name: "T" })[0].voice.script.every((l) => !("tone" in l)));
   assert.throws(() => tones({ ...film, tone: "constructor" }), /tone: one of/); assert.throws(() => tones({ ...film, scenes: [{ ...film.scenes[0], tone: "loud" }, film.scenes[1]] }), /tone: one of/);
-  const s = await studio(), a = await s.as("to", ["read", "render"]); await assert.rejects(a.speak("Hi", "af_heart", "toString"), refused(400, /tone/)); assert.equal((await a.createFilm({ name: "T", film })).film.tone, "warm");
+  const s = await studio(), a = await s.as("to", ["read", "render"]); await assert.rejects(a.speak("Hi", "af_heart", "toString"), refused(400, /tone/)); await assert.rejects(a.speak("Hi", "cx_lively", "warm", 1.5), refused(400, /take/)); assert.throws(() => tones({ ...film, scenes: [{ ...film.scenes[0], take: -1 }, film.scenes[1]] }), /take/); assert.equal(filmBriefs({ film: { ...film, scenes: [{ ...film.scenes[0], take: 2 }, film.scenes[1]] }, id: "t", name: "T" })[0].voice.script[0].take, 2); assert.equal((await a.createFilm({ name: "T", film })).film.tone, "warm");
 });
 test("a styled line is spoken, polished, evenly loud, made once, and calm styles take longer than lively ones", { skip: !(kokoroAvailable() && kokoroModelPresent()) && "needs the local voice" }, () => {
   const say = (tone) => speak("Your cup can wait.", { voiceId: "am_fenrir", tone }), [e, c, plain] = ["excited", "serious", undefined].map(say); assert.ok(c.seconds > e.seconds * 1.1, `${c.seconds} against ${e.seconds}`); assert.equal(new Set([e.key, c.key, plain.key]).size, 3); assert.equal(say("excited").key, e.key);
   for (const x of [e, c]) { const a = probe(x.file).streams[0]; assert.equal(a.sample_rate, "48000"); const v = Number(/mean_volume: (-?[\d.]+)/.exec(run("ffmpeg", ["-hide_banner", "-i", x.file, "-af", "volumedetect", "-f", "null", "-"]).stderr)[1]); assert.ok(v > -30 && v < -17, `level ${v}`); }
+});
+test("expressive voice: numbers and signs are said as words, and without the download it says how to get it", { skip: !kokoroAvailable() && "needs .venv-voice" }, () => {
+  const py = HF_ENV.HYPERFRAMES_PYTHON || "python3", said = ["Save $20 in 3 days", "1,250 cups, 98.5% full", "Since 1995 & 2024", "$1.50 — “ok”…", "Room 1205"];
+  const out = JSON.parse(run(py, ["-c", "import sys,json; sys.path.insert(0,sys.argv[1]); import expressive as e; print(json.dumps([e.words(t) for t in json.loads(sys.argv[2])]))", path.join(PKG_ROOT, "adapters/voice"), JSON.stringify(said)], { env: HF_ENV }).stdout);
+  assert.deepEqual(out, ["Save twenty dollars in three days.", "One thousand two hundred fifty cups, ninety-eight point five percent full.", "Since nineteen ninety-five and two thousand twenty-four.", 'One dollar fifty, "ok"...', "Room twelve oh five."]);
+  const bare = run(process.execPath, ["--no-warnings", "--input-type=module", "-e", `const { speak } = await import(${JSON.stringify(pathToFileURL(path.join(PKG_ROOT, "adapters/voice/voice.mjs")).href)}), { filmOptions } = await import(${JSON.stringify(pathToFileURL(path.join(PKG_ROOT, "engine/film.mjs")).href)}); console.log(filmOptions().voices.cx_lively); try { speak("Never said before ${Date.now()}", { voiceId: "cx_lively" }); } catch (e) { console.log(e.message); }`], { env: { ...process.env, HOME: os.tmpdir(), USERPROFILE: os.tmpdir() } }).stdout;
+  assert.match(bare, /needs a free 1 GB download\n.*npm run models:expressive/); assert.equal(filmBriefs({ film: { voice: "cx_lively", tone: "excited", scenes: [{ type: "title", dur: 4, lines: ["Hi"], say: "Hi." }, { type: "cta", dur: 4 }] }, id: "x", name: "X" })[0].voice.voiceId, "cx_lively");
+});
+test("expressive voice speaks a line, evenly loud, once", { skip: !(kokoroAvailable() && expressivePresent()) && "needs npm run models:expressive", timeout: 120000 }, () => {
+  const a = speak("Slow down.", { voiceId: "cx_standard", tone: "warm" }); assert.ok(a.seconds > 0.5 && a.seconds < 3, `${a.seconds} s`); assert.equal(probe(a.file).streams[0].sample_rate, "48000"); assert.equal(speak("Slow down.", { voiceId: "cx_standard", tone: "warm" }).key, a.key); assert.notEqual(speak("Slow down.", { voiceId: "am_fenrir", tone: "warm" }).key, a.key);
 });
 test("voice over the API: needs a key, only known voices, only its own files", async () => {
   const s = await studio(), a = await s.as("v", ["read", "render"]), viewer = await s.as("w", ["read"]);

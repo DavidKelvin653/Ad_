@@ -167,6 +167,8 @@ npm run ad:all -- --brief briefs/motion-voice.example.json --quality final
 
 The first narration downloads the Kokoro-82M model (~336 MB, once) into the HyperFrames cache. Narration is mixed with music ducked under the voice and normalised to about −16 LUFS.
 
+Optional, more expressive: `npm run models:expressive` installs the free Chatterbox voice (about 1 GB, once, checksum-verified; needs 2.5 GB of free memory) for the "Expressive" voices of the film editor. `.venv-voice\Scripts\pip install pocketsphinx` lets it pick the clearest of several takes. Behind a proxy, set `NODE_USE_ENV_PROXY=1` for the download.
+
 ## What you get per ad
 
 ```

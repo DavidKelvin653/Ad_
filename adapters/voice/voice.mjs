@@ -11,6 +11,7 @@ import { kokoroModelPresent, KOKORO_FILES } from "../../engine/capabilities.mjs"
 import crypto from "node:crypto";
 import { ROOT, PKG_ROOT } from "../../scripts/lib/brief.mjs";
 import { TONES } from "./tones.mjs";
+import { EXPRESSIVE, speakExpressive } from "./expressive.mjs";
 export { TONES };
 const TTS_CACHE = path.join(ROOT, ".cache", "tts");
 
@@ -32,12 +33,24 @@ const needVoice = () => {
 };
 /** Spoken form of a web address or brand: "ledgerly.app" → "ledgerly dot app". */
 export const spoken = (t) => String(t).replace(/([a-z0-9])\.([a-z]{2,})/gi, "$1 dot $2").replace(/\bio\b/gi, "I O");
-export const VOICES = { af_heart: "Warm (US, female)", am_michael: "Calm (US, male)", bf_emma: "Clear (UK, female)", bm_george: "Assured (UK, male)", am_fenrir: "Lively (US, male)", af_bella: "Bright (US, female)", am_puck: "Playful (US, male)" };
+export const VOICES = { af_heart: "Warm (US, female)", am_michael: "Calm (US, male)", bf_emma: "Clear (UK, female)", bm_george: "Assured (UK, male)", am_fenrir: "Lively (US, male)", af_bella: "Bright (US, female)", am_puck: "Playful (US, male)", ...EXPRESSIVE };
+export const isExpressive = (voiceId) => Object.hasOwn(EXPRESSIVE, voiceId || "");
 // what a recording booth and an engineer add: no rumble, less boxiness, clearer consonants, softer s, steady level
 const POLISH = "highpass=f=75,equalizer=f=280:t=q:w=1.1:g=-2.5,equalizer=f=3400:t=q:w=0.9:g=2.5,treble=g=2:f=8500,deesser=i=0.25,acompressor=threshold=0.1:ratio=3:attack=6:release=120:makeup=1.7,alimiter=limit=0.89:level=0";
 export const spokenFile = (key) => (/^[0-9a-f]{64}$/.test(key) ? path.join(TTS_CACHE, `${key}.wav`) : null);
+const CLEAN = "highpass=f=75,alimiter=limit=0.89:level=0";
+function speakStrong(text, voiceId, tone, take) { // the model sets its own pace, so `speed` has no meaning here
+  const { strength } = TONES[Object.hasOwn(TONES, tone || "") ? tone : "natural"], key = crypto.createHash("sha256").update(JSON.stringify(["chatterbox-q4", "2", voiceId, strength, CLEAN, text, take])).digest("hex"), file = spokenFile(key);
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(TTS_CACHE, { recursive: true }); const tmp = path.join(TTS_CACHE, `.${process.pid}-${key.slice(0, 12)}`), job = `${tmp}.json`, raw = `${tmp}-raw.wav`, wav = `${tmp}.wav`;
+    try { speakExpressive(String(text), { voiceId, strength, out: raw, job, take }); ffmpeg(["-i", raw, "-af", `${CLEAN},aresample=48000`, "-ac", "1", "-c:a", "pcm_s16le", wav]); fs.renameSync(wav, file); }
+    finally { for (const f of [job, raw, wav]) fs.rmSync(f, { force: true }); }
+  }
+  return { key, file, seconds: +durationOf(file).toFixed(3) };
+}
 /** One line of speech. The same line in the same voice at the same speed is made once and reused; kept per workspace in .cache/tts/. */
-export function speak(text, { voiceId = "af_heart", speed, tone } = {}) {
+export function speak(text, { voiceId = "af_heart", speed, tone, take } = {}) {
+  if (isExpressive(voiceId)) return speakStrong(text, voiceId, tone, take || 0);
   const style = Object.hasOwn(TONES, tone || "") ? TONES[tone] : null; // without a style the line is read as it always was
   const key = crypto.createHash("sha256").update(JSON.stringify(["kokoro-v1.0", voiceId, speed || 1, text, ...(style ? ["4", style, POLISH] : [])])).digest("hex"), file = spokenFile(key);
   if (!fs.existsSync(file)) {
@@ -72,15 +85,15 @@ export function makeNarration(brief, timelineMap, outDir) {
     // only when each line carries explicit start/end times.
     return [{ file: dst, start, dur, text: null, scene: null }];
   }
-  if (v.mode !== "kokoro") return [];
-  needVoice();
+  if (v.mode !== "kokoro") return []; // "kokoro" means: made on this machine, by either voice model
+  if (!isExpressive(v.voiceId)) needVoice();
   const segs = [];
   let cursor = 0;
   // lines may target scenes a shorter cut leaves out (e.g. feature 2 in a 15 s edit): skip those
   const lines = v.script.filter((l) => !l.scene || timelineMap[l.scene]);
   lines.forEach((line, i) => {
     const file = path.join(outDir, `vo-${String(i).padStart(2, "0")}.wav`);
-    fs.copyFileSync(speak(line.text, { ...v, tone: line.tone }).file, file);
+    fs.copyFileSync(speak(line.text, { ...v, tone: line.tone, take: line.take }).file, file);
     const dur = durationOf(file);
     segs.push({ file, start: 0, dur: +dur.toFixed(3), text: line.text, caption: line.caption || line.text, scene: line.scene, offset: line.offset });
   });

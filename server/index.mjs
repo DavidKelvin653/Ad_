@@ -378,8 +378,8 @@ on("POST", "/api/film/concepts", async (req, res) => {
 let speaking = Promise.resolve(), waiting = 0;
 on("POST", "/api/film/voice", async (req, res) => {
   const b = await json(req); if (typeof b.text !== "string" || !b.text.trim() || b.text.length > 300) return fail(res, 400, "text: 1 to 300 letters");
-  if (!Object.hasOwn(filmOptions().voices, b.voice || "")) return fail(res, 400, `voice: one of ${Object.keys(filmOptions().voices).join(", ")}`); if (b.tone != null && !Object.hasOwn(filmOptions().tones, b.tone)) return fail(res, 400, `tone: one of ${Object.keys(filmOptions().tones).join(", ")}`); if (waiting >= 30) return fail(res, 429, "too many lines are waiting for the voice; try again in a moment");
-  waiting++; const mine = speaking.then(() => runTask("speak", { text: b.text.trim(), voice: b.voice, tone: b.tone })).finally(() => { waiting--; }); speaking = mine.catch(() => {});
+  if (!Object.hasOwn(filmOptions().voices, b.voice || "")) return fail(res, 400, `voice: one of ${Object.keys(filmOptions().voices).join(", ")}`); if (b.take != null && !(Number.isInteger(b.take) && b.take >= 0 && b.take <= 99)) return fail(res, 400, "take: a whole number from 0 to 99"); if (b.tone != null && !Object.hasOwn(filmOptions().tones, b.tone)) return fail(res, 400, `tone: one of ${Object.keys(filmOptions().tones).join(", ")}`); if (waiting >= 30) return fail(res, 429, "too many lines are waiting for the voice; try again in a moment");
+  waiting++; const mine = speaking.then(() => runTask("speak", { text: b.text.trim(), voice: b.voice, tone: b.tone, take: b.take })).finally(() => { waiting--; }); speaking = mine.catch(() => {});
   try { const r = await mine; send(res, 201, { seconds: r.seconds, url: `/api/film/voice/${r.key}` }); } catch (e) { fail(res, 409, e.message); }
 });
 on("GET", "/api/film/voice/:key", (req, res, q, p) => { const f = spokenFile(p.key); return f ? serveFile(res, f, path.dirname(f), req) : fail(res, 404, "not found"); });

@@ -45,3 +45,4 @@ briefs/screen/ledgerly-var-*
 
 # render/narration/check caches (per workspace)
 .cache/
+__pycache__/
