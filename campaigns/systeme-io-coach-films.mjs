@@ -7,7 +7,7 @@ import { SCREENS, big, pile, show, film, brand as base } from "./systeme-io-film
 
 export const name = "systeme-io-coach-films";
 export const brand = { ...base, name: "First Course Checklist", cta: "Get the free checklist", url: undefined };
-SCREENS.checklist = ["assets/offers/first-course-checklist/preview.png", { count: [0.75, 0.165, 0.163, 0.18], first: [0.055, 0.44, 0.44, 0.53] }];
+SCREENS.checklist = ["assets/offers/first-course-checklist/preview.png", { count: [0.755, 0.145, 0.166, 0.165], first: [0.045, 0.39, 0.451, 0.495] }];
 const sheet = (say = "I made you a free checklist. Twenty boxes, from idea to open doors.") => show("checklist", ["Start with", "this."], [["count", "20 boxes to tick", "twenty"], ["first", "Start with one problem", "idea"]], say, { kicker: "Free checklist", dur: 3.6 });
 const end = (world, lines, say, tone = "excited") => ({ type: "cta", world, dur: 3.6, lines, accent: [lines.at(-1).split(" ").at(-1)], say: `${say} Get the free checklist!`, tone });
 const coach = (n, ...rest) => ({ ...film(100 + n, ...rest), id: `coach-${String(n).padStart(2, "0")}` });
