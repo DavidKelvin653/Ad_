@@ -18,6 +18,7 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | Capability detection, one heavy job, bounded queue, cancellation, clean-up, clear errors | Done | |
 | Progress, cancel, retry, recovery | Done | Tested by killing the server mid-render: nothing keeps running and the next start finishes the job. The interrupted scene starts again |
 | Local-only mode, no silent model downloads | Done | The switch covers providers and webhooks; rendering itself was verified with networking off |
+| Speaking styles, expressive voice | Done | Expressive voice after `npm run models:expressive` (1 GB, free, 2.5 GB of free memory); English only |
 | Scene cache, narration cache | Done | |
 | Low-memory handling | Partial | Worker count follows free memory and very low memory is refused with a message; not tested on a low-memory laptop |
 | Scene editing / storyboard UI | Partial | Storyboard file, contact sheets and HyperFrames preview; no timeline editor in the app |

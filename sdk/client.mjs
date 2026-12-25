@@ -42,7 +42,7 @@ export class Studio {
   filmConcepts(request) { return this.req("POST", "/api/film/concepts", request); }
   createFilm({ name, film, aspects = ["16:9"], brandKitId, cta }) { return this.req("POST", "/api/projects", { name, film, aspects, brandKitId, cta }); }
   editFilm(projectId, edits, note) { return this.req("PATCH", `/api/projects/${projectId}`, { edits, note }); }
-  speak(text, voice = "af_heart", tone) { return this.req("POST", "/api/film/voice", { text, voice, tone }); }
+  speak(text, voice = "af_heart", tone, take) { return this.req("POST", "/api/film/voice", { text, voice, tone, take }); }
   /** The whole sound of an unsaved film, mixed as a render would: {seconds, url} (url is null for a silent film). */
   filmSound({ film, aspect, brandKitId, name, cta }) { return this.req("POST", "/api/film/sound", { film, aspect, brandKitId, name, cta }); }
   livePreview({ film, aspect, brandKitId, name, cta, spoken }) { return this.req("POST", "/api/film/live", { film, aspect, brandKitId, name, cta, spoken }); }

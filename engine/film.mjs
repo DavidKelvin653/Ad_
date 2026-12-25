@@ -6,16 +6,17 @@ import { fileURLToPath } from "node:url";
 import { ROOT, PKG_ROOT, validateBrief } from "../scripts/lib/brief.mjs";
 import { build, STAGE_FILE } from "../templates/film/build.mjs";
 import { TYPES, WORLDS, SHOTS, SIMS, TRANSITIONS, LOOKS, LIMITS, filmClaims } from "../templates/film/scenes.mjs";
+import { EXPRESSIVE, expressivePresent } from "../adapters/voice/expressive.mjs";
 import { spoken, VOICES, TONES, placeNarration } from "../adapters/voice/voice.mjs";
 import { speechTime, withOpening, MAX_OPENINGS, SCENE_LINES } from "../app/timeline.mjs";
 import { ASPECTS } from "../templates/shared/base.mjs";
 
-export const filmOptions = () => ({ types: TYPES, worlds: WORLDS, shots: SHOTS, sims: SIMS, transitions: TRANSITIONS, looks: Object.keys(LOOKS), limits: LIMITS, aspects: Object.keys(ASPECTS), voices: VOICES, tones: Object.fromEntries(Object.entries(TONES).map(([k, t]) => [k, t.label])), moods: MOODS });
+export const filmOptions = () => ({ types: TYPES, worlds: WORLDS, shots: SHOTS, sims: SIMS, transitions: TRANSITIONS, looks: Object.keys(LOOKS), limits: LIMITS, aspects: Object.keys(ASPECTS), voices: expressivePresent() ? VOICES : Object.fromEntries(Object.entries(VOICES).map(([k, l]) => [k, Object.hasOwn(EXPRESSIVE, k) ? `${l}: needs a free 1 GB download` : l])), tones: Object.fromEntries(Object.entries(TONES).map(([k, t]) => [k, t.label])), moods: MOODS });
 export const MOODS = { confident: "Confident", bright: "Bright", calm: "Calm", none: "No music" };
 const COLORS = ["#0B1324", "#F4F6FA", "#2563EB", "#7AA7FF"];
 /** `film`: {look, motionBlur, voice (a VOICES id: reads each scene's `say`), tone (a TONES id: how it is spoken; a scene's own `tone` wins), captions, mood, track: {path, from?} (the owner's music, repeated to the end), musicDb, openings: [{lines, say?}] (each makes one more video with other first words), scenes, assets: [{role, path}], claims: [statements the owner confirmed]} */
 export function filmBriefs({ film, id, name, colors, logo, url, cta, tagline, disclosure, aspects = ["16:9"], music = true }) {
-  const { scenes, look, motionBlur, assets = [], claims = [], voice, mood, track } = film, lines = voice && scenes ? scenes.flatMap((s, i) => (s?.say ? [{ scene: s.id ?? `s${i + 1}`, text: spoken(s.say), caption: s.say, ...(s.tone || film.tone ? { tone: s.tone || film.tone } : {}) }] : [])) : [], first = scenes?.find((s) => s?.lines?.length), confirmed = new Set(claims);
+  const { scenes, look, motionBlur, assets = [], claims = [], voice, mood, track } = film, lines = voice && scenes ? scenes.flatMap((s, i) => (s?.say ? [{ scene: s.id ?? `s${i + 1}`, text: spoken(s.say), caption: s.say, ...(s.tone || film.tone ? { tone: s.tone || film.tone } : {}), ...(s.take ? { take: s.take } : {}) }] : [])) : [], first = scenes?.find((s) => s?.lines?.length), confirmed = new Set(claims);
   const missing = [...new Set(filmClaims({ scenes: scenes || [] }))].filter((c) => !confirmed.has(c));
   if (missing.length) throw Object.assign(new Error(`please confirm that these statements are true: ${missing.map((c) => `"${c}"`).join(", ")}`), { status: 400, unconfirmed: missing });
   if ((voice && !Object.hasOwn(VOICES, voice)) || (mood && !Object.hasOwn(MOODS, mood))) throw Object.assign(new Error(`voice: one of ${Object.keys(VOICES).join(", ")}; mood: one of ${Object.keys(MOODS).join(", ")}`), { status: 400 });

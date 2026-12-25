@@ -1,0 +1,79 @@
+{
+  "durationSeconds": 17,
+  "fps": 30,
+  "scenes": {
+    "s1": {
+      "start": 0,
+      "dur": 2.6,
+      "end": 2.6,
+      "label": "Words: Coffee gone cold again?"
+    },
+    "s2": {
+      "start": 2.6,
+      "dur": 3,
+      "end": 5.6,
+      "label": "3D product: Slow down."
+    },
+    "s3": {
+      "start": 5.6,
+      "dur": 5,
+      "end": 10.6,
+      "label": "3D product: Look inside."
+    },
+    "s4": {
+      "start": 10.6,
+      "dur": 2.8,
+      "end": 13.4,
+      "label": "3D product: Your cup can wait."
+    },
+    "s5": {
+      "start": 13.4,
+      "dur": 3.6,
+      "end": 17,
+      "label": "End card: Meet Nordlys."
+    }
+  },
+  "narration": [
+    {
+      "start": 0.3,
+      "dur": 2.039,
+      "text": "Coffee gone cold... again?",
+      "caption": "Coffee gone cold... again?",
+      "scene": "s1",
+      "file": "assets/audio/vo-00.wav"
+    },
+    {
+      "start": 2.9,
+      "dur": 1.179,
+      "text": "Slow down.",
+      "caption": "Slow down.",
+      "scene": "s2",
+      "file": "assets/audio/vo-01.wav"
+    },
+    {
+      "start": 5.9,
+      "dur": 4.438,
+      "text": "Look inside. A lid, a seal, an inner wall, and an outer body.",
+      "caption": "Look inside. A lid, a seal, an inner wall, and an outer body.",
+      "scene": "s3",
+      "file": "assets/audio/vo-02.wav"
+    },
+    {
+      "start": 10.9,
+      "dur": 1.762,
+      "text": "Go on. Your cup can wait!",
+      "caption": "Go on. Your cup can wait!",
+      "scene": "s4",
+      "file": "assets/audio/vo-03.wav"
+    },
+    {
+      "start": 13.7,
+      "dur": 1.967,
+      "text": "Meet Nordlys. Take a look.",
+      "caption": "Meet Nordlys. Take a look.",
+      "scene": "s5",
+      "file": "assets/audio/vo-04.wav"
+    }
+  ],
+  "expectAudio": true
+}
