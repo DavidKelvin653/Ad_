@@ -3,6 +3,14 @@
 // Layout uses container-query units (cqw/cqh/cqmin) so one design scales to
 // 16:9, 9:16 and 1:1 canvases and to half-resolution previews without stretching.
 
+import crypto from "node:crypto";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+
+/** The studio's own timeline (templates/shared/motion.js), copied into every project. Its fingerprint stands in the page, so a changed engine never meets old cached scenes. */
+export const MOTION_FILE = fileURLToPath(new URL("./motion.js", import.meta.url));
+const motionHash = () => crypto.createHash("sha256").update(fs.readFileSync(MOTION_FILE)).digest("hex").slice(0, 16);
+
 // `layout` is the design family a template lays out for; `cls` is what the root gets
 // (4:5 feed ads use the square layout plus an `ar-feed` hook for small adjustments).
 export const ASPECTS = {
@@ -139,7 +147,7 @@ export function documentHtml({ title, brief, aspect, total, fps, variables, css,
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=${A.w}, height=${A.h}" />
     <title>${esc(title)}</title>
-    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/vendor/motion.js" data-version="${motionHash()}"></script>
     <style>
 ${fontFaceCss()}
 *{margin:0;padding:0;box-sizing:border-box;}
@@ -165,7 +173,7 @@ ${css}
 ${body}
     </div>
     <script>
-      const tl = gsap.timeline({ paused: true });
+      const tl = Motion.timeline({ paused: true });
 ${script}
 ${hasCaptions ? captionRuntime(capHi) : ""}
       window.__timelines["main"] = tl;

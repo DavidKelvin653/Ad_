@@ -27,11 +27,6 @@ check("Node.js >= 22.19", true, () => {
 check("ffmpeg", true, () => ver("ffmpeg"));
 check("ffprobe", true, () => ver("ffprobe"));
 check("HyperFrames CLI (pinned)", true, () => JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "node_modules/hyperframes/package.json"))).version);
-check("GSAP (vendored into projects)", true, () => {
-  const f = path.join(PKG_ROOT, "node_modules/gsap/dist/gsap.min.js");
-  if (!fs.existsSync(f)) throw new Error("missing: run npm ci");
-  return JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "node_modules/gsap/package.json"))).version;
-});
 check("Fonts (@fontsource, local)", true, () => {
   for (const p of ["inter", "space-grotesk", "playfair-display", "manrope"]) if (!fs.existsSync(path.join(PKG_ROOT, "node_modules/@fontsource", p))) throw new Error(`missing @fontsource/${p}: run npm ci`);
   return "inter, space-grotesk, playfair-display, manrope";

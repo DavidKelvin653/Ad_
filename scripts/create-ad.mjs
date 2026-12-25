@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { loadBrief, BriefError, ROOT, PKG_ROOT } from "./lib/brief.mjs";
-import { FONT_FILES, ASPECTS, setSceneOverrides } from "../templates/shared/base.mjs";
+import { FONT_FILES, ASPECTS, MOTION_FILE, setSceneOverrides } from "../templates/shared/base.mjs";
 import { playable } from "../engine/clips.mjs";
 import { makeSoundtrack } from "../engine/soundtrack.mjs";
 import { durationOf, probe } from "../adapters/media/ffmpeg.mjs";
@@ -49,9 +49,9 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
   const tpl = await TEMPLATES[brief.category]();
   log(`• ${brief.projectId}: ${brief.category}, ${brief.aspectRatio}, ${brief.durationSeconds}s`);
 
-  // Project skeleton + vendored runtime (GSAP and fonts are local: no CDN at render time)
+  // Project skeleton + vendored runtime (Motion and fonts are local: no CDN at render time)
   for (const sub of ["assets/vendor", "assets/fonts", "assets/media", "assets/audio"]) fs.mkdirSync(path.join(dir, sub), { recursive: true });
-  fs.copyFileSync(path.join(PKG_ROOT, "node_modules/gsap/dist/gsap.min.js"), path.join(dir, "assets/vendor/gsap.min.js"));
+  fs.copyFileSync(MOTION_FILE, path.join(dir, "assets/vendor/motion.js"));
   for (const f of FONT_FILES) fs.copyFileSync(path.join(PKG_ROOT, "node_modules/@fontsource", f.pkg, "files", f.file), path.join(dir, "assets/fonts", f.file));
 
   if (tpl.STAGE_FILE) fs.copyFileSync(tpl.STAGE_FILE, path.join(dir, "assets/vendor", tpl.STAGE_NAME || "stage3d.js"));
@@ -94,7 +94,7 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
   const voiceEnd = narration.length ? Math.max(...narration.map((n) => n.start + n.dur)) : 0;
   if (voiceEnd > brief.durationSeconds - 0.2) throw new Error(`narration ends at ${voiceEnd.toFixed(2)} s but the ad is ${brief.durationSeconds} s: shorten the script, slow fewer lines into one scene, or raise durationSeconds`);
   if (narration.length) rights.push({ role: "narration", projectPath: "assets/audio/", rights: brief.voice.mode === "kokoro" ? isExpressive(brief.voice.voiceId) ? "generated locally with Chatterbox (MIT licence)" : "generated locally with Kokoro-82M (Apache-2.0 weights)" : "supplied by user" });
-  rights.push({ role: "fonts", projectPath: "assets/fonts/", rights: "Inter, Space Grotesk, Playfair Display, Manrope: SIL OFL 1.1 (via @fontsource)" }, { role: "animation library", projectPath: "assets/vendor/gsap.min.js", rights: "GSAP Standard no-charge licence" });
+  rights.push({ role: "fonts", projectPath: "assets/fonts/", rights: "Inter, Space Grotesk, Playfair Display, Manrope: SIL OFL 1.1 (via @fontsource)" }, { role: "animation library", projectPath: "assets/vendor/motion.js", rights: "Motion, part of this studio" });
   const sound = makeSoundtrack(brief, T, narration, audioDir);
   rights.push(...sound.rights.map(({ file, ...r }) => ({ role: r.role, projectPath: path.relative(dir, file).split(path.sep).join("/"), rights: r.rights })));
   if (sound.file) {

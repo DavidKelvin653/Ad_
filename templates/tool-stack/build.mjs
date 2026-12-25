@@ -144,7 +144,7 @@ ${audioHtml(ctx.audio, total)}`;
       tl.fromTo("#blob-a", { x: 0, y: 0 }, { x: 18 * M, y: 10 * M, duration: TOTAL, ease: "sine.inOut" }, 0);
       tl.fromTo("#blob-b", { x: 0, y: 0 }, { x: -16 * M, y: -12 * M, duration: TOTAL, ease: "sine.inOut" }, 0);
       // HOOK: first line visible at frame 0, others rise from their masks
-      gsap.set(".mline:first-child > div", { yPercent: 0 });
+      Motion.set(".mline:first-child > div", { yPercent: 0 });
       tl.fromTo(".mline:not(:first-child) > div", { yPercent: 110 }, { yPercent: 0, duration: 0.6, stagger: 0.18, ease: "expo.out" }, 0.3);
       tl.fromTo("#hk-bar", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power3.inOut" }, 0.9);
       tl.to(".mline > div", { yPercent: -110, duration: 0.4, stagger: 0.06, ease: "power3.in" }, E.hook - 0.45);
@@ -172,7 +172,7 @@ ${audioHtml(ctx.audio, total)}`;
       tl.fromTo("#merge-line .w", { opacity: 0, y: 2 * H }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.05, ease: "expo.out" }, S.merge + 0.95);
       tl.to("#merge-in", { opacity: 0, scale: 1.06, duration: 0.35, ease: "power2.in" }, E.merge - 0.35);
       // FEATURES: browser frame tilts up out of the page, screens wipe from one to the next
-      [...new Set(F)].forEach((r, j) => gsap.set("#shot-" + r, { opacity: j === 0 ? 1 : 0 }));
+      [...new Set(F)].forEach((r, j) => Motion.set("#shot-" + r, { opacity: j === 0 ? 1 : 0 }));
       tl.fromTo("#ftilt", { rotationX: 24, y: 30 * H, opacity: 0, scale: 0.92 }, { rotationX: 0, y: 0, opacity: 1, scale: 1, duration: 1.0, ease: "expo.out" }, S.f0);
       tl.fromTo("#ftilt", { rotationY: 0 }, { rotationY: ${cls === "ar-wide" ? -7 : 0}, rotationX: ${cls === "ar-wide" ? 3 : 4}, duration: E.f${feats.length - 1} - S.f0 - 1, ease: "sine.inOut", immediateRender: false }, S.f0 + 1);
       let shown = F[0];

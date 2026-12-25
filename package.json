@@ -36,7 +36,6 @@
     "@fontsource/playfair-display": "5.3.1",
     "@fontsource/space-grotesk": "5.3.1",
     "drawflow": "0.0.60",
-    "gsap": "3.15.1",
     "hyperframes": "0.10.44"
   },
   "devDependencies": {

@@ -21,7 +21,7 @@ function versions() {
   try {
     ff = run("ffmpeg", ["-version"]).stdout.split("\n")[0];
   } catch {}
-  return { hyperframes: pkg("hyperframes"), gsap: pkg("gsap"), node: process.version, ffmpeg: ff, platform: `${os.platform()} ${os.arch()}`, cpus: os.cpus().length, memoryGB: +(os.totalmem() / 2 ** 30).toFixed(1) };
+  return { hyperframes: pkg("hyperframes"), node: process.version, ffmpeg: ff, platform: `${os.platform()} ${os.arch()}`, cpus: os.cpus().length, memoryGB: +(os.totalmem() / 2 ** 30).toFixed(1) };
 }
 
 function copyDir(src, dst) {
