@@ -48,3 +48,6 @@ briefs/screen/ledgerly-var-*
 # render/narration/check caches (per workspace)
 .cache/
 __pycache__/
+
+# generated at build time
+app/THIRD_PARTY_NOTICES.txt

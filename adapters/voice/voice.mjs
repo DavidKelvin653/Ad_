@@ -26,10 +26,10 @@ export function kokoroAvailable() {
 
 const needVoice = () => {
   if (!kokoroAvailable()) {
-    throw new Error("voice.mode is kokoro but kokoro-onnx is not installed. Run: python -m venv .venv-voice && .venv-voice/bin/pip install kokoro-onnx soundfile  (Windows: .venv-voice\\Scripts\\pip ...), or set voice.mode to none");
+    throw new Error("the speaking voices are not installed. Get them under Account → Set-up (free; in a terminal: npm run models:voice), or turn the voice off");
   }
   // never let a render silently download a ~340 MB model: that is an explicit, separate step
-  if (!kokoroModelPresent()) throw new Error("the Kokoro voice model is not downloaded yet. Run `npm run models:voice` once (about 340 MB from the kokoro-onnx GitHub releases), or set voice.mode to none");
+  if (!kokoroModelPresent()) throw new Error("the voice model is not downloaded yet. Get it under Account → Set-up (free; in a terminal: npm run models:voice), or turn the voice off");
 };
 /** Spoken form of a web address or brand: "ledgerly.app" → "ledgerly dot app". */
 export const spoken = (t) => String(t).replace(/([a-z0-9])\.([a-z]{2,})/gi, "$1 dot $2").replace(/\bio\b/gi, "I O");

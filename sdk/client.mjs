@@ -1,4 +1,4 @@
-// Studio SDK: a small client for server-side apps (TorchGrowth, Learnova, Fashion IQ, TalkLift…). No dependencies;
+// Studio SDK: a small client for server-side apps. No dependencies;
 // Node 18+. Keep the key on your server: it is a credential, not a browser token.
 //   const studio = new Studio({ baseUrl: "http://127.0.0.1:4317", apiKey: process.env.STUDIO_KEY });
 import crypto from "node:crypto";

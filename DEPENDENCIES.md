@@ -7,7 +7,7 @@ Versions are pinned in `package.json` / `package-lock.json` (`npm ci`). Versions
 | Component | Version | Source | Licence | Used for |
 |---|---|---|---|---|
 | HyperFrames CLI | 0.10.44 | npm `hyperframes` · https://github.com/heygen-com/hyperframes | Apache-2.0 | lint/check, snapshot, local HTML→MP4 renderer, preview, `tts` wrapper |
-| GSAP | 3.15.1 | npm `gsap` · https://github.com/greensock/GSAP | GSAP Standard "no charge" licence (https://gsap.com/standard-license) | timeline animation; `gsap.min.js` is copied into each project |
+| Motion | in this repository (`templates/shared/motion.js`) | written for this project | own code | timeline animation; copied into each project |
 | Drawflow | 0.0.60 | npm `drawflow` · https://github.com/jerosoler/Drawflow | MIT | the canvas of the Flows page; served from `node_modules` |
 | FFmpeg / FFprobe | system (here: 6.1.1 Ubuntu build) | https://ffmpeg.org | LGPL-2.1+; this build has `--enable-gpl --enable-libx264` → GPL | H.264 encode (inside HyperFrames), audio mix/loudness, faststart remux, QC detectors |
 | Chrome / Chromium | system Chrome 158 (or HyperFrames' downloaded headless shell) | Google / Chromium | Chrome ToS / BSD-style | frame capture |
@@ -40,7 +40,8 @@ Versions are pinned in `package.json` / `package-lock.json` (`npm ci`). Versions
 
 ## Licence flags before commercial distribution
 
-- **GSAP (check before selling this app):** the Standard licence allows commercial use in most cases but restricts some competing-tool scenarios, which can include visual animation builders. Read it, or ask GSAP, before shipping this tool itself as a product. Rendered videos are your content.
+- **GSAP is no longer used.** Its Standard licence restricts no-code animation tools. HyperFrames' npm package still carries copies; `npm run release` leaves them out of the download.
+- **ONNX Runtime 1.32 reports usage to Microsoft by default** ([its privacy page](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md)). The studio sets `ORT_DISABLE_TELEMETRY=1` for everything it starts.
 - **FFmpeg:** the build you install decides the terms. A GPL build (with x264) is fine for making videos, but redistributing that binary inside your own product brings GPL obligations.
 - **Narration stack:** phonemizer and eSpeak NG are GPL-3.0. Running them locally to make audio is fine; bundling them into a distributed closed product is not.
 - **Generated music** (`adapters/audio/synth.mjs`) is original code with no samples. **Demo assets** in `assets/demo/` are fictional and made for this repo. Replace them for real ads.

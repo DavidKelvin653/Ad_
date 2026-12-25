@@ -1,7 +1,7 @@
 # AI Commercial Studio
 
 Local-first advertising video studio for an ordinary laptop: **no subscription, no GPU, no API keys**.
-A structured brief (JSON) becomes an editable [HyperFrames](https://github.com/heygen-com/hyperframes) composition (HTML + GSAP),
+A structured brief (JSON) becomes an editable [HyperFrames](https://github.com/heygen-com/hyperframes) composition (HTML + our own Motion timeline),
 which is rendered to MP4 on your CPU and checked with ffprobe/FFmpeg.
 
 Three ad styles are built in:
@@ -13,6 +13,10 @@ Three ad styles are built in:
 | `software-business` | pain notes, laptop reveal, camera zoom into each real feature with highlight + cursor + caption | real screenshots, logo, real features | `briefs/software.example.json` (fictional "Ledgerly" app) |
 
 All demo brands, the can image and the app screens are fictional, generated from HTML in `assets/demo/src/`, and labelled as demo in every video.
+
+## For people without a terminal
+
+`npm run release` builds downloads for Windows, Mac and Linux in `outputs/release/`: unpack, double-click, press one button, make videos. How it works, what is checked and what is not: [docs/PUBLIC_APP.md](docs/PUBLIC_APP.md).
 
 ## Requirements
 
@@ -187,13 +191,13 @@ outputs/<id>/qc/contact-sheet.jpg start / middle / end + both sides of every sce
 
 ```
 brief.json -> scripts/lib/brief.mjs (validate facts, paths, rights, claims)
-           -> templates/<category>/build.mjs (deterministic HTML + GSAP timeline)
+           -> templates/<category>/build.mjs (deterministic HTML + Motion timeline)
            -> adapters/audio/synth.mjs (original music) / adapters/voice (Kokoro or file) -> adapters/media/ffmpeg.mjs (mix, duck, loudness)
            -> hyperframes check -> hyperframes render (local Chrome, frame by frame) -> faststart remux (no re-encode)
            -> scripts/verify-ad.mjs (ffprobe + FFmpeg detectors + frame sheets)
 ```
 
 Layouts use CSS container units, so each template adapts to 16:9, 9:16 and 1:1 (and half-resolution previews) instead of stretching.
-GSAP and fonts are copied into every project, so rendering needs no network once `npm ci` has run (verified: full create → render → verify inside a no-network Linux namespace; see `BUILD_REPORT.md`). If you test offline that way yourself, bring the loopback interface up (`ip link set lo up`): Chrome cannot load the local preview server without it.
+The Motion timeline and fonts are copied into every project, so rendering needs no network once `npm ci` has run (verified: full create → render → verify inside a no-network Linux namespace; see `BUILD_REPORT.md`). If you test offline that way yourself, bring the loopback interface up (`ip link set lo up`): Chrome cannot load the local preview server without it.
 
 See `BUILD_REPORT.md` for measured results and `DEPENDENCIES.md` for licences.

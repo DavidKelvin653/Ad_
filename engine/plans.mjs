@@ -8,7 +8,12 @@ export const PLANS = {
   team: { name: "Team", rendersPerMonth: Infinity, watermark: null, brandKits: Infinity, variantsPerRender: 24, maxAspectsPerRender: 4, packs: true, performanceImport: true, seats: 25 },
 };
 
+/** The app people download: everything runs on their own computer, so nothing is counted, locked or marked. A plan in license.json still wins. */
+export const DESKTOP = { name: "Free", rendersPerMonth: Infinity, watermark: null, brandKits: Infinity, variantsPerRender: 12, maxAspectsPerRender: 4, packs: true, performanceImport: true, seats: 1 };
+export const isDesktop = () => process.env.ACS_EDITION === "desktop";
+
 export function entitlementsFor(license = {}) {
+  if (isDesktop() && !["creator", "pro", "team"].includes(license.plan)) return { plan: "desktop", ...DESKTOP, ...(license.overrides || {}) };
   const plan = PLANS[license.plan] ? license.plan : "free";
   return { plan, ...PLANS[plan], ...(license.overrides || {}) };
 }

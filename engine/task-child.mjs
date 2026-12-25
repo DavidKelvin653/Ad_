@@ -4,6 +4,8 @@ import path from "node:path";
 
 const ac = new AbortController();
 const TASKS = {
+  setupStatus: async () => (await import("./setup.mjs")).setupStatus(),
+  setupInstall: async ({ part }, ctx) => (await import("./setup.mjs")).installPart(part, ctx),
   produce: async ({ brief, opts }, ctx) => (await import("./index.mjs")).produce(brief, { ...opts, ...ctx }),
   export: async (a, ctx) => (await import("./exports.mjs")).exportVideo(a.projectId, a.preset, { ...a.opts, ...ctx }),
   briefs: async (a) => (await import("./screen.mjs")).screenBriefs(a),

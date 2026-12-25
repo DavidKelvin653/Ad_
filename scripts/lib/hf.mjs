@@ -2,12 +2,10 @@
 import path from "node:path";
 import fs from "node:fs";
 import { spawnSync, spawn } from "node:child_process";
-import { ROOT, PKG_ROOT } from "./brief.mjs";
+import { PKG_ROOT } from "./brief.mjs";
+import { voicePython } from "./tools.mjs";
 
 export const HF_BIN = path.join(PKG_ROOT, "node_modules", "hyperframes", "bin", "hyperframes.mjs");
-
-// Optional isolated Python for Kokoro narration (created by: python -m venv .venv-voice).
-export const VOICE_PYTHON = [path.join(PKG_ROOT, ".venv-voice", "bin", "python"), path.join(PKG_ROOT, ".venv-voice", "Scripts", "python.exe")].find((p) => fs.existsSync(p));
 
 // The renderer, its browser and the voice tool never need a credential, so they never receive one.
 export const isCredential = (name) => /(KEY|TOKEN|SECRET|PASSWORD|CREDENTIALS)/i.test(name);
@@ -15,13 +13,18 @@ export const HF_ENV = {
   ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !isCredential(k))),
   HYPERFRAMES_NO_TELEMETRY: "1",
   DO_NOT_TRACK: "1",
+  HYPERFRAMES_NO_UPDATE_CHECK: "1",
+  ORT_DISABLE_TELEMETRY: "1",
   HYPERFRAMES_SKIP_SKILLS: "1",
-  ...(VOICE_PYTHON && !process.env.HYPERFRAMES_PYTHON ? { HYPERFRAMES_PYTHON: VOICE_PYTHON } : {}),
+  get HYPERFRAMES_PYTHON() { return process.env.HYPERFRAMES_PYTHON || voicePython(); }, // looked up each time: the voice can be installed while the app is open
 };
+
+// a check would leave a helper running for five minutes to make the next one faster; in the downloaded app nothing may outlive the app
+const envFor = (args) => (args[0] === "check" && process.env.ACS_EDITION === "desktop" ? { ...HF_ENV, CI: "1" } : HF_ENV);
 
 export function hyperframesCli(args, opts = {}) {
   if (!fs.existsSync(HF_BIN)) throw new Error("HyperFrames is not installed. Run: npm ci");
-  const r = spawnSync(process.execPath, [HF_BIN, ...args], { encoding: "utf8", env: HF_ENV, maxBuffer: 256 * 1024 * 1024, ...opts });
+  const r = spawnSync(process.execPath, [HF_BIN, ...args], { encoding: "utf8", env: envFor(args), maxBuffer: 256 * 1024 * 1024, ...opts });
   if (r.status !== 0 && !opts.allowFail) {
     throw new Error(`hyperframes ${args[0]} failed (exit ${r.status}):\n${(r.stderr || "").slice(-3000)}\n${(r.stdout || "").slice(-3000)}`);
   }
@@ -33,7 +36,7 @@ export function hyperframesStream(args, { cwd, logFile, signal, onProgress } = {
   return new Promise((resolve) => {
     if (signal?.aborted) return resolve({ code: null, output: "", cancelled: true });
     // own process group, so cancelling also stops the Chrome workers it launched
-    const child = spawn(process.execPath, [HF_BIN, ...args], { cwd, env: HF_ENV, detached: process.platform !== "win32" });
+    const child = spawn(process.execPath, [HF_BIN, ...args], { cwd, env: envFor(args), detached: process.platform !== "win32" });
     let cancelled = false;
     const kill = () => {
       cancelled = true;

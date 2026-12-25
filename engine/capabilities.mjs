@@ -7,6 +7,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { memory, renderPlan, PROFILES, hardwareEncoder } from "./hardware.mjs";
 import { expressivePresent } from "../adapters/voice/expressive.mjs";
+import { voicePython } from "../scripts/lib/tools.mjs";
 import { PKG_ROOT, ROOT } from "../scripts/lib/brief.mjs";
 
 const GB = 1024 ** 3;
@@ -61,7 +62,7 @@ export async function detectCapabilities() {
     diskFreeGB: (() => { const b = diskFree(ROOT); return b == null ? null : +(b / GB).toFixed(1); })(),
     node: process.version,
   };
-  const py = [path.join(PKG_ROOT, ".venv-voice", "bin", "python"), path.join(PKG_ROOT, ".venv-voice", "Scripts", "python.exe")].find((p) => fs.existsSync(p));
+  const py = voicePython();
   const pyHas = (mod) => !!(py && run(py, ["-c", `import ${mod}`], 15000) !== null);
   const tools = {
     ffmpeg: (run("ffmpeg", ["-version"]) || "").split("\n")[0] || null,

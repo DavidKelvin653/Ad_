@@ -7,10 +7,11 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { ROOT, PKG_ROOT, resolveMedia } from "../../scripts/lib/brief.mjs";
 import { ffmpeg, probe, run } from "./ffmpeg.mjs";
-import { VOICE_PYTHON, HF_ENV } from "../../scripts/lib/hf.mjs";
+import { HF_ENV } from "../../scripts/lib/hf.mjs";
+import { voicePython } from "../../scripts/lib/tools.mjs";
 
 export const CUTOUT_MODEL = { file: path.join(os.homedir(), ".cache", "ai-commercial-studio", "u2netp.onnx"), url: "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx", sha256: "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8" };
-export const cutoutReady = () => !!VOICE_PYTHON && fs.existsSync(CUTOUT_MODEL.file);
+export const cutoutReady = () => !!voicePython() && fs.existsSync(CUTOUT_MODEL.file);
 
 const SIZE = 320;
 /** Does the picture have real transparency (not just an alpha channel full of 255)? */
@@ -35,7 +36,7 @@ export function cutout(rel) {
     const rgb = path.join(tmp, "in.raw"), a = path.join(tmp, "a.raw"), partial = path.join(tmp, "out.png");
     const v = probe(abs).streams.find((s) => s.width);
     ffmpeg(["-i", abs, "-frames:v", "1", "-vf", `scale=${SIZE}:${SIZE}:flags=lanczos`, "-f", "rawvideo", "-pix_fmt", "rgb24", rgb]);
-    run(VOICE_PYTHON, ["-I", path.join(PKG_ROOT, "adapters/media/cutout.py"), CUTOUT_MODEL.file, rgb, String(SIZE), String(SIZE), a], { env: HF_ENV, timeout: 120000 });
+    run(voicePython(), ["-I", path.join(PKG_ROOT, "adapters/media/cutout.py"), CUTOUT_MODEL.file, rgb, String(SIZE), String(SIZE), a], { env: HF_ENV, timeout: 120000 });
     const mask = fs.readFileSync(a), coverage = +(mask.filter((x) => x > 127).length / mask.length).toFixed(3);
     if (coverage < 0.01) throw Object.assign(new Error("no clear subject was found in that photo; use a photo with one product on a plain background"), { code: "no_subject" });
     // tighten the soft mask slightly, then cut to the subject so the template can size the product itself
