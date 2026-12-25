@@ -38,6 +38,7 @@ See [FILM.md](FILM.md) and [HARDWARE.md](HARDWARE.md).
 | Science animations and graphs | Done | Six simulations, checked against their equations |
 | Creative direction | Done | Rules, not AI. The optional local-model choice is tested with a stand-in only |
 | Timeline editor with live picture | Done | One track; no audio editing |
+| Flows: steps joined on a canvas, run again for every ad | Done | Films only; no loops or timers: [FLOWS.md](FLOWS.md) |
 | Profiles for 4, 8, 16, 32 GB | Partial | 32 GB is an estimate; no real 4 or 8 GB computer was used, only enforced limits |
 | Full playback and sound check | Done | Measures the file; it cannot judge taste |
 

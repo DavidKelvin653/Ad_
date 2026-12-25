@@ -26,7 +26,7 @@ function kit(r) {
     shot: (shot, o = {}) => ({ type: "product", shot, ...o }), open: r.parts?.length >= 2 && { type: "product", shot: "tour", world: "studio", lines: two(r.name), parts: r.parts.slice(0, 5) }, sims: [].concat(r.science || []).map((s) => ({ type: "science", ...s })), plots: [].concat(r.plot || []).map((p) => ({ type: "plot", ...p })) };
 }
 // story forms: what each needs, and its beats in order
-const FORMS = {
+export const FORMS = {
   reveal: { title: "The reveal", idea: "Keep the product in the dark, let light find it, then open it up.", look: "cinematic", worlds: ["aurora", "particles"], if: (r) => r.model, beats: (k, r) => [k.shot("sweep", { lines: two(r.name), in: "fade" }), k.shot("macro", { lines: k.hook(0), in: "zoom", align: "right" }), k.open || k.list, k.shot("fly", { in: "flash", world: "studio", word: k.word, align: "lower", lines: k.outcome?.lines }), k.cta] },
   turn: { title: "The turn", idea: "Start with the problem your viewer knows, then change the mood in one cut.", look: "noir", worlds: ["city", "aurora", "terrain"], if: (r) => r.pain, beats: (k, r) => [{ ...k.pain, in: "fade" }, r.model ? k.shot("fly", { in: "flash", world: "studio", lines: two(r.name), big: true }) : { ...(k.outcome || k.title(two(r.name))), in: "flash" }, k.media[0], k.list, k.chart, k.cta] },
   proof: { title: "The proof", idea: "Open on your strongest number and let the evidence sell.", look: "clean", worlds: ["particles", "tunnel", "aurora"], if: (r) => r.facts?.length, beats: (k, r) => [{ ...k.chart, in: "fade", lines: k.hook(1) }, r.model && k.shot("rise", { lines: two(r.name), in: "panel", world: "sunrise" }), k.media[0], k.list, k.cta] },

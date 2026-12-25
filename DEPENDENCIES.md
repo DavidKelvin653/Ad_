@@ -8,6 +8,7 @@ Versions are pinned in `package.json` / `package-lock.json` (`npm ci`). Versions
 |---|---|---|---|---|
 | HyperFrames CLI | 0.10.44 | npm `hyperframes` · https://github.com/heygen-com/hyperframes | Apache-2.0 | lint/check, snapshot, local HTML→MP4 renderer, preview, `tts` wrapper |
 | GSAP | 3.15.1 | npm `gsap` · https://github.com/greensock/GSAP | GSAP Standard "no charge" licence (https://gsap.com/standard-license) | timeline animation; `gsap.min.js` is copied into each project |
+| Drawflow | 0.0.60 | npm `drawflow` · https://github.com/jerosoler/Drawflow | MIT | the canvas of the Flows page; served from `node_modules` |
 | FFmpeg / FFprobe | system (here: 6.1.1 Ubuntu build) | https://ffmpeg.org | LGPL-2.1+; this build has `--enable-gpl --enable-libx264` → GPL | H.264 encode (inside HyperFrames), audio mix/loudness, faststart remux, QC detectors |
 | Chrome / Chromium | system Chrome 158 (or HyperFrames' downloaded headless shell) | Google / Chromium | Chrome ToS / BSD-style | frame capture |
 | Node.js | ≥ 22.19 (tested 22.23.5) | https://nodejs.org | MIT | runtime |

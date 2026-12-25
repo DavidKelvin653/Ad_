@@ -23,6 +23,7 @@ const DEFAULTS = {
   reviews: [],
   comments: [],
   notifications: [],
+  flows: [],
 };
 
 export function newId(prefix) {

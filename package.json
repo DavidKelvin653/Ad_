@@ -1,7 +1,7 @@
 {
   "name": "ai-commercial-studio",
   "version": "0.1.0",
-  "description": "Local-first advertising video studio built on HyperFrames (HTML to MP4) \u2014 no subscription, no GPU required.",
+  "description": "Local-first advertising video studio built on HyperFrames (HTML to MP4) — no subscription, no GPU required.",
   "scripts": {
     "doctor": "node scripts/doctor.mjs",
     "assets:demo": "node scripts/make-demo-assets.mjs",
@@ -35,6 +35,7 @@
     "@fontsource/manrope": "5.3.2",
     "@fontsource/playfair-display": "5.3.1",
     "@fontsource/space-grotesk": "5.3.1",
+    "drawflow": "0.0.60",
     "gsap": "3.15.1",
     "hyperframes": "0.10.44"
   },

@@ -25,6 +25,8 @@ Server jobs: heavy work goes through `runTask` (`engine/tasks.mjs`, one process 
 
 Films: `templates/film/` (docs/FILM.md). Edit `world.src.mjs`, then `node scripts/build-3d.mjs`; never edit `world.min.js`. A scene must depend only on its own local time, or the movable cache breaks. Timeline edits live in `app/timeline.mjs` (shared by app, engine, API); concepts in `engine/creative.mjs`, which may not invent words; live preview pages in `engine/film.mjs` (`/live/`, nonce CSP). Memory profiles: `engine/hardware.mjs` (docs/HARDWARE.md); mark unmeasured numbers as such.
 
+Flows: `engine/flows.mjs` (docs/FLOWS.md). A step only calls the studio's own endpoints through `call`; never give it a shortcut past a check or an approval.
+
 Costs: `engine/ledger.mjs` (SQLite, micro-USD), `engine/compute.mjs`, `engine/providers.mjs`; providers stay unapproved and `ACS_LOCAL_ONLY` on unless the owner asks. Never approve a provider or spend on their behalf. Mock costs are simulated: label them so.
 
 Campaigns: `campaigns/<name>.mjs` + `npm run campaign` (see README). Systeme.io screenshots live in `assets/user/systeme/` (git-ignored, also ignored when copied into `projects/sys-*/assets/media/` and `projects/auto-*/assets/media/`).
