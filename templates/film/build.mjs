@@ -3,8 +3,8 @@
 import { sameWords } from "../../app/claims.mjs";
 import fs from "node:fs";
 import crypto from "node:crypto";
-import { esc, words, documentHtml, audioHtml, captionsHtml, CAPTION_CSS, noteHtml, layoutOf, icon } from "../shared/base.mjs";
-import { normaliseScene, LOOKS, TYPES } from "./scenes.mjs";
+import { wordTimes, esc, words, documentHtml, audioHtml, captionsHtml, CAPTION_CSS, noteHtml, layoutOf, icon } from "../shared/base.mjs";
+import { OPENS, normaliseScene, LOOKS, TYPES } from "./scenes.mjs";
 import { expression, samplePlot, MOLECULES, projectile, kepler } from "./physics.mjs";
 
 export const meta = { category: "film" };
@@ -22,6 +22,7 @@ const PLACE = {
 };
 // the product on the end card leaves room for the button
 const ENDCARD = { "ar-wide": PLACE["ar-wide"].left, "ar-tall": { at: [0.47, 0.56], fill: [0.7, 0.34] }, "ar-square": { at: [0.79, 0.6], fill: [0.36, 0.66] } };
+const TOUR = { "ar-wide": { left: { at: [0.7, 0.5], fill: [0.44, 0.84] }, right: { at: [0.3, 0.5], fill: [0.44, 0.84] } }, "ar-tall": { left: { at: [0.47, 0.56], fill: [0.8, 0.46] }, right: { at: [0.47, 0.56], fill: [0.8, 0.46] } }, "ar-square": { left: { at: [0.52, 0.71], fill: [0.84, 0.5] }, right: { at: [0.52, 0.71], fill: [0.84, 0.5] } } };
 const EXPLODE = { "ar-wide": { at: [0.3, 0.5], fill: [0.36, 0.86] }, "ar-tall": { at: [0.27, 0.4], fill: [0.36, 0.48] }, "ar-square": { at: [0.26, 0.56], fill: [0.4, 0.76] } };
 const READ = { projectile: [["time", "Time"], ["height", "Height"], ["distance", "Distance"], ["speed", "Speed"]], pendulum: [["time", "Time"], ["angle", "Angle"], ["period", "Period"]], orbits: [["time", "Elapsed"]], waves: [["wavelength", "Wavelength"]], molecule: [], dna: [["pairs", "Base pairs"], ["turns", "Turns"]] };
 
@@ -37,12 +38,23 @@ const head = (s, tag = "div") => `${s.kicker ? `<div class="k">${esc(s.kicker)}<
 
 /** A caption that says what the headline says, give or take one word, would only be read twice. */
 const repeats = (text, s) => { const a = sameWords(text), b = sameWords((s?.lines || []).join(" ")); return !!b && (` ${a} `).includes(` ${b} `) && a.split(" ").length - b.split(" ").length <= 1; };
+const bare = (t) => sameWords(t).split(" ").filter((w) => w && !["a", "an", "the", "and", "or", "of", "with", "its", "your", "then"].includes(w));
+/** The same for a tour, which shows each name as it is said. */
+const named = (text, s) => { const names = s?.shot === "tour" ? s.parts : null; if (!names) return false; const seen = new Set(bare([...(s.lines || []), ...names.map((x) => x.title)].join(" "))); return bare(text).every((w) => seen.has(w)); };
+/** When a tour reaches each stop: as the voice names it, else evenly. Seconds into the scene. */
+const stops = (titles, at, said) => {
+  const n = titles.length, even = titles.map((_, i) => +(1.1 + (i * (at.dur - 1.9)) / n).toFixed(3)), line = (said || []).find((c) => c.scene === at.id); if (!line) return even;
+  const words = wordTimes(line.text, line.dur).map((x) => ({ w: sameWords(x.w), at: x.at + line.start - at.start })), out = []; let from = 0;
+  for (const t of titles) { const want = bare(t), i = words.findIndex((x, j) => j >= from && want.length && want.every((w, k) => words[j + k]?.w === w)); if (i < 0) return even; out.push(+Math.max(0.7, words[i].at - 0.2).toFixed(3)); from = i + 1; }
+  return out.every((t, i) => t - (out[i - 1] ?? -1) >= 0.45) && out.at(-1) <= at.dur - 0.9 ? out : even;
+};
 /** What stays in view when the format is narrower than the picture. */
 const view = (s) => (s.focus == null ? "" : ` style="object-position:${Number(s.focus)}% 50%"`);
 /** Each side of a change takes half its length, and never more than half of the scene it is in. */
 const half = (total, dur) => (total == null ? 0.35 : +Math.min(total / 2, dur / 2).toFixed(3));
 const showsProduct = (s) => s.type === "product" || (s.type === "cta" && !!s.product);
-const worldOf = (s, cls) => ({ type: showsProduct(s) ? "product" : s.type === "science" ? s.type : "world", world: s.world, seed: s.seed, shot: s.shot, sim: s.sim, keys: s.keys, skip: s.skip || undefined, full: s.full, parts: s.shot === "explode" ? s.parts.map((p) => ({ node: p.node })) : undefined, place: s.shot === "explode" ? EXPLODE[cls] : s.type === "cta" && s.product && s.align === "left" ? ENDCARD[cls] : PLACE[cls][s.align], dim: ["plot", "chart", "points"].includes(s.type) ? 0.38 : undefined, usesModel: showsProduct(s) || undefined, word: s.word || undefined }); // figures come first, scenery second
+const worldOf = (s, cls) => ({ type: showsProduct(s) ? "product" : s.type === "science" ? s.type : "world", world: s.world, seed: s.seed, shot: s.shot, sim: s.sim, keys: s.keys, skip: s.skip || undefined, full: s.full, parts: OPENS.includes(s.shot) ? s.parts.map((p) => ({ node: p.node })) : undefined, place: s.shot === "explode" ? EXPLODE[cls] : s.shot === "tour" ? TOUR[cls][s.align] || PLACE[cls][s.align] : s.type === "cta" && s.product && s.align === "left" ? ENDCARD[cls] : PLACE[cls][s.align], dim: ["plot", "chart", "points"].includes(s.type) ? 0.38 : undefined, usesModel: showsProduct(s) || undefined, word: s.word || undefined }); // figures come first, scenery second
+const stopsHtml = (s, list) => `<div class="tx stops"><div class="first">${head({ ...s, text: null })}</div>${list.map((x, i) => `<div class="stop"><div class="k">${i + 1} / ${list.length}</div><div class="h">${esc(x.title)}</div>${x.text ? `<div class="txt">${esc(x.text)}</div>` : ""}</div>`).join("")}</div>`;
 function sceneHtml(s, i, at, next, brief, ctx, cls, prev) {
   const mix = s.in === "dissolve", cfg = { ...worldOf(s, cls), in: s.in, out: next?.in || "cut", inD: mix ? +Math.min(s.inFor ?? 0.7, at.dur / 2).toFixed(3) : half(s.inFor, at.dur), outD: next?.in === "dissolve" ? Math.min(0.35, at.dur / 2) : half(next?.inFor, at.dur) };
   // a dissolve happens at the start of the new scene: the picture of the scene before goes on for that long, on top, and fades away
@@ -55,6 +67,7 @@ function sceneHtml(s, i, at, next, brief, ctx, cls, prev) {
   }
   let inner = `<div class="tx">${head(s)}</div>`, under = "", video = ""; const focus = view(s);
   if (s.shot === "explode") inner = `<svg class="lead" data-layout-ignore aria-hidden="true">${s.parts.map(() => "<line/>").join("")}</svg><div class="tx top">${head({ ...s, text: null })}</div><div class="cards">${s.parts.map((p) => `<div class="pt"><b>${esc(p.title)}</b>${p.text ? `<span>${esc(p.text)}</span>` : ""}</div>`).join("")}</div>`;
+  if (s.shot === "tour") { cfg.stops = stops(s.parts.map((x) => x.title), { ...at, id: s.id }, ctx.captions); inner = stopsHtml(s, s.parts); }
   if (s.type === "science") {
     const m = MOLECULES[s.sim.molecule], reads = READ[s.sim.kind], bodies = s.sim.kind === "orbits" ? s.sim.bodies : [];
     inner = `<div class="tx">${head(s)}${reads.length ? `<div class="reads">${reads.map(([k, l]) => `<div><span>${l}</span><b data-read="${k}"></b></div>`).join("")}</div>` : ""}${m ? `<div class="reads"><div><span>${esc(m.name)}</span><b>${esc(m.formula)}</b></div><div><span>Shape</span><b class="sm">${esc(m.fact)}</b></div></div>` : ""}</div>${bodies.map((b, j) => (b.name ? `<span class="lab" data-lab="${j}" data-layout-ignore>${esc(b.name)}</span>` : "")).join("")}`;
@@ -116,6 +129,7 @@ video.pic,video.ghost{z-index:2!important;}.ghost{position:absolute;inset:0;widt
 .t-cta .h{font-size:8.4cqmin!important;}.t-cta .h.long{font-size:6.4cqmin!important;}
 #root .h.big{font-size:min(21cqmin,calc(var(--w,41cqw) / var(--n)))!important;line-height:.94;letter-spacing:-.055em;}.ar-wide .al-center,.ar-wide .al-lower{--w:84cqw;}.ar-tall{--w:71cqw;}.ar-square{--w:84cqw;}.ar-square .t-cta.al-left{--w:54cqw;}
 .t-cta.al-left .logo,.t-cta.al-left .btn,.t-cta.al-right .logo,.t-cta.al-right .btn{align-self:flex-start;}
+.tx.stops{display:grid!important;align-content:center;}.stops>div{grid-area:1/1;align-self:center;display:flex;flex-direction:column;gap:1.6cqmin;}.ar-tall .stops>div,.ar-square .stops>div{align-self:start;}.stop{opacity:0;}.ar-wide .stop .h{font-size:11.5cqmin;}
 .wipe{position:absolute;inset:0;z-index:20;background:linear-gradient(120deg,var(--accent),var(--accent2));}
 ${CAPTION_CSS}
 .ar-tall .caption{--cap-bottom:23cqh;}
@@ -125,7 +139,7 @@ ${CAPTION_CSS}
       <canvas id="gl" data-stage="${stageHash()}" data-layout-ignore></canvas>
 ${scenes.map((s, i) => sceneHtml(s, i, T[s.id], scenes[i + 1], brief, ctx, cls, i ? { s: scenes[i - 1], at: T[scenes[i - 1].id] } : null)).join("\n")}
       <script src="assets/vendor/${STAGE_NAME}"></script>
-${captionsHtml((ctx.captions || []).filter((x) => { const s = scenes.find((y) => y.id === x.scene); return s?.type !== "cta" && !repeats(x.text, s); }))}
+${captionsHtml((ctx.captions || []).filter((x) => { const s = scenes.find((y) => y.id === x.scene); return s?.type !== "cta" && !repeats(x.text, s) && !named(x.text, s); }))}
 ${audioHtml(ctx.audio, total)}`;
   const script = `
       const M = Math.min(document.getElementById("root").clientWidth, document.getElementById("root").clientHeight) / 100, q = (el, s) => [...el.querySelectorAll(s)], pics = (el) => [...q(el, ".pic, .shade"), document.getElementById("v-" + el.id)].filter(Boolean), lit = (k) => k === "fade" || k === "flash"; // a picture gives way to the black or white behind it
@@ -135,6 +149,7 @@ ${audioHtml(ctx.audio, total)}`;
         rise(q(el, ".k, .logo"), 0.15, 0); const punch = q(el, ".h.big .w"); if (punch.length) tl.fromTo(punch, { opacity: 0, scale: 1.7, y: 0 }, { opacity: 1, scale: 1, y: 0, duration: 0.34, stagger: Math.min(0.13, 0.8 / punch.length), ease: "power4.out" }, s + 0.12); rise(q(el, ".h:not(.big) .w"), 0.22, Math.min(0.09, 0.7 / Math.max(1, q(el, ".h .w").length))); rise(q(el, ".txt"), 0.7, 0); rise(q(el, ".reads > div"), 0.8, 0.1); rise(q(el, ".btn, .url"), 0.8, 0.15); rise(q(el, ".it"), 0.6, Math.min(0.7, (d - 2) / Math.max(1, q(el, ".it").length)));
         q(el, ".bt i").forEach((b, i) => tl.fromTo(b, { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "power3.out" }, s + 0.4 + i * 0.15));
         q(el, ".fn").forEach((p) => tl.fromTo(p, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: Math.max(1, d * 0.6), ease: "power1.inOut" }, s + 0.6));
+        if (cfg.stops) { const n = cfg.stops.length, S = q(el, ".stop"); if (cfg.stops[0]) tl.fromTo(q(el, ".first"), { opacity: 1, y: 0 }, { opacity: 0, y: -4 * M, duration: 0.22, ease: "power2.in", immediateRender: false }, s + cfg.stops[0] - 0.2); S.forEach((c, i) => { const at = s + cfg.stops[i]; tl.fromTo(c, { opacity: 0, y: 7 * M }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, at); if (i < n - 1) tl.fromTo(c, { opacity: 1, y: 0 }, { opacity: 0, y: -4 * M, duration: 0.18, ease: "power2.in", immediateRender: false }, s + cfg.stops[i + 1] - 0.18); }); }
         const cards = q(el, ".pt"), span = (d - 1.8) / Math.max(1, cards.length); cards.forEach((c, i) => { tl.fromTo(c, { opacity: 0, x: 3 * M }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, s + 0.9 + i * span); tl.fromTo(q(el, ".lead line")[i], { opacity: 0 }, { opacity: 0.8, duration: 0.35 }, s + 1 + i * span); });
         q(el, ".pic img").forEach((p) => tl.fromTo(p, { scale: 1.02 }, { scale: 1.12, duration: d, ease: "none" }, s));
         for (const [w, from, to, at] of [[q(el, ".wipe.in")[0], 0, 100, s], [q(el, ".wipe.out")[0], -100, 0, s + d - cfg.outD]]) if (w) tl.fromTo(w, { xPercent: from }, { xPercent: to, duration: from ? cfg.outD : cfg.inD, ease: from ? "power2.in" : "power2.out" }, at);

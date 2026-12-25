@@ -176,6 +176,7 @@ const SHOTS = {
   // fast in, then a slow drift: the eye is caught first and can read afterwards
   fly: (p, t) => { const e = 1 - (1 - clamp(t / 1.5)) ** 4; return { yaw: lerp(-2.9, 0.1, e) + 0.09 * t, pitch: lerp(-0.25, 0.08, e), dist: lerp(0.4, 0.92, e) - 0.012 * t, roll: lerp(0.5, 0, e), up: lerp(0.35, 0, e), lean: 0.14 }; },
   rise: (p, t) => { const e = 1 - (1 - clamp(t / 1.3)) ** 4; return { yaw: lerp(2.8, 0.25, e) - 0.1 * t, pitch: 0.06, dist: 0.95 - 0.012 * t, up: lerp(1.5, 0, e), lean: -0.12 }; },
+  tour: (p, t) => ({ yaw: -0.4 + 0.16 * t, pitch: 0.12, dist: 1.05, open: true }),
   explode: (p, t) => ({ yaw: -0.5 + 0.07 * t, pitch: 0.18, dist: 1.05, open: true }),
 };
 function product(c, env) {
@@ -206,15 +207,23 @@ function product(c, env) {
   }
   const P = V(), glow = env.accent2, n = Math.max(1, parts.length), at = env.place, keys = (c.keys || []).slice().sort((a, b) => a.t - b.t);
   const keyed = (name, t, value) => { const l = keys.filter((x) => Number.isFinite(x[name])); if (!l.length) return value; if (t <= l[0].t) return l[0][name]; for (let i = 1; i < l.length; i++) if (t <= l[i].t) return lerp(l[i - 1][name], l[i][name], smooth((t - l[i - 1].t) / (l[i].t - l[i - 1].t || 1))); return l.at(-1)[name]; };
+  // a tour: how near the camera goes to each part, and how far along the way to it. Where the words are above the product, the parts above the one shown leave the picture.
+  const tan0 = Math.tan((camera.fov * Math.PI) / 360), above = env.aspect < 1.2, tour = (c.stops || []).map((_, i) => { const b = blocks.find((x) => x.part === i), w = Math.hypot(b.s.x, b.s.z); return { b, y: b.c.y + b.shift, near: Math.max((b.s.y * 1.35 + w * 0.3) / at.fill[1], (w * 1.12) / env.aspect / at.fill[0]) / (2 * tan0) + w / 2 }; });
+  const visit = (t, dur) => ({ k: tour.map((_, i) => smooth((t - c.stops[i] + 0.3) / 0.6)), back: smooth((t - dur + 0.85) / 0.75) });
   return { scene, camera, step(t, dur) {
     bg.draw(t);
     const s = SHOTS[c.shot](smooth((t / dur) * 0.9 + 0.05), t), open = s.open ? out3((t - 0.3) / 1.2) * (1 - smooth((t - dur + 0.7) / 0.7)) : 0, span = (dur - 1.8) / n;
     const yaw = keyed("yaw", t, s.yaw), pitch = keyed("pitch", t, s.pitch), dist = keyed("dist", t, s.dist), light = keyed("light", t, s.light ?? 1);
     turn.rotation.y = yaw; turn.rotation.z = lit ? s.lean || 0 : 0; air?.step(t, yaw); if (scene.userData.mirror) scene.userData.mirror.userData.turn.rotation.y = yaw;
     scene.environmentIntensity = (lit ? 1.15 : 0.9) * light; scene.environmentRotation.y = (s.turn ?? 0.15 * t); key.intensity = 1.4 * light;
-    blocks.forEach((b, i) => { b.obj.position.copy(b.home); b.obj.position.y += b.shift * open; const from = 0.9 + b.part * span, on = b.part < 0 ? 0 : clamp((t - from) / 0.3) * clamp((from + span - t) / 0.3); for (const { m, e } of mats[i]) if (e) m.emissive.copy(e).lerp(glow, 0.16 * on); });
-    const h = lerp(dim.y, blocks.total || dim.y, open) + radius * Math.abs(Math.sin(pitch)), tan = Math.tan((camera.fov * Math.PI) / 360), d = (Math.max(h / at.fill[1], radius / env.aspect / at.fill[0]) / (2 * tan) + radius / 2) * dist, up = (s.up ?? 0) * dim.y;
-    camera.position.set(0, up + Math.sin(pitch) * d, Math.cos(pitch) * d); camera.lookAt(0, up, 0); if (s.roll) camera.rotateZ(s.roll); camera.near = d * 0.1; camera.far = d + 12;
+    const trip = visit(t, dur); blocks.forEach((b, i) => { b.obj.position.copy(b.home); b.obj.position.y += b.shift * open; if (above) b.obj.position.y += (1 - trip.back) * tour.reduce((v, x, j) => lerp(v, x.b !== b && b.c.y + b.shift > x.y ? x.near * tan0 * 1.3 : 0, trip.k[j]), 0); const from = 0.9 + b.part * span, on = b.part < 0 ? 0 : c.stops ? clamp((t - c.stops[b.part]) / 0.3) * clamp(((c.stops[b.part + 1] ?? dur - 0.7) - t) / 0.3) : clamp((t - from) / 0.3) * clamp((from + span - t) / 0.3); for (const { m, e } of mats[i]) if (e) m.emissive.copy(e).lerp(glow, (lit ? 0.05 : 0.16) * on); });
+    const h = lerp(dim.y, blocks.total || dim.y, open) + radius * Math.abs(Math.sin(pitch)); const tan = Math.tan((camera.fov * Math.PI) / 360), whole = (Math.max(h / at.fill[1], radius / env.aspect / at.fill[0]) / (2 * tan) + radius / 2) * dist; let d = whole, up = (s.up ?? 0) * dim.y, ax = 0, az = 0, tilt = pitch;
+    if (c.stops) { // look at each part in turn, as near as its size allows
+      const { k, back } = trip, cs = Math.cos(yaw), sn = Math.sin(yaw);
+      tour.forEach(({ b, near }, i) => { d = lerp(d, Math.max(near, whole * 0.22), k[i]); up = lerp(up, b.c.y + b.shift * open, k[i]); ax = lerp(ax, b.c.x * cs + b.c.z * sn, k[i]); az = lerp(az, b.c.z * cs - b.c.x * sn, k[i]); tilt = lerp(tilt, i % 2 ? 0.06 : 0.34, k[i]); });
+      d = lerp(d, whole, back); up *= 1 - back; ax *= 1 - back; az *= 1 - back; tilt = lerp(tilt, pitch, back);
+    }
+    camera.position.set(ax, up + Math.sin(tilt) * d, az + Math.cos(tilt) * d); camera.lookAt(ax, up, az); if (s.roll) camera.rotateZ(s.roll); camera.near = d * 0.1; camera.far = d + 12;
     if (word) { const back = 0.75, far = d / dist + back, wide = 2 * tan * far * env.aspect, size = Math.min((wide * 0.86) / word.userData.ratio, 2 * tan * far * 0.62), e = out3((t - 0.15) / 0.7); word.scale.setScalar(size); word.position.set((0.5 - at.at[0]) * wide, (at.at[1] - 0.46) * 2 * tan * far + (1 - e) * -0.25, -back); word.material.opacity = e; }
     camera.setViewOffset(env.W, env.H, (0.5 - keyed("x", t, at.at[0])) * env.W, (0.5 - keyed("y", t, at.at[1])) * env.H, env.W, env.H);
     const labels = {}; for (const b of blocks) if (b.part >= 0) { scene.updateMatrixWorld(true); camera.updateMatrixWorld(); P.copy(b.c); P.y += b.shift * open; labels[b.part] = P.clone().applyMatrix4(turn.matrixWorld).project(camera); }
