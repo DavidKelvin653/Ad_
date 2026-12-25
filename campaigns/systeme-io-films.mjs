@@ -10,7 +10,7 @@ const P = {
   sunset: ["#1A1033", "#FFF7ED", "#EA580C", "#F59E0B"], ocean: ["#06202A", "#EEF8FA", "#0E7490", "#22D3EE"], teal: ["#081A1F", "#EEF6F5", "#0F766E", "#2DD4BF"], indigo: ["#120F2E", "#F4F3FB", "#4F46E5", "#A855F7"], ruby: ["#1F0A14", "#FFF5F7", "#BE123C", "#F472B6"], royal: ["#0A1233", "#F3F6FF", "#1D4ED8", "#8B5CF6"],
 };
 // where each thing stands on the advertiser's screenshots: [left, top, width, height] from 0 to 1
-const at = (asset, kicker, lines, boxes) => ({ asset, kicker, lines, boxes }), SCREENS = {
+export const SCREENS = {
   rules: ["assets/user/systeme/rules-full.png", { trigger: [0.045, 0.355, 0.24, 0.09], tag: [0.333, 0.355, 0.14, 0.09], active: [0.625, 0.355, 0.085, 0.09] }],
   start: ["assets/user/systeme/workflow-start.png", { trigger: [0.14, 0.085, 0.57, 0.285], campaign: [0.14, 0.53, 0.57, 0.19] }],
   paths: ["assets/user/systeme/workflow-decision.png", { wait: [0.275, 0.08, 0.43, 0.09], goal: [0.275, 0.3, 0.43, 0.235], decision: [0.275, 0.665, 0.43, 0.135], yes: [0.185, 0.87, 0.1, 0.06], no: [0.7, 0.87, 0.1, 0.06] }],
@@ -18,14 +18,14 @@ const at = (asset, kicker, lines, boxes) => ({ asset, kicker, lines, boxes }), S
   courses: ["assets/user/systeme/courses.png", { course: [0.157, 0.49, 0.675, 0.44], students: [0.63, 0.262, 0.185, 0.1] }],
   email: ["assets/user/systeme/email.png", { words: [0.28, 0.39, 0.43, 0.32], button: [0.4, 0.72, 0.18, 0.09], devices: [0.68, 0.015, 0.07, 0.065] }],
 };
-const pile = (world, kicker, lines, items, say, tone, more = {}) => ({ type: "alerts", world, dur: 3.2, kicker, lines, accent: [lines.at(-1).split(" ").at(-1)], items: items.map((x) => (typeof x === "string" ? { title: x, icon: "mail" } : { title: x[0], text: x[1], icon: x[2] || "mail" })), say, tone, ...more });
-const big = (world, lines, say, tone, more = {}) => ({ type: "title", world, big: true, dur: 1.8, lines, say, tone, accent: [lines.at(-1).split(" ").at(-1)], ...more });
+export const pile = (world, kicker, lines, items, say, tone, more = {}) => ({ type: "alerts", world, dur: 3.2, kicker, lines, accent: [lines.at(-1).split(" ").at(-1)], items: items.map((x) => (typeof x === "string" ? { title: x, icon: "mail" } : { title: x[0], text: x[1], icon: x[2] || "mail" })), say, tone, ...more });
+export const big = (world, lines, say, tone, more = {}) => ({ type: "title", world, big: true, dur: 1.8, lines, say, tone, accent: [lines.at(-1).split(" ").at(-1)], ...more });
 /** parts: [box, title, cue] */
-const show = (asset, lines, parts, say, more = {}) => ({ type: "screen", world: "studio", asset, dur: 1.7 + 0.8 * parts.length, kicker: "Inside Systeme.io", lines, parts: parts.map(([b, title, cue]) => ({ title, cue, box: SCREENS[asset][1][b] })), say, ...more });
+export const show = (asset, lines, parts, say, more = {}) => ({ type: "screen", world: "studio", asset, dur: 1.7 + 0.8 * parts.length, kicker: "Inside Systeme.io", lines, parts: parts.map(([b, title, cue]) => ({ title, cue, box: SCREENS[asset][1][b] })), say, ...more });
 const done = (world, lines, items, say, tone = "warm") => pile(world, undefined, lines, items.map((t, i) => [t, undefined, i % 2 ? "mail" : "check"]), say, tone, { done: "Automated" });
 const end = (world, lines, say, tone = "excited") => ({ type: "cta", world, dur: 3.4, lines, accent: [lines.at(-1).split(" ").at(-1)], say: `${say} Start free today!`, tone });
 const cuts = [["flash", 0.3], ["zoom", 0.4], ["flash", 0.3], ["dissolve", 0.5], ["zoom", 0.4], ["flash", 0.3]];
-const film = (n, title, pal, mood, voice, scenes) => ({ id: `film-${String(n).padStart(2, "0")}`, title, colors: P[pal], film: { voice: `cx_${voice}`, tone: "natural", mood, assets: [...new Set(scenes.map((s) => s.asset).filter(Boolean))].map((role) => ({ role, path: SCREENS[role][0] })), claims: [...new Set(scenes.flatMap((s) => (s.parts || []).map((p) => p.title)))], scenes: scenes.map((s, i) => ({ id: `s${i + 1}`, seed: n * 17 + i * 5, ...(i ? { in: cuts[(n + i) % cuts.length][0], inFor: cuts[(n + i) % cuts.length][1] } : {}), ...s })) } });
+export const film = (n, title, pal, mood, voice, scenes) => ({ id: `film-${String(n).padStart(2, "0")}`, title, colors: P[pal], film: { voice: `cx_${voice}`, tone: "natural", mood, assets: [...new Set(scenes.map((s) => s.asset).filter(Boolean))].map((role) => ({ role, path: SCREENS[role][0] })), claims: [...new Set(scenes.flatMap((s) => (s.parts || []).map((p) => p.title)))], scenes: scenes.map((s, i) => ({ id: `s${i + 1}`, seed: n * 17 + i * 5, ...(i ? { in: cuts[(n + i) % cuts.length][0], inFor: cuts[(n + i) % cuts.length][1] } : {}), ...s })) } });
 const TAG = [["trigger", "Someone subscribes", "someone subscribes"], ["tag", "Tagged: New Lead", "tag"], ["active", "Always active", "every"]], CAMPAIGN = [["trigger", "They fill in your form", "form"], ["campaign", "Added to your campaign", "campaign"]];
 
 export const films = [
