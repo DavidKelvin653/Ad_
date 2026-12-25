@@ -159,7 +159,7 @@ export const films = [
     end("studio", ["Coach people.", "Not paperwork."], "Coach people. Not paperwork.")]),
   film(26, "Careful what you wish", "grape", "confident", "lively", [
     big("studio", ["“I want more", "subscribers!”"], "I want more subscribers!", "excited"),
-    pile("tunnel", "Wish granted", ["Oh. Oh no."], ["New subscriber", "New subscriber", "New subscriber", "New subscriber", "New subscriber", "New subscriber", "New subscriber", "New subscriber"], "Oh. Oh no. That's... a lot of typing.", "serious"),
+    pile("tunnel", "Wish granted", ["Oh. Oh no."], ["New subscriber", "New subscriber", "New subscriber", "New subscriber", "New subscriber"], "Oh. Oh no. That's... a lot of typing.", "serious"),
     show("rules", ["Bring them on."], TAG, "Bring them on. In Systeme.io, someone subscribes, and gets a tag, every time."),
     end("sunrise", ["Wish bigger."], "So go ahead. Wish bigger.")]),
   film(27, "Did it send?", "ruby", "confident", "standard", [
