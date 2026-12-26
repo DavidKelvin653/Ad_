@@ -15,4 +15,7 @@ process.env.ORT_DISABLE_TELEMETRY = "1"; process.env.DO_NOT_TRACK = "1";
 
 const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 /** The private Python with the voice in it: made by the app's set-up, or by hand in .venv-voice. Undefined when there is none. */
-export const voicePython = () => [path.join(PKG, ".venv-voice"), path.join(TOOLS_DIR, "voice")].flatMap((d) => [path.join(d, "bin", "python"), path.join(d, "Scripts", "python.exe")]).find((p) => fs.existsSync(p));
+const pythonIn = (...dirs) => dirs.flatMap((d) => [path.join(d, "bin", "python"), path.join(d, "Scripts", "python.exe")]).find((p) => fs.existsSync(p));
+export const voicePython = () => pythonIn(path.join(PKG, ".venv-voice"), path.join(TOOLS_DIR, "voice"));
+/** The one that hears words in clips. */
+export const hearPython = () => pythonIn(path.join(TOOLS_DIR, "hear"));

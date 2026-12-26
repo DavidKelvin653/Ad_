@@ -6,11 +6,12 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { createGunzip } from "node:zlib";
 import { pipeline } from "node:stream/promises";
-import { TOOLS_DIR, BIN_DIR, voicePython } from "../scripts/lib/tools.mjs";
+import { TOOLS_DIR, BIN_DIR, voicePython, hearPython } from "../scripts/lib/tools.mjs";
 import { download } from "../scripts/lib/download.mjs";
 import { hyperframesCli, hyperframesStream, isCredential } from "../scripts/lib/hf.mjs";
 import { PKG_ROOT } from "../scripts/lib/brief.mjs";
 import { KOKORO_FILES, kokoroModelPresent } from "./capabilities.mjs";
+import { HEAR_FILES } from "./edit.mjs";
 import { EXPRESSIVE_FILES, expressivePresent } from "../adapters/voice/expressive.mjs";
 
 const HERE = `${process.platform}-${process.arch}`, EXE = process.platform === "win32" ? ".exe" : "";
@@ -46,6 +47,7 @@ function videoTool() {
 const fixedBrowser = (p) => /headless[-_]?shell|pw-browsers|ms-playwright/i.test(p) || !!process.env.HYPERFRAMES_BROWSER_PATH;
 function browser() { try { const p = (hyperframesCli(["browser", "path"], { allowFail: true, timeout: 30000 }).stdout || "").trim().split(/\r?\n/).pop(); return !!p && fs.existsSync(p) && fixedBrowser(p); } catch { return false; } }
 const voiceTools = () => { const py = voicePython(); return !!py && quiet(py, ["-c", "import kokoro_onnx, soundfile, onnxruntime"], 60000) !== null; };
+const hearTools = () => { const py = hearPython(); return !!py && quiet(py, ["-c", "import faster_whisper"], 60000) !== null; };
 const total = (files) => files.reduce((n, f) => n + f.size, 0);
 const ffSize = (FF_FILES[HERE] || []).reduce((n, [s]) => n + s, 0);
 
@@ -54,9 +56,10 @@ export const PARTS = {
   video: { title: "Video tool", why: "Puts pictures and sound together into a video (FFmpeg, free, GPL licence).", required: true, bytes: ffSize, disk: 170e6, ready: videoTool, from: "github.com" },
   browser: { title: "Drawing engine", why: "Draws every picture of your videos (Chrome Headless Shell by Google, free).", required: true, bytes: 115e6, disk: 290e6, ready: browser, from: "storage.googleapis.com" },
   voice: { title: "Speaking voices", why: "Reads your words aloud: seven English voices (Kokoro, free).", required: false, bytes: total(VOICE_FILES) + 110e6, disk: 800e6, ready: () => kokoroModelPresent() && voiceTools(), from: "github.com and pypi.org" },
+  hearing: { title: "Listening tool", why: "Hears the words in your own clips: for captions, and to cut ums or a phrase when you ask (Whisper, free). The sound never leaves this computer.", required: false, bytes: total(HEAR_FILES) + 110e6, disk: 560e6, ready: () => HEAR_FILES.every((f) => fs.existsSync(f.file)) && hearTools(), from: "huggingface.co, github.com and pypi.org" },
   expressive: { title: "Expressive voices", why: "Two warmer, livelier voices. Slower, and best with 8 GB of memory or more (Chatterbox, free).", required: false, needs: "voice", bytes: total(EXPRESSIVE_FILES), disk: total(EXPRESSIVE_FILES), ready: () => expressivePresent() && voiceTools(), from: "huggingface.co" },
 };
-const supported = (id) => (id === "video" ? !!FF_FILES[HERE] : id === "voice" || id === "expressive" ? !!UV_FILES[HERE] : HERE !== "linux-arm64");
+const supported = (id) => (id === "video" ? !!FF_FILES[HERE] : ["voice", "expressive", "hearing"].includes(id) ? !!UV_FILES[HERE] : HERE !== "linux-arm64");
 const freeBytes = () => { let d = TOOLS_DIR; while (!fs.existsSync(d)) d = path.dirname(d); try { const s = fs.statfsSync(d); return s.bavail * s.bsize; } catch { return null; } };
 
 /** What is there and what is missing. Looks only at this computer. */
@@ -76,6 +79,18 @@ async function fetchAll(files, { signal, onProgress }, from = 0, to = 100) {
   const all = total(files); let done = 0, last = -1;
   for (const f of files) { await download(f, { signal, onBytes: (n) => { const percent = Math.round(from + ((to - from) * (done + n)) / all); if (percent !== last) onProgress({ percent: (last = percent), step: `downloading ${Math.round((done + n) / 1e6)} of ${Math.round(all / 1e6)} MB` }); } }); done += f.size; }
 }
+/** A Python of its own in the folder `where`, with exactly the libraries that adapters/voice/<list>.txt names by fingerprint. */
+async function privatePython(ctx, where, list, title, from = 70) {
+  const [name, size, sha256] = UV_FILES[HERE], file = path.join(TOOLS_DIR, name), dir = path.join(TOOLS_DIR, "uv"), home = path.join(TOOLS_DIR, where); await fetchAll([{ url: UV + name, size, sha256, file }], ctx, from, from + 5);
+  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); await run(process.platform === "win32" ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe") : "tar", ["-xf", file, "-C", dir], { signal: ctx.signal, env: process.env });
+  const uv = fs.readdirSync(dir, { recursive: true }).map((f) => path.join(dir, String(f))).find((f) => path.basename(f) === `uv${EXE}`); if (!uv) throw new Error(`${title} could not be unpacked`);
+  const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !isCredential(k) && !/^(UV_|PIP_|PYTHON|VIRTUAL_ENV|CONDA)/i.test(k))), UV_PYTHON_INSTALL_DIR: path.join(TOOLS_DIR, "python"), UV_CACHE_DIR: path.join(TOOLS_DIR, "uv-cache"), UV_NO_CONFIG: "1", UV_NO_PROGRESS: "1" };
+  ctx.onProgress({ percent: from + 8, step: `preparing ${title}` }); fs.rmSync(home, { recursive: true, force: true });
+  await run(uv, ["venv", "--quiet", "--managed-python", "--python", "3.12", home], { signal: ctx.signal, env });
+  ctx.onProgress({ percent: from + 15, step: `adding ${title}` });
+  await run(uv, ["pip", "install", "--quiet", "--python", path.join(home, ...(process.platform === "win32" ? ["Scripts", "python.exe"] : ["bin", "python"])), "--require-hashes", "--only-binary", ":all:", "-r", path.join(PKG_ROOT, "adapters/voice", `${list}${process.platform === "darwin" ? "-mac" : ""}.txt`)], { signal: ctx.signal, env });
+  for (const f of [file, dir, env.UV_CACHE_DIR]) fs.rmSync(f, { recursive: true, force: true });
+}
 const INSTALL = {
   async video(ctx) {
     const files = ["ffmpeg", "ffprobe"].map((tool, i) => ({ url: `${FF}${tool}-${HERE}.gz`, size: FF_FILES[HERE][i][0], sha256: FF_FILES[HERE][i][1], file: path.join(TOOLS_DIR, `${tool}.gz`) }));
@@ -90,17 +105,10 @@ const INSTALL = {
   async voice(ctx) {
     await fetchAll(VOICE_FILES, ctx, 0, 70);
     if (!voiceTools()) {
-      const [name, size, sha256] = UV_FILES[HERE], file = path.join(TOOLS_DIR, name), dir = path.join(TOOLS_DIR, "uv"), voice = path.join(TOOLS_DIR, "voice"); await fetchAll([{ url: UV + name, size, sha256, file }], ctx, 70, 75);
-      fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); await run(process.platform === "win32" ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe") : "tar", ["-xf", file, "-C", dir], { signal: ctx.signal, env: process.env });
-      const uv = fs.readdirSync(dir, { recursive: true }).map((f) => path.join(dir, String(f))).find((f) => path.basename(f) === `uv${EXE}`); if (!uv) throw new Error("the voice tools could not be unpacked");
-      const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !isCredential(k) && !/^(UV_|PIP_|PYTHON|VIRTUAL_ENV|CONDA)/i.test(k))), UV_PYTHON_INSTALL_DIR: path.join(TOOLS_DIR, "python"), UV_CACHE_DIR: path.join(TOOLS_DIR, "uv-cache"), UV_NO_CONFIG: "1", UV_NO_PROGRESS: "1" };
-      ctx.onProgress({ percent: 78, step: "preparing the voice tools" }); fs.rmSync(voice, { recursive: true, force: true });
-      await run(uv, ["venv", "--quiet", "--managed-python", "--python", "3.12", voice], { signal: ctx.signal, env });
-      ctx.onProgress({ percent: 85, step: "adding the voice tools" });
-      await run(uv, ["pip", "install", "--quiet", "--python", path.join(voice, ...(process.platform === "win32" ? ["Scripts", "python.exe"] : ["bin", "python"])), "--require-hashes", "--only-binary", ":all:", "-r", path.join(PKG_ROOT, "adapters/voice", process.platform === "darwin" ? "requirements-mac.txt" : "requirements.txt")], { signal: ctx.signal, env });
-      for (const f of [file, dir, env.UV_CACHE_DIR]) fs.rmSync(f, { recursive: true, force: true });
+      await privatePython(ctx, "voice", "requirements", "the voice tools");
     }
   },
+  async hearing(ctx) { await fetchAll(HEAR_FILES, ctx, 0, 60); if (!hearTools()) await privatePython(ctx, "hear", "requirements-hear", "the listening tool", 60); },
   expressive: (ctx) => fetchAll(EXPRESSIVE_FILES, ctx, 0, 98),
 };
 

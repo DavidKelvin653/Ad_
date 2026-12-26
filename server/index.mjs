@@ -447,6 +447,12 @@ on("POST", "/api/film/sound", async (req, res) => {
   try { const r = await mine; send(res, 201, { seconds: r.seconds, url: r.key && `/api/film/sound/${r.key}` }); } catch (e) { fail(res, 409, e.message); }
 });
 on("GET", "/api/film/sound/:key", (req, res, q, p) => { const f = soundFile(p.key); return f ? serveFile(res, f, path.dirname(f), req) : fail(res, 404, "not found"); });
+// say what to change; the answer is the changed film, not saved, with a plain account of what was done and what was not
+on("POST", "/api/film/prompt", async (req, res) => {
+  const b = await json(req), all = filmOptions().aspects; if (typeof b.prompt !== "string" || !b.prompt.trim() || b.prompt.length > 2000) return fail(res, 400, "prompt: 1 to 2000 letters"); const film = filmFrom(b.film), aspects = Array.isArray(b.aspects) ? b.aspects.filter((x) => all.includes(x)) : [];
+  if (waiting >= 30) return fail(res, 429, "too many things are waiting; try again in a moment"); waiting++; const mine = speaking.then(() => runTask("filmPrompt", { film, prompt: b.prompt, sel: typeof b.scene === "string" ? b.scene : undefined, t: Number(b.at) || 0, aspects: aspects.length ? aspects : ["16:9"], cta: typeof b.cta === "string" ? b.cta : "", useLocalModel: b.useLocalModel === true, model: typeof b.model === "string" ? b.model : undefined })).finally(() => { waiting--; }); speaking = mine.catch(() => {});
+  try { const r = await mine; send(res, 200, { ...r, film: { ...r.film, ...filmFrom(r.film) } }); } catch (e) { fail(res, e.status || 409, e.message); }
+});
 // play an unsaved film in the browser: the page lives in memory for a while, for the person who asked
 const live = new Map();
 on("POST", "/api/film/live", async (req, res) => {

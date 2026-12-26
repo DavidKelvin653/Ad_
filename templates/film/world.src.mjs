@@ -304,6 +304,7 @@ async function mount({ canvas, fps, colors, level, look, model }) {
     const picture = (x, w, at, o) => base.fx.render(Array.from({ length: n }, (_, i) => () => { state = { exposure: x.c.dim, ...w.step(Math.max(0, at + (x.c.skip || 0) - ((n - 1 - i) / n) * (0.5 / fps)), x.c.full || x.dur) }; return { scene: w.scene, camera: w.camera, ...state }; }), look, o);
     const mixing = s.ghost && t < s.c.inD ? s.ghost : null; // the scene before goes on for a moment: drawn first and copied to a sheet above, which the timeline fades
     if (mixing) { picture(mixing, world(mixing, s), mixing.dur + t, { frame: frame + Math.round(mixing.dur * fps), cover: [0, 0, 0, 0], zoom: 0 }); s.sheet.getContext("2d").drawImage(canvas, 0, 0); }
+    if (s.c.covered && !(s.c.in === "dissolve" && t < s.c.inD)) return; // a clip or picture fills the frame: nothing behind it is seen
     const w = world(s, mixing), left = s.dur - t;
     // half of a cut's effect belongs to the scene before it and half to the scene after
     const a = clamp(1 - t / s.c.inD), b = clamp(1 - (left - 1 / fps) / s.c.outD), cover = [0, 0, 0, 0], tint = (c, k) => { cover[0] = c[0]; cover[1] = c[1]; cover[2] = c[2]; cover[3] = Math.max(cover[3], k); };

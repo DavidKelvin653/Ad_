@@ -12,6 +12,13 @@ async function ask(prompt, { model, port, timeoutMs }) {
 }
 const why = (e) => (e.none ? e.message : `local model unavailable (${e.name === "TimeoutError" ? "timed out" : "no usable answer"})`);
 
+/** Say an editing wish again in words the rules know. Only words come back, never an edit; whatever it puts between quotes must have been in the wish. Null when there is no model or no use. */
+export async function rephrase(wish, { model, port = 11434, timeoutMs = 30000 } = {}) {
+  try {
+    const { answer } = await ask(`A person edits a video by writing what they want. Rewrite their wish as one or two of these commands, changing numbers and scenes to fit:\ncut the pauses / cut from 5 to 8 seconds / keep the best 30 seconds / make it 15 seconds / make it faster / slow motion in scene 2 / move scene 2 to the end / delete scene 3 / duplicate scene 1 / add dissolves between the scenes / make it brighter / darker / warmer / cooler / black and white / more contrast / sharpen / blur scene 2 / zoom in slowly / louder music / quieter music / calm music / remove the music / mute the clips / remove the background noise / add captions / use a male voice / make the voice excited / make it vertical / make it square / stabilize the clip / play scene 2 backwards / give it a cinematic look\nWish: ${JSON.stringify(wish.slice(0, 300))}\nIf none fits, answer {"commands": null}. Reply with JSON only: {"commands": "<commands separated by full stops>"}`, { model, port, timeoutMs }), text = answer?.commands;
+    return typeof text === "string" && text.trim() && text.length <= 200 && [...text.matchAll(/["“”']([^"“”']+)["“”']/g)].every((m) => wish.includes(m[1])) ? text : null;
+  } catch { return null; }
+}
 /** Let the local model pick between finished concepts. The list comes back with its choice first, or unchanged. */
 export async function chooseConcept(list, r, { model, port = 11434, timeoutMs = 30000 } = {}) {
   if (list.length < 2) return { concepts: list, director: "rules" };

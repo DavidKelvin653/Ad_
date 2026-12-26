@@ -17,7 +17,7 @@ function clipSounds(brief, T, dir) {
     const id = s.id ?? `s${i + 1}`, file = s.type === "clip" && s.sound && brief._media[s.asset], rate = s.rate || 1; if (!file || !hasSound(file)) return [];
     const at = T[id], dur = at.end - at.start, out = path.join(dir, `clip-${id}.wav`), speed = rate < 0.5 ? `atempo=0.5,atempo=${rate / 0.5}` : `atempo=${rate}`;
     if ((s.from || 0) >= durationOf(file) - 0.05) return []; // the clip is over before this scene begins
-    ffmpeg(["-ss", String(s.from || 0), "-t", String(dur * rate), "-i", file, "-vn", "-map", "0:a:0", "-af", `${speed},loudnorm=I=-18:TP=-2:LRA=11,aresample=48000,afade=t=in:d=0.04,afade=t=out:st=${Math.max(0, dur - 0.08)}:d=0.08`, "-ac", "2", "-t", String(dur), out]);
+    ffmpeg(["-ss", String(s.from || 0), "-t", String(dur * rate), "-i", file, "-vn", "-map", "0:a:0", "-af", `${speed},${s.clean ? "highpass=f=80,afftdn=nr=18:nf=-35:tn=1," : ""}loudnorm=I=-18:TP=-2:LRA=11,${s.volume != null && s.volume !== 1 ? `volume=${s.volume},` : ""}aresample=48000,afade=t=in:d=0.04,afade=t=out:st=${Math.max(0, dur - 0.08)}:d=0.08`, "-ac", "2", "-t", String(dur), out]);
     return [{ file: out, start: at.start, dur }];
   });
 }

@@ -1,0 +1,60 @@
+// Editing by telling: sentences become exact edits, what is not understood changes nothing, and footage is really cut.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright-core";
+import { ffmpeg } from "../adapters/media/ffmpeg.mjs";
+import { editByPrompt, wishes } from "../app/prompt.mjs";
+import * as T from "../app/timeline.mjs";
+import { studio, cleanUp, workspace } from "./helpers.mjs";
+
+const film = { voice: "af_heart", mood: "confident", assets: [{ role: "video", path: "a.mp4" }, { role: "image", path: "b.png" }], scenes: [{ id: "a", type: "title", dur: 4, lines: ["Cold coffee", "by noon?"] }, { id: "b", type: "clip", asset: "video", dur: 10, sound: true }, { id: "c", type: "image", asset: "image", dur: 4, lines: ["Look here"] }, { id: "d", type: "points", dur: 4, items: [{ title: "Fast" }] }, { id: "e", type: "cta", dur: 4 }] };
+const tell = (p, more) => editByPrompt(film, p, { sel: "b", ...more }), ids = (r) => r.film.scenes.map((s) => s.id).join(""), of = (r, id) => r.film.scenes.find((s) => s.id === id);
+
+test("sentences become the edits they say", async () => {
+  const is = async (p, check) => { const r = await tell(p); assert.deepEqual(r.missed, [], p); assert.ok(check(r), `${p} → ${r.did.join(" | ")}`); };
+  await is("Make it 15 seconds", (r) => Math.abs(T.length(r.film) - 15) < 0.1); await is("delete scenes 2 and 3", (r) => ids(r) === "ade"); await is("move the last scene to the start", (r) => ids(r) === "eabcd"); await is("swap scene 1 and 3", (r) => ids(r) === "cbade"); await is("move scene 2 after scene 4", (r) => ids(r) === "acdbe");
+  await is("Delete the last scene and make the first scene 6 seconds long", (r) => ids(r) === "abcd" && of(r, "a").dur === 6); await is("play scene 2 in slow motion", (r) => of(r, "b").rate === 0.5 && of(r, "b").dur === 20); await is("make scene 2 half as long", (r) => of(r, "b").dur === 5); await is("cut from 5 to 8 seconds", (r) => T.length(r.film) === 23); await is("keep only 0:03 to 0:09", (r) => T.length(r.film) === 6); await is("trim the last 2 seconds of the clip", (r) => of(r, "b").dur === 8);
+  await is("make scene 2 brighter and warmer", (r) => of(r, "b").adjust.light === 1.2 && of(r, "b").adjust.warmth === 0.35 && !of(r, "c").adjust); await is("make all clips and pictures black and white except the last", (r) => of(r, "b").adjust.colour === 0); await is("rotate the clip 90 degrees", (r) => of(r, "b").adjust.turn === 90); await is("zoom in slowly on the picture", (r) => of(r, "c").adjust.move === "in"); await is("the clip is too dark", (r) => of(r, "b").adjust.light > 1);
+  await is('change "cold coffee" to "Warm tea"', (r) => of(r, "a").lines[0] === "Warm tea"); await is("make the button say Buy now", (r) => r.cta === "Buy now"); await is('add a title "The end" at the end', (r) => r.film.scenes.at(-1).lines[0] === "The end"); await is('Put the text "Wow" on scene 2', (r) => of(r, "b").lines[0] === "Wow"); await is("make vertical and square versions", (r) => r.aspects.includes("9:16") && r.aspects.includes("1:1"));
+  await is("remove the music", (r) => r.film.mood === "none"); await is("calmer music, a bit quieter", (r) => r.film.mood === "calm" && r.film.musicDb < 0); await is("mute the clip", (r) => !of(r, "b").sound); await is("make the clip 50% louder", (r) => of(r, "b").volume === 1.5); await is("use a male british voice", (r) => r.film.voice === "bm_george"); await is("add dissolves between the scenes", (r) => r.film.scenes.slice(1).every((s) => s.in === "dissolve") && !of(r, "a").in); await is("fade in at the start and fade out at the end", (r) => of(r, "a").in === "fade" && of(r, "e").out === "fade");
+});
+test("what is not understood or not possible changes nothing and is said", async () => {
+  for (const p of ["Remove the person from the video", "Translate it to French", "Delete everything", "Delete scene 9", "Make it 500 seconds", "Add glitter"]) { const r = await tell(p); assert.equal(r.did.length, 0, `${p}: ${r.did}`); assert.equal(r.missed.length, 1); assert.deepEqual(r.film.scenes, T.open(film).scenes, p); }
+  const r = await tell("Don't change the music, but make the clip brighter and add glitter"); assert.equal(r.film.mood, "confident"); assert.equal(of(r, "b").adjust.light, 1.2); assert.equal(r.missed[0].text, "add glitter"); assert.equal(film.scenes[1].adjust, undefined, "the film given stays as it was");
+  assert.deepEqual(wishes('Change the title to "Fast, easy. And cheap", then make it brighter').map((w) => w.text), ['Change the title to "Fast, easy. And cheap"', "make it brighter"]); assert.equal((await tell("undo")).undo, true);
+});
+test("clips: a cut or a new speed keeps the right piece, and a long recording is laid over several scenes", () => {
+  const r = T.cutRange(T.open(film), 6, 8), [, b1, b2] = r.scenes; assert.deepEqual([b1.dur, b2.dur, b2.from], [2, 6, 4]);
+  const one = { scenes: [{ id: "v", type: "clip", asset: "video", dur: 30 }] }, l = T.continueClip(T.open(one), "v", 75); assert.deepEqual(l.scenes.map((s) => [s.from || 0, s.dur]), [[0, 30], [30, 30], [60, 15]]); assert.equal(T.length(T.continueClip(T.open(one), "v", 4000)), 180);
+});
+
+const dir = workspace(), f = (n) => path.join(dir, n), exe = [process.env.CHROME_PATH, "/opt/pw-browsers/chromium"].find((p) => p && fs.existsSync(p)); let s, a, up;
+before(async () => {
+  s = await studio(); a = await s.as("ed", ["read", "render"]); // 2 s of tone, 2 s of nothing, 2 s of tone; the picture always moves
+  ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=6", "-f", "lavfi", "-i", "sine=frequency=500:duration=6", "-af", "volume='if(between(t,2,4),0.0005,1)':eval=frame", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", f("talk.mp4")]);
+  up = await (await fetch(`${s.base}/api/uploads?name=talk.mp4`, { method: "POST", headers: { authorization: `Bearer ${a.key}` }, body: fs.readFileSync(f("talk.mp4")) })).json();
+});
+after(cleanUp);
+test("hearing words: ums, a phrase and captions keep their place in a shortened clip", async () => {
+  const { fillers, saying, captions, moved, minus } = await import("../engine/edit.mjs"), h = { words: [[0, 0.4, "Um,"], [0.5, 0.9, "welcome"], [1, 1.3, "back."], [3, 3.4, "Start"], [3.5, 3.9, "again."]] };
+  assert.equal(fillers(h).length, 1); assert.deepEqual(saying(h, "start again").map(([a, b]) => [a.toFixed(2), b.toFixed(2)]), [["2.96", "3.96"]]); const c = captions(h); assert.deepEqual(c.map((x) => x.text), ["welcome back.", "Start again."]);
+  const keep = minus([[0, 5]], [[1.5, 2.8]]); assert.deepEqual(keep, [[0, 1.5], [2.8, 5]]); assert.equal(moved(c, keep)[1].from, 1.7);
+});
+const own = () => ({ mood: "none", assets: [{ role: "video", path: up.path }], scenes: [{ id: "v", type: "clip", asset: "video", dur: 6, sound: true }] });
+test("through the API: pauses leave the clip, the original stays, and the edited film can be saved", { timeout: 60000 }, async () => {
+  const r = await a.tellFilm({ film: own(), prompt: "Cut the pauses. Make it warmer and square. Remove the background noise" }); assert.deepEqual(r.missed, []); assert.deepEqual(r.aspects, ["1:1"]);
+  const [v] = r.film.scenes; assert.ok(v.dur > 3.8 && v.dur < 4.8, `${v.dur} s`); assert.equal(v.clean, true); assert.equal(v.adjust.warmth, 0.35); assert.match(r.film.assets[0].path, /^assets\/user\/uploads\/.*-tight-[0-9a-f]{10}\.mp4$/); assert.notEqual(r.film.assets[0].path, up.path);
+  const p = await a.createProject({ name: "Told", film: r.film, aspects: r.aspects }); assert.deepEqual((await a.project(p.id)).film.scenes[0].adjust, { warmth: 0.35 });
+  const back = await a.tellFilm({ film: own(), prompt: "Play it backwards and steady it" }); assert.deepEqual(back.missed, []); assert.match(back.film.assets[0].path, /-steady-/);
+  await assert.rejects(a.tellFilm({ film: { ...own(), assets: [{ role: "video", path: "../../etc/passwd" }] }, prompt: "Cut the pauses" })); await assert.rejects(a.tellFilm({ film: own(), prompt: " " }));
+});
+test("in the app: a video goes in with a wish, the edit is shown, one press takes it back", { skip: !exe && "needs a browser: set CHROME_PATH", timeout: 90000 }, async () => {
+  const b = await chromium.launch({ executablePath: exe }), pg = await b.newPage({ viewport: { width: 1280, height: 900 } }), errors = []; pg.on("pageerror", (e) => errors.push(e.message));
+  try {
+    await pg.setExtraHTTPHeaders({ authorization: `Bearer ${a.key}` }); await pg.goto(`${s.base}/#/film`); await pg.setInputFiles("#o-files", f("talk.mp4")); await pg.fill("#o-say", "Cut the pauses, make it vertical and add glitter"); await pg.click("#o-go"); await pg.waitForSelector("#f-did .notice.info", { timeout: 40000 });
+    assert.match(await pg.innerText("#f-did"), /Cut the pauses[\s\S]*Format: 9:16[\s\S]*Not done:[\s\S]*add glitter/); assert.equal(await pg.inputValue("#f-aspect"), "9:16"); assert.match(await pg.innerText("#f-state"), / 4\.\d s/);
+    await pg.click("#f-unsay"); assert.match(await pg.innerText("#f-state"), / 6\.0 s$/); assert.equal(await pg.inputValue("#f-aspect"), "16:9"); assert.deepEqual(errors, []);
+  } finally { await b.close(); }
+});

@@ -1,6 +1,7 @@
 // Films in the app: from an idea to several concepts, and a timeline editor that plays the film live, before any rendering.
 import { promises, sameWords } from "./claims.mjs";
 import * as T from "/timeline.mjs";
+import { EXAMPLES } from "./prompt.mjs";
 const LABEL = { yaw: "Turn", pitch: "Height of view", dist: "Distance", light: "Light" };
 const RANGE = { yaw: [-3.1, 3.1, 0.05, 0], pitch: [-0.4, 1.4, 0.05, 0.1], dist: [0.35, 2.5, 0.05, 1], light: [0, 1.6, 0.05, 1] };
 const DEMO_SIM = { orbits: { kind: "orbits", bodies: [{ name: "Venus", a: 0.723, e: 0.007 }, { name: "Earth", a: 1, e: 0.017 }, { name: "Mars", a: 1.524, e: 0.093 }] }, waves: { kind: "waves" }, projectile: { kind: "projectile", speed: 20, angle: 45 }, pendulum: { kind: "pendulum", length: 1, angle: 40 }, molecule: { kind: "molecule", molecule: "water" }, dna: { kind: "dna", sequence: "ATGCGTACCTGAAGTCC" } };
@@ -17,10 +18,12 @@ export function makeFilms({ $, esc, api, post, toast, view }) {
   const lines = (v) => v.split("\n").map((x) => x.trim()).filter(Boolean);
 
   // ───────────── a new film ─────────────
-  const idea = { assets: [], found: null };
+  const idea = { assets: [], found: null, prompt: null };
   async function start() {
     const [, kits] = await Promise.all([load(), api("/api/brand-kits")]);
     view.innerHTML = `<h1>New film</h1><p class="sub">Say what it is about. You get several different films to choose from, then change anything on a timeline.</p>
+      <form id="own" class="card" style="margin-bottom:22px"><h2 style="margin-top:0">Edit a video you already have</h2><label for="o-files">Your clips, in order</label><input id="o-files" type="file" multiple accept=".mp4,.mov,.webm" required><label for="o-say">What should happen to it?</label><textarea id="o-say" rows="2" maxlength="2000" style="min-height:60px" placeholder="Edit this for me and make it vertical for TikTok"></textarea><button class="btn" id="o-go" style="margin-top:14px">Edit it</button> <span class="muted small" id="o-state" role="status">Everything happens on this computer. Your original stays as it is.</span></form>
+      <h2>Or make a new film from an idea</h2>
       <form id="idea" class="grid g2"><div class="card">
         <label for="i-name">What is it about?</label><input id="i-name" required maxlength="60" placeholder="Nordlys flask">
         <label for="i-pain">The problem it solves</label><input id="i-pain" maxlength="60" placeholder="cold coffee by noon">
@@ -35,6 +38,13 @@ export function makeFilms({ $, esc, api, post, toast, view }) {
         <label for="i-kit">Brand kit</label><select id="i-kit">${option("", "None", "")}${kits.map((k, i) => option(esc(k.id), esc(k.name), i ? "" : k.id)).join("")}</select>
         <label for="i-cta">Button on the last card</label><input id="i-cta" maxlength="40" placeholder="Learn more">
         <button class="btn" style="margin-top:18px" id="i-go">Show me films</button></div></form><div id="concepts" style="margin-top:22px"></div>`;
+    $("#own").onsubmit = async (e) => {
+      e.preventDefault(); const go = $("#o-go"), say = (m) => { if ($("#o-state")) $("#o-state").textContent = m; }, given = [...$("#o-files").files], text = $("#o-say").value.trim(); go.disabled = true;
+      try {
+        let film = { mood: "none", assets: [], scenes: [] }, cut = false; for (const f of given) { say(`Reading ${f.name}…`); const up = await send(f), { role, path } = addAsset(film.assets, up); film.assets.push({ role, path }); const first = T.insert(film, { type: "clip", id: role, asset: role, sound: true, dur: Math.min(30, up.duration) }); film = T.continueClip(first, first.scenes.at(-1).id, up.duration); cut ||= T.length(film) > 179; }
+        const p = await post("/api/projects", { name: given[0].name.replace(/\.\w+$/, "").slice(0, 60) || "My video", film, aspects: ["16:9"] }); idea.prompt = text || null; if (cut) toast("A film holds up to 3 minutes. Ask for “the best 60 seconds” or “cut the pauses” to choose from the whole recording"); location.hash = `#/film/${p.id}`;
+      } catch (x) { say("Everything happens on this computer. Your original stays as it is."); toast(x.message); if (go.isConnected) go.disabled = false; }
+    };
     const list = () => { $("#i-list").innerHTML = idea.assets.map((a, i) => `<div class="row between"><span>${esc(a.name)}${a.parts?.length ? ` · ${a.parts.length} parts` : ""}</span><button type="button" class="btn sm line" data-drop="${i}">Remove</button></div>`).join(""); view.querySelectorAll("[data-drop]").forEach((b) => (b.onclick = () => { idea.assets.splice(Number(b.dataset.drop), 1); list(); })); };
     list();
     $("#i-files").onchange = async (e) => { for (const f of e.target.files) try { $("#i-list").textContent = `Reading ${f.name}…`; const a = addAsset(idea.assets, await send(f)); idea.assets = [...idea.assets.filter((x) => x.role !== a.role), a]; } catch (x) { toast(x.message); } e.target.value = ""; list(); };
@@ -61,6 +71,7 @@ export function makeFilms({ $, esc, api, post, toast, view }) {
     const settings = () => aspects.join() !== p.options.aspects.join() || cta !== (p.options.cta || ""), dirty = () => H.dirty || claims.size !== p.film.claims.length || settings();
     const film = () => H.film, scene = () => film().scenes.find((s) => s.id === sel) || film().scenes[0], files = (kind) => film().assets.filter((a) => kindOf(a.path) === kind);
     view.innerHTML = `<div class="row between wrap"><div><h1>${esc(p.name)}</h1><p class="sub" id="f-state"></p></div><div class="row wrap"><button class="btn line" id="f-undo">Undo</button><button class="btn line" id="f-redo">Redo</button><a class="btn line" href="#/project/${esc(id)}">Close</a><button class="btn" id="f-save">Save version</button></div></div>
+      <form class="card tight" id="f-tell" style="margin-bottom:16px"><label for="f-say" style="margin-top:0">Tell the editor what to change</label><div class="row" style="align-items:flex-end"><textarea id="f-say" rows="1" maxlength="2000" style="min-height:44px;flex:1" placeholder="Cut the pauses, make it brighter and add captions"></textarea><button class="btn" id="f-do">Do it</button></div><div class="chips" style="margin-top:10px" id="f-eg"></div><div id="f-did" role="status"></div></form>
       <div class="studio"><div><div class="stage" id="f-stage"><p class="muted">Preparing the picture…</p></div>
         <div class="row" style="margin-top:10px"><button class="btn" id="f-play" aria-label="Play">▶</button><input type="range" id="f-seek" min="0" step="0.0333" aria-label="Position"><span class="small" id="f-time" style="white-space:nowrap"></span><select id="f-aspect" aria-label="Format shown" style="width:auto"></select><select id="f-open" aria-label="Opening shown" style="width:auto;max-width:100%"></select></div>
         <div class="tl-wrap"><div class="tl-track" id="f-track" role="listbox" aria-label="Scenes" tabindex="0"></div></div>
@@ -135,7 +146,7 @@ export function makeFilms({ $, esc, api, post, toast, view }) {
         ${s.type === "plot" ? `<label for="p-fn">Function of x</label><input id="p-fn" data-plot="0" value="${esc(s.plot.fns[0].expr)}">` : ""}
         ${s.type === "image" || s.type === "clip" ? pick("asset", "File", named(s.type === "image" ? "image" : "video"), s.asset) + `<label for="p-focus">Part that stays in view, left to right</label><input type="range" id="p-focus" data-set="focus" min="0" max="100" step="5" value="${s.focus ?? 50}"><p class="muted small">Matters when the video is narrower than the ${s.type === "image" ? "picture" : "clip"}.</p>` : ""}${s.type === "clip" ? field("from", "Start at second", s.from || 0, 'type="number" min="0" step="0.1"') + `<label class="tick"><input type="checkbox" id="p-sound" ${s.sound ? "checked" : ""}> <span>Keep the sound of this clip</span></label>` : ""}
         ${["title", "cta", "points", "chart", "plot", "screen", "alerts"].includes(s.type) ? pick("world", "Background", options.worlds, s.world || "aurora") + `<button class="btn sm line" id="p-seed" style="margin-top:8px">Another variation</button>` : ""}
-        <div class="grid g2" style="gap:12px"><div>${field("dur", "Seconds", s.dur, 'type="number" min="1" max="30" step="0.1"')}</div><div>${pick("in", "Comes in with", options.transitions, s.in || "cut")}</div></div>${s.in && s.in !== "cut" ? field("inFor", "Seconds the change takes", s.inFor || 0.7, 'type="number" min="0.2" max="2" step="0.1"') : ""}${!["cta", "points", "chart", "plot", "screen", "alerts"].includes(s.type) && s.shot !== "explode" ? pick("align", "Words at", { left: "Left", right: "Right", center: "Centre", lower: "Bottom" }, s.align || (s.type === "title" ? "center" : "left")) : ""}
+        <div class="grid g2" style="gap:12px"><div>${field("dur", "Seconds", +s.dur.toFixed(2), 'type="number" min="1" max="30" step="0.1"')}</div><div>${pick("in", "Comes in with", options.transitions, s.in || "cut")}</div></div>${s.in && s.in !== "cut" ? field("inFor", "Seconds the change takes", s.inFor || 0.7, 'type="number" min="0.2" max="2" step="0.1"') : ""}${!["cta", "points", "chart", "plot", "screen", "alerts"].includes(s.type) && s.shot !== "explode" ? pick("align", "Words at", { left: "Left", right: "Right", center: "Centre", lower: "Bottom" }, s.align || (s.type === "title" ? "center" : "left")) : ""}
         ${s.type === "product" ? `<h3 style="margin-top:18px">Your own camera move</h3><p class="muted small">Go to a moment, set the view, and add a key. The camera glides between keys.</p>${Object.entries(RANGE).map(([k, [a, b, st, d]]) => `<label for="k-${k}">${LABEL[k]}</label><input type="range" id="k-${k}" data-key="${k}" min="${a}" max="${b}" step="${st}" value="${d}">`).join("")}<button class="btn sm" id="k-add" style="margin-top:10px">Add key here</button><div class="chips" style="margin-top:10px">${(s.keys || []).map((k) => `<button class="chip" data-unkey="${k.t}" aria-label="Remove key at ${k.t.toFixed(1)} seconds">${k.t.toFixed(1)} s ✕</button>`).join("")}</div>` : ""}
         <h3 style="margin-top:20px">Sound of the whole film</h3><label for="p-voice">Voice</label><select id="p-voice">${option("", "No voice", film().voice)}${Object.entries(options.voices).map(([v, l]) => option(v, esc(l), film().voice)).join("")}</select>${film().voice ? `<label for="f-tone">Speaking style</label><select id="f-tone">${option("", "Plain", film().tone || "")}${Object.entries(options.tones).map(([v, l]) => option(v, esc(l), film().tone)).join("")}</select>` : ""}
         ${film().voice ? `<div class="row wrap" style="margin-top:8px">${film().scenes.some((x) => !x.say) ? `<button class="btn sm ghost" id="v-draft">Write it from the words on screen</button>` : ""}${film().scenes.some((x) => x.say) ? `<button class="btn sm ghost" id="v-fit">Make the voice and fit the scenes</button>` : ""}</div><label class="tick"><input type="checkbox" id="v-caps" ${film().captions === false ? "" : "checked"}> <span>Show captions</span></label>` : ""}
@@ -178,6 +189,21 @@ export function makeFilms({ $, esc, api, post, toast, view }) {
       $("#p-look").onchange = (e) => change(T.setFilm(film(), { look: e.target.value })); $("#p-blur").onchange = (e) => change(T.setFilm(film(), { motionBlur: e.target.checked }));
     }
 
+    // ── editing by telling ──
+    const eg = () => { $("#f-eg").innerHTML = (files("video").length ? EXAMPLES.clip : EXAMPLES.film).map((x) => `<button type="button" class="chip" data-eg="${esc(x)}">${esc(x)}</button>`).join(""); view.querySelectorAll("[data-eg]").forEach((b) => (b.onclick = () => { const s = $("#f-say"); s.value = s.value.trim() ? `${s.value.trim().replace(/[.,]$/, "")}. ${b.dataset.eg}` : b.dataset.eg; s.focus(); })); };
+    async function tell(text) {
+      const b = $("#f-do"), out = $("#f-did"), was = { film: film(), aspects, cta }; b.disabled = true; b.textContent = "Editing…"; play(false); out.innerHTML = `<p class="muted small">Working on it. Clips are listened to and measured on this computer, which can take a moment.</p>`;
+      try {
+        const r = await post("/api/film/prompt", { film: { ...film(), claims: [...claims] }, prompt: text, scene: sel, at: t, aspects, cta }); if (!alive) return; if (film() !== was.film) return void (out.innerHTML = `<div class="notice">The film was changed while the editor was working, so nothing was done. Press “Do it” again.</div>`);
+        if (r.undo) { out.innerHTML = ""; $("#f-say").value = ""; return back(H.undo); }
+        const { claims: _, ...next } = r.film; aspects = options.aspects.filter((a) => r.aspects.includes(a)); if (!was.aspects.includes(aspects[0]) || !aspects.includes(aspect)) aspect = aspects[0]; cta = r.cta; shapes(); if (r.did.length) { t = Math.min(t, T.length(next) - 0.01); change({ ...next, claims: film().claims }); eg(); }
+        out.innerHTML = `${r.did.length ? `<div class="notice info"><b>Done:</b>${r.did.map((d) => `<div>✓ ${esc(d)}</div>`).join("")}</div>` : ""}${r.missed.length ? `<div class="notice"><b>Not done:</b>${r.missed.map((m) => `<div>“${esc(m.text)}”: ${esc(m.why === "not understood" ? "I did not understand this. Try other words, or change it below by hand." : m.why)}</div>`).join("")}</div>` : ""}${r.notes.length ? `<p class="muted small">${r.notes.map(esc).join(". ")}.</p>` : ""}${r.missing ? `<p class="small"><a href="#/setup">Get the listening tool</a></p>` : ""}${r.did.length ? `<button type="button" class="btn sm line" id="f-unsay" style="margin-top:10px">Undo this</button>` : ""}`;
+        if (!r.missed.length) $("#f-say").value = ""; else $("#f-say").value = r.missed.map((m) => m.text).join(". ");
+        const mine = film(); if ($("#f-unsay")) $("#f-unsay").onclick = () => { if (film() !== mine) return toast("The film has changed since; use Undo at the top"); ({ aspects, cta } = was); shapes(); out.innerHTML = ""; back(H.undo); };
+      } catch (x) { if (alive) out.innerHTML = `<div class="notice">${esc(x.message)}</div>`; } finally { if (alive) { b.disabled = false; b.textContent = "Do it"; } }
+    }
+    $("#f-tell").onsubmit = (e) => { e.preventDefault(); const text = $("#f-say").value.trim(); if (text && !$("#f-do").disabled) tell(text); }; $("#f-say").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#f-tell").requestSubmit(); } };
+
     const step = (d) => { const i = film().scenes.findIndex((s) => s.id === sel); attempt(() => T.move(film(), sel, i + d)); };
     const cut = () => { sel = T.sceneAt(film(), t).id; attempt(() => T.split(film(), sel, t)); }, back = (fn) => { fn.call(H); t = Math.min(t, T.length(film()) - 0.01); if (!film().scenes.some((s) => s.id === sel)) sel = T.sceneAt(film(), t).id; track(); panel(); refresh(); };
     $("#f-play").onclick = () => play(); $("#f-seek").oninput = (e) => { play(false); seek(Number(e.target.value)); const now = T.sceneAt(film(), t).id; if (now !== sel) { sel = now; track(); panel(); } };
@@ -204,7 +230,7 @@ export function makeFilms({ $, esc, api, post, toast, view }) {
     const keys = (e) => { if (e.target.matches("input:not([type=range]),textarea,select")) return; const z = (e.ctrlKey || e.metaKey) && e.key.toLowerCase(); if (z === "z") { e.preventDefault(); back(e.shiftKey ? H.redo : H.undo); } else if (z === "y") { e.preventDefault(); back(H.redo); } else if (z) return; else if (e.key === " " && !e.target.matches("button,a,summary")) { e.preventDefault(); play(); } else if (e.key === "s") cut(); else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); attempt(() => T.remove(film(), sel)); } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { if (e.target.matches("input")) return; e.preventDefault(); seek(t + (e.key === "ArrowLeft" ? -1 : 1) / T.FPS); } };
     const warn = (e) => { if (dirty()) e.preventDefault(); }; addEventListener("keydown", keys); addEventListener("resize", size); addEventListener("beforeunload", warn);
     leave = () => { alive = playing = false; sound.pause(); clearTimeout(wait); removeEventListener("keydown", keys); removeEventListener("resize", size); removeEventListener("beforeunload", warn); };
-    track(); panel(); refresh();
+    track(); panel(); refresh(); eg(); if (idea.prompt) { const first = idea.prompt; idea.prompt = null; $("#f-say").value = first; tell(first); }
   }
   return { open: (id) => (id ? editor(id) : start()), leave: () => { leave?.(); leave = null; } };
 }

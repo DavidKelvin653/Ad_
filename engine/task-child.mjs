@@ -17,6 +17,7 @@ const TASKS = {
     for (const b of briefs) for (const x of b.assets) if (/\.(mp4|mov|webm)$/i.test(x.path)) x.path = path.relative(ROOT, playable(path.join(ROOT, x.path))).split(path.sep).join("/");
     return { briefs };
   },
+  filmPrompt: async (a) => (await import("./prompt.mjs")).promptFilm(a),
   pack: async ({ id, quality }) => {
     const { exportPack } = await import("./pack.mjs"), { ROOT } = await import("../scripts/lib/brief.mjs");
     const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/"), out = exportPack(id, { quality });
@@ -70,6 +71,6 @@ process.on("message", async (m) => {
   try {
     const result = await TASKS[m.name](m.args, { signal: ac.signal, onProgress: (progress) => { say({ progress }); } });
     await say({ result: result ?? null });
-  } catch (e) { await say({ error: { message: e.message, problems: e.problems, cancelled: !!e.cancelled, final: !!e.final } }); }
+  } catch (e) { await say({ error: { message: e.message, problems: e.problems, cancelled: !!e.cancelled, final: !!e.final, status: e.status } }); }
   process.exit(0);
 });

@@ -30,7 +30,7 @@ test("a download is kept only when it is the expected file, and goes on where it
 });
 
 test("nothing private can get into the archive, and no reporting is on", () => {
-  const files = releaseFiles(); assert.ok(files.includes("desktop/start.mjs") && files.includes("templates/shared/motion.js") && files.includes("adapters/voice/requirements.txt") && files.includes("server/index.mjs"));
+  const files = releaseFiles(); assert.ok(files.includes("desktop/start.mjs") && files.includes("templates/shared/motion.js") && ["requirements.txt", "requirements-hear.txt", "requirements-hear-mac.txt", "hear.py"].every((f) => files.includes(`adapters/voice/${f}`)) && files.includes("app/prompt.mjs") && files.includes("server/index.mjs"));
   assert.deepEqual(files.filter((f) => /^(campaigns|briefs|projects|outputs|studio-data|tests|docs|logs|assets\/(user|offers))\/|CLAUDE|BUILD_REPORT|\.env/.test(f)), []);
   for (const k of ["HYPERFRAMES_NO_TELEMETRY", "DO_NOT_TRACK", "ORT_DISABLE_TELEMETRY"]) assert.equal(HF_ENV[k], "1"); assert.equal(process.env.ORT_DISABLE_TELEMETRY, "1");
   assert.ok(!JSON.stringify(JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "package.json"), "utf8"))).includes("gsap"));

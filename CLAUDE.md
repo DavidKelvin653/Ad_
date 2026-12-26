@@ -27,6 +27,8 @@ Films: `templates/film/` (docs/FILM.md). Edit `world.src.mjs`, then `node script
 
 Flows: `engine/flows.mjs` (docs/FLOWS.md). A step only calls the studio's own endpoints through `call`; never give it a shortcut past a check or an approval.
 
+Editing by prompt: rules in `app/prompt.mjs` (shared by app and engine; no model decides an edit), footage work in `engine/edit.mjs` (always new files, never the original), endpoint `POST /api/film/prompt`. A new timeline ability needs a sentence that reaches it, a test in `tests/prompt.test.mjs` and a line in docs/FILM.md.
+
 Costs: `engine/ledger.mjs` (SQLite, micro-USD), `engine/compute.mjs`, `engine/providers.mjs`; providers stay unapproved and `ACS_LOCAL_ONLY` on unless the owner asks. Never approve a provider or spend on their behalf. Mock costs are simulated: label them so.
 
 Campaigns: `campaigns/<name>.mjs` + `npm run campaign` (see README). Systeme.io screenshots live in `assets/user/systeme/` (git-ignored, also ignored when copied into `projects/sys-*/assets/media/` and `projects/auto-*/assets/media/`).

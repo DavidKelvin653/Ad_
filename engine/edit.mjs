@@ -1,0 +1,145 @@
+// Work on footage itself: find the silences, hear the words, choose the best moments, and make a tight copy. Everything runs on this
+// computer. The original is never changed: each result is a new file next to it, made once for the same request.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import crypto from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { ffmpeg, probe, run } from "../adapters/media/ffmpeg.mjs";
+import { analyzeVideo } from "../adapters/media/analyze.mjs";
+import { playable } from "./clips.mjs";
+import { HF_ENV } from "../scripts/lib/hf.mjs";
+import { ROOT, PKG_ROOT } from "../scripts/lib/brief.mjs";
+import { TOOLS_DIR, hearPython } from "../scripts/lib/tools.mjs";
+
+const fail = (m) => { throw Object.assign(new Error(m), { status: 400 }); };
+const r3 = (n) => +n.toFixed(3), rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
+export const lengthOf = (file) => Number(probe(file).format.duration) || 0;
+export const hasSound = (file) => probe(file).streams.some((s) => s.codec_type === "audio");
+
+// ── hearing ──
+const HF = "https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/";
+export const HEAR_DIR = path.join(TOOLS_DIR, "whisper-base");
+export const HEAR_MODEL = { url: `${HF}model.bin`, file: path.join(HEAR_DIR, "model.bin"), size: 145217532, sha256: "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9" };
+const HEAR_REST = [["config.json", 2309, "56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a"], ["tokenizer.json", 2203239, "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"], ["vocabulary.txt", 459861, "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"]];
+/** Everything the listening tool downloads besides its Python parts. */
+export const HEAR_FILES = [...HEAR_REST.map(([name, size, sha256]) => ({ url: HF + name, file: path.join(HEAR_DIR, name), size, sha256 })), HEAR_MODEL];
+const SOUND = 16000;
+function samples(file) {
+  const r = spawnSync("ffmpeg", ["-hide_banner", "-nostdin", "-v", "error", "-i", file, "-map", "0:a:0", "-ac", "1", "-ar", String(SOUND), "-f", "s16le", "-"], { maxBuffer: 1024 ** 3 });
+  if (r.status !== 0) fail("the sound of this clip could not be read"); return r.stdout;
+}
+const stamp = (file, ...more) => { const s = fs.statSync(file); return crypto.createHash("sha256").update(JSON.stringify([path.resolve(file), s.size, s.mtimeMs, ...more])).digest("hex").slice(0, 24); };
+/** Every word with its time. Kept, so a second prompt answers at once. */
+export function hear(file) {
+  if (!hasSound(file)) return { language: null, words: [] };
+  const dir = path.join(ROOT, ".cache", "heard"), out = path.join(dir, `${stamp(file, "whisper-base", 1)}.json`); if (fs.existsSync(out)) return JSON.parse(fs.readFileSync(out, "utf8"));
+  if (!hearPython() || !fs.existsSync(HEAR_MODEL.file)) throw Object.assign(new Error("this needs the listening tool: get it under Account → Set-up (free, about 260 MB)"), { missing: "hearing", status: 409 });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acs-hear-")), raw = path.join(tmp, "a.raw"), job = path.join(tmp, "job.json");
+  try {
+    fs.writeFileSync(raw, samples(file)); fs.writeFileSync(job, JSON.stringify({ model: HEAR_DIR, raw }));
+    const r = run(hearPython(), ["-I", path.join(PKG_ROOT, "adapters/voice/hear.py"), job], { env: HF_ENV, allowFail: true });
+    if (r.status !== 0) fail(/No module named/.test(r.stderr) ? "the listening tool is not complete: open Account → Set-up and get it again" : `the words could not be heard: ${(r.stderr || "").trim().split("\n").at(-1)}`);
+    fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(`${out}.part`, r.stdout.trim().split("\n").at(-1)); fs.renameSync(`${out}.part`, out); return JSON.parse(fs.readFileSync(out, "utf8"));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
+// ── which seconds to keep: lists of [from, to] ──
+export const total = (keep) => keep.reduce((n, [a, b]) => n + b - a, 0);
+export const minus = (keep, cuts) => cuts.reduce((k, [a, b]) => k.flatMap(([x, y]) => (b <= x || a >= y ? [[x, y]] : [[x, Math.max(x, a)], [Math.min(y, b), y]])), keep).filter(([a, b]) => b - a > 0.08);
+/** Loudness ten times a second, in dB. */
+function loudness(file) { const b = samples(file), n = SOUND / 10, out = []; for (let i = 0; i + n * 2 <= b.length; i += n * 2) { let e = 0; for (let k = 0; k < n; k++) { const v = b.readInt16LE(i + k * 2) / 32768; e += v * v; } out.push(10 * Math.log10(e / n + 1e-9)); } return out; }
+/** Pauses longer than `longest` seconds, measured against this recording's own noise, with a breath left on both sides. */
+export function silences(file, { longest = 0.6, breath = 0.15 } = {}) {
+  if (!hasSound(file)) return []; const l = loudness(file), s = [...l].sort((a, b) => a - b), floor = s[Math.floor(s.length * 0.05)] ?? -90, loud = s[Math.floor(s.length * 0.9)] ?? -90;
+  if (loud < -65) return []; if (loud - floor < 9) return []; // no speech, or it never becomes quiet: nothing can be told apart
+  const line = Math.max(floor + (loud - floor) * 0.3, loud - 32), out = []; let from = null;
+  [...l, 0].forEach((v, i) => { if (i < l.length && v < line) from ??= i / 10; else if (from != null) { const to = i / 10, a = from === 0 ? 0 : from + breath, b = i >= l.length ? lengthOf(file) : to - breath; if (to - from >= longest && b - a > 0.1) out.push([r3(a), r3(b)]); from = null; } });
+  return out;
+}
+export const bare = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+const FILLERS = /^(u+m+|u+h+|e+r+m*|a+h+|h+m+|mm+|uhm+)$/;
+export const fillers = ({ words }) => words.filter(([, , w]) => FILLERS.test(bare(w))).map(([a, b]) => [Math.max(0, a - 0.03), b + 0.03]);
+/** Where a phrase is said. */
+export function saying({ words }, phrase) { const p = phrase.split(/\s+/).map(bare).filter(Boolean), out = []; if (!p.length) return out; for (let i = 0; i + p.length <= words.length; i++) if (p.every((x, k) => bare(words[i + k][2]) === x)) { out.push([Math.max(0, words[i][0] - 0.04), words[i + p.length - 1][1] + 0.06]); i += p.length - 1; } return out; }
+/** The most eventful `seconds`, in their own order. Whole sentences when the words are known, whole shots otherwise. The beginning always stays. */
+export function best(file, keep, seconds, heard = null) {
+  if (total(keep) <= seconds + 0.2) return keep; const v = analyzeVideo(playable(file), { fps: 4, gw: 96 }), l = hasSound(file) ? loudness(file) : [];
+  const breaks = heard?.words.length ? heard.words.flatMap(([, b, w], i, all) => (/[.!?…]$/.test(w) || (all[i + 1]?.[0] ?? 1e9) - b > 0.5 ? [((all[i + 1]?.[0] ?? b + 0.2) + b) / 2] : [])) : v.cuts;
+  const pieces = keep.flatMap(([a, b]) => { const cut = [a, ...breaks.filter((t) => t > a + 0.8 && t < b - 0.8), b], out = []; for (let i = 0; i + 1 < cut.length; i++) { const n = Math.max(1, Math.ceil((cut[i + 1] - cut[i]) / (heard?.words.length ? 14 : 5))), d = (cut[i + 1] - cut[i]) / n; for (let k = 0; k < n; k++) out.push([cut[i] + k * d, cut[i] + (k + 1) * d]); } return out; });
+  const mean = (list) => (list.length ? list.reduce((x, y) => x + y, 0) / list.length : 0), scale = (x) => { const lo = Math.min(...x), hi = Math.max(...x); return x.map((y) => (hi > lo ? (y - lo) / (hi - lo) : 0.5)); };
+  const loud = scale(pieces.map(([a, b]) => mean(l.slice(Math.floor(a * 10), Math.ceil(b * 10))))), busy = scale(pieces.map(([a, b]) => Math.min(0.2, mean(v.samples.filter((s) => s.t >= a && s.t < b).map((s) => s.activity)))));
+  const order = pieces.map((p, i) => ({ p, i, score: loud[i] + busy[i] })).sort((x, y) => (y.i === 0) - (x.i === 0) || y.score - x.score), chosen = []; let left = seconds;
+  for (const o of order) { const d = o.p[1] - o.p[0]; if (left < 0.5) break; if (d <= left) { chosen.push(o); left -= d; } else if (!chosen.length || left >= Math.min(2, d / 2)) { chosen.push({ ...o, p: [o.p[0], o.p[0] + left] }); left = 0; } }
+  return chosen.sort((x, y) => x.i - y.i).map((o) => o.p.map(r3)).reduce((k, [a, b]) => { if (k.length && Math.abs(k.at(-1)[1] - a) < 0.02) k.at(-1)[1] = b; else k.push([a, b]); return k; }, []);
+}
+/** Words or captions as they fall in the shortened clip. */
+export const moved = (list, keep) => { let t = 0; const out = []; for (const [a, b] of keep) { for (const x of list) { const from = Math.max(a, x.from), to = Math.min(b, x.to); if (to - from > 0.05 && (x.from + x.to) / 2 >= a && (x.from + x.to) / 2 < b) out.push({ ...x, from: r3(from - a + t), to: r3(to - a + t) }); } t += b - a; } return out; };
+/** Words in short groups, for captions: a new one at every pause, sentence end or seventh word. */
+export function captions({ words }) {
+  const out = []; let g = []; const endsSoon = (i) => words.slice(i, i + 2).some((w) => /[.!?…]$/.test(w[2])), close = () => { if (g.length) out.push({ from: r3(g[0][0]), to: r3(Math.max(g.at(-1)[1], g[0][0] + 0.3)), text: g.map((w) => w[2]).join(" ").slice(0, 120) }); g = []; };
+  words.forEach((w, i) => { if (FILLERS.test(bare(w[2]))) return; if (g.length && (w[0] - g.at(-1)[1] > 0.45 || (g.length >= 7 && !(endsSoon(i) && g.length < 9)))) close(); g.push(w); if (/[.!?…]$/.test(w[2])) close(); }); close(); return out;
+}
+
+// ── making files ──
+const encode = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart"], aac = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"];
+/** Makes `<name>-<what>-<key>.mp4` beside the clip, unless it is already there. */
+function made(file, what, key, make) {
+  const id = stamp(file, what, key).slice(0, 10), up = path.join(ROOT, "assets", "user", "uploads"), dir = path.resolve(file).startsWith(up + path.sep) ? path.dirname(file) : up, out = path.join(dir, `${path.basename(file, path.extname(file)).replace(/-(tight|reversed|steady)-[0-9a-f]{10}$/, "").replace(/[^\w-]/g, "-").slice(0, 50)}-${what}-${id}.mp4`);
+  if (fs.existsSync(out)) return out; fs.mkdirSync(dir, { recursive: true }); const tmp = fs.mkdtempSync(path.join(dir, ".make-")); try { const f = path.join(tmp, "out.mp4"); make(f, tmp); fs.renameSync(f, out); } finally { fs.rmSync(tmp, { recursive: true, force: true }); } return out;
+}
+/** Only the kept pieces, joined; each joint has a 10 ms fade so it does not click. */
+export function tight(file, keep) {
+  if (keep.length > 400) fail("this clip would need more than 400 cuts; ask for a shorter piece of it"); const sound = hasSound(file), picture = playable(file);
+  return made(file, "tight", keep, (out, tmp) => {
+    const n = keep.length, tags = (x) => keep.map((_, i) => `[${x}${i}]`).join(""), g = [`[0:v]fps=30,split=${n}${tags("i")}`, ...keep.map(([a, b], i) => `[i${i}]trim=${a}:${b},setpts=PTS-STARTPTS[v${i}]`), ...(sound ? [`[1:a:0]aresample=48000,aformat=channel_layouts=stereo,asplit=${n}${tags("s")}`, ...keep.map(([a, b], i) => `[s${i}]atrim=${a}:${b},asetpts=PTS-STARTPTS,afade=t=in:d=0.01,afade=t=out:st=${Math.max(0, b - a - 0.01).toFixed(3)}:d=0.01[a${i}]`)] : []), `${keep.map((_, i) => `[v${i}]${sound ? `[a${i}]` : ""}`).join("")}concat=n=${n}:v=1:a=${sound ? 1 : 0}[v]${sound ? "[a]" : ""}`].join(";"), script = path.join(tmp, "graph.txt");
+    fs.writeFileSync(script, g); ffmpeg(["-i", picture, "-i", file, "-filter_complex_script", script, "-map", "[v]", ...(sound ? ["-map", "[a]", ...aac] : []), ...encode, out]);
+  });
+}
+/** Backwards. Done a second at a time, so memory stays small. */
+export function reversed(file, from, to) {
+  if (to - from > 60) fail("up to 60 seconds can be played backwards"); const sound = hasSound(file), picture = playable(file);
+  return made(file, "reversed", [r3(from), r3(to)], (out, tmp) => {
+    const list = []; for (let a = from, i = 0; a < to - 0.02; a += 1, i++) { const d = Math.min(1, to - a), f = path.join(tmp, `${String(i).padStart(3, "0")}.mp4`); ffmpeg(["-ss", r3(a).toString(), "-t", String(r3(d)), "-i", picture, "-an", "-vf", "fps=30,reverse", ...encode, f]); list.unshift(`file '${path.basename(f)}'`); }
+    fs.writeFileSync(path.join(tmp, "list.txt"), list.join("\n")); ffmpeg(["-f", "concat", "-safe", "0", "-i", path.join(tmp, "list.txt"), ...(sound ? ["-ss", String(from), "-t", String(r3(to - from)), "-i", file, "-map", "0:v", "-map", "1:a:0", "-af", "areverse", ...aac, "-shortest"] : []), ...encode, out]);
+  });
+}
+/** Takes the shake out. The best method when this FFmpeg has it, a simpler one otherwise. */
+export function steady(file) {
+  const picture = playable(file), good = / vidstabdetect /.test(run("ffmpeg", ["-hide_banner", "-filters"]).stdout), sound = hasSound(file), rest = ["-map", "0:v", ...(sound ? ["-map", "1:a:0", ...aac] : []), ...encode];
+  if (lengthOf(file) > 600) fail("clips of up to 10 minutes can be made steady");
+  return made(file, "steady", good, (out, tmp) => {
+    if (!good) return ffmpeg(["-i", picture, "-i", file, "-vf", "deshake=rx=32:ry=32:edge=mirror", ...rest, out]); const at = { cwd: tmp }, abs = path.resolve(picture);
+    run("ffmpeg", ["-hide_banner", "-nostdin", "-v", "error", "-y", "-i", abs, "-vf", "vidstabdetect=shakiness=6:accuracy=12:result=t.trf", "-f", "null", "-"], at); run("ffmpeg", ["-hide_banner", "-nostdin", "-v", "error", "-y", "-i", abs, "-i", path.resolve(file), "-vf", "vidstabtransform=input=t.trf:smoothing=20:optzoom=1,unsharp=5:5:0.4", ...rest, out], at);
+  });
+}
+/** Light, contrast and colour that would bring this picture to an ordinary, full range. Gentle on purpose. */
+export function balance(file, from = 0, to = null) {
+  const one = to == null, r = spawnSync("ffmpeg", ["-hide_banner", "-nostdin", "-v", "error", ...(one ? [] : ["-ss", String(from), "-t", String(Math.max(0.2, to - from))]), "-i", file, "-vf", `${one ? "" : `fps=${Math.min(4, 24 / Math.max(1, to - from)).toFixed(3)},`}scale=64:64,format=rgb24`, ...(one ? ["-frames:v", "1"] : []), "-f", "rawvideo", "-"], { maxBuffer: 1e8 }), b = r.stdout; if (r.status !== 0 || b.length < 3) fail("the picture could not be read");
+  const y = [], sat = []; for (let i = 0; i + 2 < b.length; i += 3) { const [R, G, B] = [b[i], b[i + 1], b[i + 2]], hi = Math.max(R, G, B); y.push(0.2126 * R + 0.7152 * G + 0.0722 * B); sat.push(hi ? (hi - Math.min(R, G, B)) / hi : 0); } y.sort((p, q) => p - q); const at = (p) => y[Math.floor(p * (y.length - 1))], clamp = (v, a, z) => +Math.min(z, Math.max(a, v)).toFixed(2), mean = sat.reduce((p, q) => p + q, 0) / sat.length;
+  const light = clamp((118 / Math.max(20, at(0.5))) ** 0.45, 0.8, 1.35), contrast = clamp((215 / Math.max(60, at(0.97) - at(0.03))) ** 0.6, 0.95, 1.25), colour = mean < 0.03 ? 1 : clamp((0.36 / Math.max(0.1, mean)) ** 0.4, 0.9, 1.3); // a grey picture stays grey
+  return { ...(Math.abs(light - 1) > 0.03 ? { light } : {}), ...(Math.abs(contrast - 1) > 0.03 ? { contrast } : {}), ...(Math.abs(colour - 1) > 0.03 ? { colour } : {}) };
+}
+/** Beats of a music file: {bpm, first, sure}. `sure` is false when no steady beat stands out. */
+export function beats(file) {
+  const b = samples(file), hop = 160, n = Math.min(Math.floor(b.length / 2 / hop), 9000), e = new Float64Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < hop; k++) { const v = b.readInt16LE((i * hop + k) * 2) / 32768; s += v * v; } e[i] = Math.log(s / hop + 1e-6); }
+  const on = e.map((v, i) => Math.max(0, v - (e[i - 2] ?? v))), mean = on.reduce((x, y) => x + y, 0) / n, z = on.map((v) => v - mean); let bestLag = 0, top = -1, sum = 0, count = 0;
+  for (let lag = 33; lag <= 86; lag++) { let s = 0; for (let i = lag; i < n; i++) s += z[i] * (z[i - lag] + 0.5 * (z[i - 2 * lag] ?? 0)); sum += Math.abs(s); count++; if (s > top) { top = s; bestLag = lag; } }
+  let exact = bestLag, high = -1; for (let lag = bestLag - 1; lag <= bestLag + 1; lag += 0.02) { let s = 0; for (let k = 1; k <= 16; k++) { const d = Math.round(lag * k); for (let i = d; i < n; i += 3) s += z[i] * z[i - d]; } if (s > high) { high = s; exact = lag; } }
+  let phase = 0, most = -1; for (let p = 0; p < exact; p++) { let s = 0; for (let t = p; t < n; t += exact) s += on[Math.round(t)] ?? 0; if (s > most) { most = s; phase = p; } }
+  return { bpm: +(6000 / exact).toFixed(2), first: phase / 100, sure: top > 2.2 * (sum / count) && top > 0 };
+}
+
+/** What app/prompt.mjs may ask about the files of `film`. */
+export function mediaOf(film) {
+  const at = (s) => [s.from || 0, Math.min(lengthOf(of(s)), (s.from || 0) + s.dur * (s.rate || 1))]; let now = film; const of = (s) => path.join(ROOT, now.assets.find((a) => a.role === s.asset).path), role = (r) => { const a = now.assets.find((x) => x.role === r); return path.join(ROOT, a.path); };
+  return {
+    see: (f) => { now = f; }, canHear: () => !!hearPython() && fs.existsSync(HEAR_MODEL.file), length: (r) => lengthOf(role(r)), silences: (r) => silences(role(r)), fillers: (r) => fillers(hear(role(r))), saying: (r, q) => saying(hear(role(r)), q), captions: (r) => captions(hear(role(r))), moved,
+    boring: (r) => { const f = role(r), still = analyzeVideo(playable(f)).idle.map(([a, b]) => [a + 0.3, b - 0.3]).filter(([a, b]) => b - a > 0.3); if (!hasSound(f)) return still; const quiet = silences(f, { longest: 0.4 }); return still.flatMap(([a, b]) => quiet.map(([c, d]) => [Math.max(a, c), Math.min(b, d)]).filter(([c, d]) => d - c > 0.3)); }, // a still picture with someone speaking is not boring
+    best: (r, keep, seconds) => { const f = role(r); let h = null; try { h = hasSound(f) ? hear(f) : null; } catch { /* without the listening tool the shots decide */ } return best(f, keep, seconds, h); },
+    tight: (r, keep) => rel(tight(role(r), keep)),
+    reversed: (s) => ({ path: rel(reversed(of(s), ...at(s))), set: { from: null, skip: null, full: null, subs: null } }), steady: (s) => ({ path: rel(steady(of(s))) }),
+    balance: (s) => { const f = of(s); return s.type === "image" ? balance(f) : balance(playable(f), ...at(s)); },
+    beats: async (f) => { if (f.track) { const b = beats(path.join(ROOT, f.track.path)), from = f.track.from || 0, gap = 60 / b.bpm; return { ...b, first: ((b.first - from) % gap + gap) % gap }; } if (f.mood === "none") return null; const { MOODS } = await import("../adapters/audio/synth.mjs"); return { bpm: MOODS[f.mood || "confident"].bpm, first: 0, sure: true }; },
+  };
+}

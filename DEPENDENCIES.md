@@ -20,6 +20,8 @@ Versions are pinned in `package.json` / `package-lock.json` (`npm ci`). Versions
 | Component | Version | Install | Licence | Used for |
 |---|---|---|---|---|
 | playwright-core | 1.63.0 (devDependency) | `npm ci` | Apache-2.0 | `npm run assets:demo` (renders demo assets) and `adapters/media/capture.mjs` (screenshots of local files or explicitly authorised URLs); uses the already-installed Chrome, no browser download |
+| faster-whisper | 1.2.1 (with ctranslate2 4.9.5, PyAV) | only after the person asks, in Set-up; pinned with fingerprints in `adapters/voice/requirements-hear*.txt` | MIT (PyAV wheels contain FFmpeg, LGPL/GPL) | hears words in clips, offline, on the CPU |
+| Whisper base weights (CTranslate2) | 145 MB, huggingface.co/Systran/faster-whisper-base at a fixed revision | fetched by Set-up, fingerprint checked | MIT | captions, cutting ums and phrases |
 | kokoro-onnx | 0.6.1 | `python -m venv .venv-voice` + `pip install kokoro-onnx soundfile` | MIT | local CPU narration via `hyperframes tts` |
 | Kokoro-82M weights | `kokoro-v1.0.onnx` (310 MB) + `voices-v1.0.bin` (26 MB), github.com/thewh1teagle/kokoro-onnx release `model-files-v1.0` | downloaded once by `hyperframes tts` into `~/.cache/hyperframes` | Apache-2.0 (hexgrad/Kokoro-82M) | narration voices |
 | onnxruntime | 1.32.0 | pip (dependency) | MIT | Kokoro inference on CPU |

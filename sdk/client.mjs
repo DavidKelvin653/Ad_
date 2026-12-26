@@ -43,6 +43,8 @@ export class Studio {
   createFilm({ name, film, aspects = ["16:9"], brandKitId, cta }) { return this.req("POST", "/api/projects", { name, film, aspects, brandKitId, cta }); }
   editFilm(projectId, edits, note) { return this.req("PATCH", `/api/projects/${projectId}`, { edits, note }); }
   speak(text, voice = "af_heart", tone, take) { return this.req("POST", "/api/film/voice", { text, voice, tone, take }); }
+  /** Say in plain words what to change. Answers {film, aspects, cta, did, missed, notes}; nothing is saved until you save the film. */
+  tellFilm({ film, prompt, scene, at, aspects, cta, useLocalModel, model }) { return this.req("POST", "/api/film/prompt", { film, prompt, scene, at, aspects, cta, useLocalModel, model }); }
   /** The whole sound of an unsaved film, mixed as a render would: {seconds, url} (url is null for a silent film). */
   filmSound({ film, aspect, brandKitId, name, cta }) { return this.req("POST", "/api/film/sound", { film, aspect, brandKitId, name, cta }); }
   livePreview({ film, aspect, brandKitId, name, cta, spoken }) { return this.req("POST", "/api/film/live", { film, aspect, brandKitId, name, cta, spoken }); }
