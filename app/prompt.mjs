@@ -117,9 +117,15 @@ async function best(c, ids, seconds) {
   for (const role of list) { const mine = c.film.scenes.filter((s) => ids.includes(s.id) && s.asset === role), part = (seconds * all[i++]) / sum; if (mine.reduce((k, s) => k + s.dur * (s.rate || 1), 0) < part) { const a = mine[0]; for (const s of mine.slice(1)) c.film = T.remove(c.film, s.id); c.film = T.update(c.film, a.id, { from: null, rate: null, dur: 30, skip: null, full: null }); c.film = T.continueClip(c.film, a.id, m.length(role)); ids = [...ids, ...c.film.scenes.filter((s) => s.asset === role).map((s) => s.id)]; } }
   i = 0; await tighten(c, ids.filter((id) => get(c, id)), (role, ranges) => m.best(role, ranges, (seconds * all[list.indexOf(role)]) / sum)); return `Chose the most eventful ${clock(seconds)} of the footage by movement and sound; watch it once, because only you know what matters`;
 }
+/** "The names are Adaeze and Kowrywise": spellings the listener should know. Captions that are there already are heard again. */
+async function namesWish(c, x) {
+  const m = /^(?:(?:the |my |our |use (?:these|the) |special )?(?:names?|spellings?|special words)(?: (?:in it|i say|you hear|said))?(?: (?:is|are|to know(?: are)?)\b|\s*:)|spell (?:it|the name|the names|my name)(?: as| like)?\b:?)\s*(.+)$/i.exec(x.text); if (!m) return null;
+  const said = m[1].replace(/"/g, "").split(/\s*,\s*|\s+and\s+/i).map((s) => s.replace(/^and\s+/i, "").trim()).filter(Boolean), all = [...new Set([...String(c.film.names || "").split(/\s*,\s*/).filter(Boolean), ...said])].join(", "); if (all.length > 300) no("that is more than the listener can keep in mind: 300 letters in all");
+  c.film = T.setFilm(c.film, { names: all }); const again = c.film.scenes.filter((s) => s.type === "clip" && s.subs).map((s) => s.id); if (again.length) await captionClips(c, again); return `Will listen for: ${said.join(", ")}${again.length ? "; the captions were heard again" : ""}`;
+}
 async function captionClips(c, ids) {
   const m = c.need("words in a clip can only be heard"); let k = 0; for (const role of roles(c, ids)) { const subs = m.captions(role); if (!subs.length) continue; k += subs.length; for (const s of c.film.scenes.filter((y) => ids.includes(y.id) && y.asset === role)) { const [a, b] = shown(s); c.film = T.update(c.film, s.id, { subs: subs.filter((y) => y.to > a - 1 && y.from < b + 1).slice(0, 400) }); } }
-  return k ? `Listened to the clips and wrote captions for ${numbers(c, ids)}. Read them once: names are easily misheard` : "Listened to the clips, but heard no words to caption";
+  return k ? `Listened to the clips and wrote captions for ${numbers(c, ids)}. ${c.film.names ? "Read them once" : "Read them once: names are easily misheard, unless you give them (“the names are …”)"}` : "Listened to the clips, but heard no words to caption";
 }
 async function remake(c, ids, how, word) { const m = c.need("clips can only be worked on"); for (const id of ids) { const s = get(c, id), r = await m[how](s), [film, role] = swapAsset(c.film, r.path); c.film = tidy(T.update(film, id, { asset: role, ...(r.set || {}) })); } return `${cap(numbers(c, ids))}: ${word}`; }
 
@@ -299,7 +305,7 @@ async function footageWish(c, x) {
 
 /** "Don't touch the music": understood, and nothing is done. */
 const leaveWish = (c, x) => (/^(?:but |please |and |also )*(?:don't|do not|never|leave|without (?:changing|touching|cutting))\b/.test(x.low) && (/\b(change|touch|cut|delete|remove|move|alter|edit|modify|lose|changing|touching|cutting)\b/.test(x.low) || /^(?:please )?leave\b/.test(x.low)) ? `Left alone, as asked: “${x.text}”` : null);
-const WISHES = [leaveWish, autoWish, freezeWish, layerWish, wordsWish, beatWish, cutWish, jointWish, footageWish, soundWish, paceWish, shapeWish, sceneryWish, lookWish, pictureWish, orderWish];
+const WISHES = [leaveWish, namesWish, autoWish, freezeWish, layerWish, wordsWish, beatWish, cutWish, jointWish, footageWish, soundWish, paceWish, shapeWish, sceneryWish, lookWish, pictureWish, orderWish];
 /** Edit `film` as `prompt` says.
  * @returns {{film, aspects, cta, did: string[], missed: {text, why}[], notes: string[], undo?: true}} Wishes that could not be met change nothing. */
 export async function editByPrompt(film, prompt, { sel, t = 0, aspects = ["16:9"], cta = "", media = null } = {}) {

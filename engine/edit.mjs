@@ -30,6 +30,12 @@ function samples(file) {
   if (r.status !== 0) fail("the sound of this clip could not be read"); return r.stdout;
 }
 const stamp = (file, ...more) => { const s = fs.statSync(file); return crypto.createHash("sha256").update(JSON.stringify([path.resolve(file), s.size, s.mtimeMs, ...more])).digest("hex").slice(0, 24); };
+// the larger model of the same family: about four mistakes where the first makes six; fetched only when chosen under Set-up
+const SHARP = "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/", SHARP_DIR = path.join(TOOLS_DIR, "whisper-small");
+export const SHARP_FILES = [["config.json", 2370, "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828"], ...HEAR_REST.slice(1), ["model.bin", 483546902, "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"]].map(([name, size, sha256]) => ({ url: SHARP + name, file: path.join(SHARP_DIR, name), size, sha256 }));
+export const sharpPresent = () => SHARP_FILES.every((f) => fs.existsSync(f.file));
+/** Names and special words the listener should know, as one short line. */
+export const namesOf = (names) => (Array.isArray(names) ? names.join(", ") : String(names || "")).replace(/\s+/g, " ").trim().slice(0, 300);
 /** Mends what the listener gets wrong: "double" "-click" is one word, and a word does not last through the pause beside it. */
 export function mend(words, still) {
   const out = []; for (const w of words) { if (/^-\p{L}/u.test(w[2]) && out.length) { const p = out.at(-1); p[1] = w[1]; p[2] += w[2]; } else out.push([...w]); }
@@ -37,13 +43,13 @@ export function mend(words, still) {
   return out;
 }
 /** Every word with its time. Kept, so a second prompt answers at once. */
-export function hear(file) {
+export function hear(file, names = "") {
   if (!hasSound(file)) return { language: null, words: [] };
-  const dir = path.join(ROOT, ".cache", "heard"), out = path.join(dir, `${stamp(file, "whisper-base", 2)}.json`); if (fs.existsSync(out)) return JSON.parse(fs.readFileSync(out, "utf8"));
+  const dir = path.join(ROOT, ".cache", "heard"), out = path.join(dir, `${stamp(file, sharpPresent() ? "whisper-small" : "whisper-base", 2, ...(namesOf(names) ? [namesOf(names)] : []))}.json`); if (fs.existsSync(out)) return JSON.parse(fs.readFileSync(out, "utf8"));
   if (!hearPython() || !fs.existsSync(HEAR_MODEL.file)) throw Object.assign(new Error("this needs the listening tool: get it under Account → Set-up (free, about 260 MB)"), { missing: "hearing", status: 409 });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acs-hear-")), raw = path.join(tmp, "a.raw"), job = path.join(tmp, "job.json");
   try {
-    fs.writeFileSync(raw, samples(file)); fs.writeFileSync(job, JSON.stringify({ model: HEAR_DIR, raw }));
+    fs.writeFileSync(raw, samples(file)); fs.writeFileSync(job, JSON.stringify({ model: sharpPresent() ? SHARP_DIR : HEAR_DIR, raw, names: namesOf(names) }));
     const r = run(hearPython(), ["-I", path.join(PKG_ROOT, "adapters/voice/hear.py"), job], { env: HF_ENV, allowFail: true });
     if (r.status !== 0) fail(/No module named/.test(r.stderr) ? "the listening tool is not complete: open Account → Set-up and get it again" : `the words could not be heard: ${(r.stderr || "").trim().split("\n").at(-1)}`);
     fs.mkdirSync(dir, { recursive: true }); const told = JSON.parse(r.stdout.trim().split("\n").at(-1)); fs.writeFileSync(`${out}.part`, JSON.stringify({ ...told, words: mend(told.words, quiet(file)) })); fs.renameSync(`${out}.part`, out); return JSON.parse(fs.readFileSync(out, "utf8"));
@@ -156,9 +162,9 @@ export function beats(file) {
 export function mediaOf(film) {
   const at = (s) => [s.from || 0, Math.min(lengthOf(of(s)), (s.from || 0) + s.dur * (s.rate || 1))]; let now = film; const of = (s) => path.join(ROOT, now.assets.find((a) => a.role === s.asset).path), role = (r) => { const a = now.assets.find((x) => x.role === r); return path.join(ROOT, a.path); };
   return {
-    see: (f) => { now = f; }, canHear: () => !!hearPython() && fs.existsSync(HEAR_MODEL.file), length: (r) => lengthOf(role(r)), silences: (r) => silences(role(r)), fillers: (r) => fillers(hear(role(r))), saying: (r, q) => saying(hear(role(r)), q), captions: (r) => captions(hear(role(r))), moved,
+    see: (f) => { now = f; }, canHear: () => !!hearPython() && fs.existsSync(HEAR_MODEL.file), length: (r) => lengthOf(role(r)), silences: (r) => silences(role(r)), fillers: (r) => fillers(hear(role(r), now.names)), saying: (r, q) => saying(hear(role(r), now.names), q), captions: (r) => captions(hear(role(r), now.names)), moved,
     boring: (r) => { const f = role(r), still = analyzeVideo(playable(f)).idle.map(([a, b]) => [a + 0.3, b - 0.3]).filter(([a, b]) => b - a > 0.3); if (!hasSound(f)) return still; const quiet = silences(f, { longest: 0.4 }); return still.flatMap(([a, b]) => quiet.map(([c, d]) => [Math.max(a, c), Math.min(b, d)]).filter(([c, d]) => d - c > 0.3)); }, // a still picture with someone speaking is not boring
-    best: (r, keep, seconds) => { const f = role(r); let h = null; try { h = hasSound(f) ? hear(f) : null; } catch { /* without the listening tool the shots decide */ } return best(f, keep, seconds, h); },
+    best: (r, keep, seconds) => { const f = role(r); let h = null; try { h = hasSound(f) ? hear(f, now.names) : null; } catch { /* without the listening tool the shots decide */ } return best(f, keep, seconds, h); },
     tight: (r, keep) => rel(tight(role(r), keep)),
     reversed: (s) => ({ path: rel(reversed(of(s), ...at(s))), set: { from: null, skip: null, full: null, subs: null } }), steady: (s) => ({ path: rel(steady(of(s))) }),
     still: (s, t) => rel(stillAt(of(s), (s.from || 0) + t * (s.rate || 1))),
