@@ -51,38 +51,15 @@ async function loadConfig() {
 }
 
 // ───────────────── HOME ─────────────────
+const STARTS = [["#/idea", "idea", "Make a film from an idea", "Name a product or topic. Get finished films to choose from."], ["#/create", "screen", "Turn a screen recording into an ad", "Record or drop a screen. It zooms where things happen."], ["#/flows", "flow", "Build a flow you can use again", "Connect steps once, then run it on every new video."]];
 async function home() {
-  const d = await api("/api/dashboard");
-  const done = d.onboarding.filter((s) => s.done).length;
-  const pct = Math.round((100 * d.week.thisWeek) / Math.max(1, d.week.goal));
-  view.innerHTML = `
-    <h1>Welcome back</h1><p class="sub">Turn screen recordings and screenshots into polished videos for every platform.</p>
-    <div class="grid g3">
-      <div class="card"><h2>This week</h2>
-        <div class="row" style="gap:18px"><div class="ring" style="--p:${Math.min(100, pct)}"><div>${d.week.thisWeek}/${esc(d.week.goal)}</div></div>
-        <div><div class="hook-line">${d.week.thisWeek >= d.week.goal ? "Goal reached 🎉" : `${d.week.goal - d.week.thisWeek} to go`}</div>
-        <div class="muted small">final videos this week</div>
-        <div style="margin-top:8px"><span class="pill ${d.week.streakWeeks ? "ok" : "grey"}">🔥 ${d.week.streakWeeks}-week streak</span></div></div></div>
-      </div>
-      <div class="card span2"><h2>Next best actions</h2>
-        ${d.next.length ? d.next.map((a, i) => `<div class="action"><span class="k">${i + 1}</span><span style="flex:1">${esc(a.label)}</span>${actionButton(a)}</div>`).join("") : `<div class="muted">You're all caught up. Make something new?</div>`}
-      </div>
-    </div>
-    <div class="grid g3" style="margin-top:18px">
-      <div class="card"><div class="row between"><h2>Get set up</h2><span class="pill">${done}/${d.onboarding.length}</span></div>
-        <div class="bar" style="background:#EEF2FF;margin:-4px 0 10px"><span style="width:${(100 * done) / d.onboarding.length}%"></span></div>
-        ${d.onboarding.map((s) => `<div class="check ${s.done ? "done" : ""}"><b>${s.done ? "✓" : ""}</b><span>${esc(s.label)}</span></div>`).join("")}
-      </div>
-      <div class="card"><h2>Due for a refresh</h2>
-        ${d.refresh.length ? d.refresh.map((r) => `<div class="action"><span style="flex:1"><b>${esc(r.name)}</b><div class="muted small">published ${r.ageDays} days ago</div></span><button class="btn sm ghost" data-remix="${esc(r.id)}">Refresh</button></div>`).join("") : `<p class="muted small">Published videos show up here when they reach your refresh cadence (${esc(CONFIG.settings.refreshDays)} days), so your ads never go stale.</p>`}
-      </div>
-      <div class="card"><h2>Your numbers</h2>
-        ${d.insights ? `<div class="grid g2"><div><div class="muted small">Impressions</div><div class="hook-line">${d.insights.totals.impressions.toLocaleString()}</div></div><div><div class="muted small">Clicks</div><div class="hook-line">${d.insights.totals.clicks.toLocaleString()}</div></div><div><div class="muted small">CTR</div><div class="hook-line">${d.insights.totals.impressions ? ((100 * d.insights.totals.clicks) / d.insights.totals.impressions).toFixed(2) : "0"}%</div></div><div><div class="muted small">Conversions</div><div class="hook-line">${d.insights.totals.conversions.toLocaleString()}</div></div></div><a class="btn sm line" style="margin-top:12px" href="#/results">See winners</a>` : `<p class="muted small">Import a results CSV from your ad platform to see which videos win, and turn winners into new variations.</p><a class="btn sm ghost" href="#/results">Import results</a>`}
-      </div>
-    </div>
-    <h2 style="margin-top:28px">Recent</h2>
-    ${projectGrid(d.recent)}`;
-  wireProjectGrid();
+  const d = await api("/api/dashboard"), todo = d.next.filter((a) => a.kind !== "onboarding"), left = d.week.goal - d.week.thisWeek;
+  view.innerHTML = `<div class="hero"><h1>Drop a video.<br>Say what you want.</h1></div>${films.composerHtml()}
+    <section class="home-sec"><h2>Or start from something else</h2><div class="ways">${STARTS.map(([to, img, name, text]) => `<a class="way" href="${to}"><i><img src="/art/${img}.jpg" alt="" loading="lazy" width="640" height="360"></i><div><b>${name}</b><span class="muted small">${text}</span></div></a>`).join("")}</div></section>
+    ${d.recent.length ? `<section class="home-sec"><div class="row between"><h2>Your latest videos</h2><a class="small" href="#/library">See all</a></div>${projectGrid(d.recent.slice(0, 4))}</section>` : ""}
+    ${d.recent.length ? `<section class="home-sec grid g3"><div class="span2"><h2>Next steps</h2>${todo.length ? todo.map((a) => `<div class="action"><span style="flex:1">${esc(a.label)}</span>${actionButton(a)}</div>`).join("") : `<p class="muted">Nothing is waiting for you.</p>`}</div>
+      <div><h2>This week</h2><p>${left <= 0 ? "Goal reached" : `${d.week.thisWeek} of ${esc(d.week.goal)} final videos`}${d.week.streakWeeks ? `, ${plural(d.week.streakWeeks, "week")} in a row` : ""}</p><div class="bar" style="margin-top:10px"><span style="width:${Math.min(100, (100 * d.week.thisWeek) / Math.max(1, d.week.goal))}%"></span></div></div></section>` : ""}`;
+  films.composer(); wireProjectGrid();
   view.querySelectorAll("[data-remix]").forEach((b) => (b.onclick = () => remixDialog(b.dataset.remix)));
   view.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.go)));
 }
@@ -96,7 +73,7 @@ function actionButton(a) {
   return `<button class="btn sm" data-go="#/create">New video</button>`;
 }
 function projectGrid(list) {
-  if (!list.length) return `<div class="card empty">No videos yet. <a href="#/create">Make your first one</a> from a screen recording.</div>`;
+  if (!list.length) return `<div class="card empty"><h2>No videos yet</h2><p style="margin-bottom:16px">Everything you make is kept here.</p><a class="btn" href="#/home">Make your first video</a></div>`;
   return `<div class="grid g4 projects">${list.map((p) => {
     const first = (p.briefIds || []).find((id) => p.renders?.[id]) || p.briefIds?.[0];
     const poster = posterOf(first, p.renders);
@@ -121,7 +98,7 @@ async function create() {
   let inner = "";
   if (s === 1) inner = `
       <div class="row" style="margin-bottom:14px"><button class="btn" id="rec-btn">● Record my screen</button><span class="muted small" id="rec-state">Records a window, tab or your whole screen right here (nothing leaves this machine).</span></div>
-      <div class="drop" id="drop"><div style="font-size:34px">⬆</div><h3>Drop a screen recording or screenshots</h3><div class="muted small">MP4, WebM, MOV, MKV, GIF · PNG, JPG, WebP — kept on this machine</div><input type="file" id="file" multiple accept="video/*,image/png,image/jpeg,image/webp,.gif,.mkv" hidden></div>
+      <div class="drop" id="drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg><h3>Drop a screen recording or screenshots</h3><div class="muted small">MP4, WebM, MOV, MKV, GIF, PNG, JPG or WebP. Kept on this computer</div><input type="file" id="file" multiple accept="video/*,image/png,image/jpeg,image/webp,.gif,.mkv" hidden></div>
       <div id="up-list" style="margin-top:14px">${draft.uploads.map((u) => `<div class="action"><span class="k">${u.kind === "video" ? "▶" : "▣"}</span><span style="flex:1"><b>${esc(u.name)}</b><div class="muted small">${u.w}×${u.h}${u.duration ? ` · ${u.duration}s · ${u.idleSeconds}s of dead air we'll cut or fast-forward` : ""}</div></span>${u.palette ? u.palette.map((c) => `<span class="sw" style="background:${esc(c)}"></span>`).join("") : ""}</div>`).join("")}</div>`;
   if (s === 2) inner = `
       ${kits.length ? `<label>Brand kit</label><div class="chips">${kits.map((k) => `<button class="chip ${draft.kitId === k.id ? "on" : ""}" data-kit="${esc(k.id)}">${(k.colors || []).slice(0, 3).map((c) => `<span class="sw" style="width:12px;height:12px;background:${esc(c)}"></span>`).join("")} ${esc(k.name)}</button>`).join("")}</div>` : `<div class="notice info">Create a brand kit once and every video uses your colours, CTA and disclosure.</div>`}
@@ -157,7 +134,7 @@ async function create() {
       <label>Frame</label><div class="chips">${[["", "auto"], ["browser", "browser"], ["window", "window"], ["phone", "phone"], ["none", "none"]].map(([v, l]) => `<button class="chip ${draft.frame === v ? "on" : ""}" data-frame="${v}">${l}</button>`).join("")}</div>
       <div class="notice info" style="margin-top:18px">This makes <b>${count} video${count === 1 ? "" : "s"}</b> (${draft.aspects.length} format${draft.aspects.length === 1 ? "" : "s"} × ${draft.durations.length} length${draft.durations.length === 1 ? "" : "s"} × ${Math.max(1, draft.hooks.length)} hook${draft.hooks.length > 1 ? "s" : ""}). Previews are free and unlimited; final renders count toward your plan.</div>`;
   }
-  view.innerHTML = `<h1>New video</h1><p class="sub">From raw screen capture to platform-ready motion graphics. Showing a product, a place or an idea instead? <a href="#/film">Make a film</a></p>
+  view.innerHTML = `<h1>Turn a screen recording into an ad</h1><p class="sub">Showing a product, a place or an idea instead? <a href="#/idea">Make a film from an idea</a></p>
     <div class="steps">${steps.map((n, i) => `<div class="${i + 1 === s ? "on" : i + 1 < s ? "done" : ""}">${i + 1 < s ? "✓" : `${i + 1}.`} ${n}</div>`).join("")}</div>
     <div class="card">${inner}</div>
     <div class="row between" style="margin-top:16px"><button class="btn line" id="back" ${s === 1 ? "disabled" : ""}>Back</button><button class="btn" id="next">${s === 4 ? "Create & preview" : "Continue"}</button></div>`;
@@ -305,7 +282,7 @@ async function project(id) {
   const [p, comments, history, versions, jobs, reasons] = await Promise.all([api(`/api/projects/${id}`), api(`/api/projects/${id}/comments`), api(`/api/projects/${id}/history`), api(`/api/projects/${id}/versions`), api("/api/jobs"), REASONS || api("/api/review-reasons")]);
   REASONS = reasons;
   if (p.autoRefreshOf && !p.seenAt) post(`/api/projects/${id}/seen`).catch(() => {});
-  const st = p.approvalState, open = p.openJobs, rendering = open.some((j) => !j.kind || j.kind === "cloud");
+  const st = p.approvalState, open = p.openJobs, rendering = open.some((j) => !j.kind || j.kind === "render" || j.kind === "cloud");
   const last = jobs.find((j) => j.projectId === id && j.status !== "queued" && j.status !== "running"), failed = last?.status === "failed" || last?.status === "cancelled" ? last : null;
   const no = st.turnedDown && history.find((h) => ["changes_requested", "rejected"].includes(h.type) && h.number === st.versionNumber), numberOf = Object.fromEntries(versions.map((v) => [v.version, v.number]));
   const finals = p.briefIds.length && p.briefIds.every((b) => p.renders?.[b]?.quality === "final" && p.renders[b].version === (versions.find((v) => v.number === st.versionNumber)?.version));
@@ -545,7 +522,7 @@ async function remixDialog(id) {
 // ───────────────── LIBRARY / KITS / RESULTS / PLAN ─────────────────
 async function library() {
   const ps = await api("/api/projects");
-  view.innerHTML = `<div class="row between"><div><h1>Videos</h1><p class="sub">${ps.length} project${ps.length === 1 ? "" : "s"}</p></div><a class="btn" href="#/create">New video</a></div>${projectGrid([...ps].reverse())}`;
+  view.innerHTML = `<div class="row between"><div><h1>Videos</h1><p class="sub">${ps.length} project${ps.length === 1 ? "" : "s"}</p></div><a class="btn" href="#/home">New video</a></div>${projectGrid([...ps].reverse())}`;
   wireProjectGrid();
 }
 async function kits() {
@@ -595,7 +572,7 @@ const setupHtml = (s, pick) => {
     <div class="card">${s.parts.map((p) => { const now = busy?.part === p.id, locked = p.needs && !s.parts.find((x) => x.id === p.needs).ready && !pick.has(p.needs);
       return `<div class="setup-part"><label class="row"><input type="checkbox" data-part="${p.id}" ${p.ready || pick.has(p.id) ? "checked" : ""} ${p.ready || p.required || busy || locked || !p.supported ? "disabled" : ""}><span><b>${esc(p.title)}</b> ${p.ready ? '<span class="pill ok">✓ ready</span>' : p.supported ? `<span class="pill grey">${p.mb} MB${p.required ? "" : ", optional"}</span>` : '<span class="pill grey">not available for this computer</span>'}<br><span class="muted small">${esc(p.why)}${p.ready ? "" : ` From ${esc(p.from)}.`}</span></span></label>
         ${now ? `<div class="bar" role="progressbar" aria-valuenow="${busy.percent}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(p.title)}"><span style="width:${busy.percent}%"></span></div><div class="muted small">${esc(busy.step)}</div>` : ""}${s.error?.part === p.id && !busy ? `<div class="notice warn">${esc(s.error.message)}</div>` : ""}</div>`; }).join("")}
-      <div class="row" style="margin-top:16px;gap:12px">${busy ? '<button class="btn line" id="set-stop">Stop</button><span class="muted small" role="status">Downloading. You can leave this page; it goes on.</span>' : need.length ? `<button class="btn" id="set-go">${s.error ? "Try again" : "Download and set up"} (${mb} MB)</button>` : s.ready ? '<a class="btn" href="#/create">Make a video</a>' : ""}${!busy ? '<button class="btn line" id="set-look">Check again</button>' : ""}</div>
+      <div class="row wrap" style="margin-top:16px;gap:12px">${busy ? '<button class="btn line" id="set-stop">Stop</button><span class="muted small" role="status">Downloading. You can leave this page; it goes on.</span>' : need.length ? `<button class="btn" id="set-go">${s.error ? "Try again" : "Download and set up"} (${mb} MB)</button>` : s.ready ? '<a class="btn" href="#/create">Make a video</a>' : ""}${!busy ? '<button class="btn line" id="set-look">Check again</button>' : ""}</div>
       <p class="muted small" style="margin-top:14px">These are free tools made by others, downloaded from their own pages and checked before use. After this, making videos works without internet.${s.freeGb != null ? ` Free space on this disk: ${s.freeGb} GB.` : ""}</p></div>`;
 };
 async function setupPage() {
@@ -622,12 +599,12 @@ async function about() {
 // ───────────────── router ─────────────────
 async function route() {
   const [, page = "home", arg] = location.hash.split("/");
-  const nav = { project: "library", edit: "library", film: arg ? "library" : "create", flow: "flows", kits: "account", plan: "account", credits: "account", setup: "account", about: "account" }[page] || page;
+  const nav = { project: "library", edit: "library", film: arg ? "library" : "home", idea: "home", create: "home", flow: "flows", kits: "account", plan: "account", credits: "account", setup: "account", about: "account" }[page] || page;
   document.querySelectorAll("[data-nav]").forEach((a) => { a.classList.toggle("on", a.dataset.nav === nav); a.toggleAttribute("aria-current", a.dataset.nav === nav); });
   closeInbox(); $("#dialog").close(); films.leave(); flows.leave();
   try {
     if (!CONFIG) { await loadConfig(); if (page === "home" && !(await api("/api/setup")).ready) return void location.replace("#/setup"); }
-    await ({ home, create, library, kits, results, plan, account: () => (CONFIG.desktop ? kits() : credits()), setup: () => setupPage(), about: () => about(), credits: () => credits(arg), project: () => project(arg), film: () => films.open(arg), flows: () => flows.open(), flow: () => flows.open(arg), edit: () => edit(arg) }[page] || home)();
+    await ({ home, create, library, kits, results, plan, account: () => kits(), setup: () => setupPage(), about: () => about(), credits: () => credits(arg), project: () => project(arg), film: () => (arg ? films.open(arg) : home()), idea: () => films.idea(), flows: () => flows.open(), flow: () => flows.open(arg), edit: () => edit(arg) }[page] || home)();
   } catch (e) { view.innerHTML = `<div class="card empty">Something went wrong: ${esc(e.message)}</div>`; }
 }
 const films = makeFilms({ $, esc, api, post, toast, view }), flows = makeFlows({ $, esc, api, post, toast, view, confirmDialog });

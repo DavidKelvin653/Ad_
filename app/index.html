@@ -3,37 +3,27 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#151515" />
   <title>Studio</title>
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/vendor/drawflow.min.css" />
   <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
-  <div class="shell">
-    <aside class="side">
-      <div class="brand"><span class="logo-dot"></span><span data-product>Studio</span></div>
-      <nav aria-label="Main">
-        <a href="#/home" data-nav="home"><i aria-hidden="true">⌂</i><span>Home</span></a>
-        <a href="#/library" data-nav="library"><i aria-hidden="true">▦</i><span>Videos</span></a>
-        <a href="#/create" data-nav="create" class="primary-nav"><i aria-hidden="true">＋</i><span>New video</span></a>
-        <a href="#/flows" data-nav="flows"><i aria-hidden="true">⌥</i><span>Flows</span></a>
-        <a href="#/results" data-nav="results"><i aria-hidden="true">↗</i><span>Results</span></a>
-        <a href="#/account" data-nav="account"><i aria-hidden="true">◍</i><span>Account</span></a>
-      </nav>
-      <div class="side-foot">
-        <div class="usage" id="usage-mini"></div>
-        <div class="muted small">Videos are made on this machine and stay here.</div>
-      </div>
-    </aside>
-    <div class="page">
-      <header class="top">
-        <div class="brand"><span class="logo-dot"></span><span data-product>Studio</span></div>
-        <button class="btn sm line" id="bell" aria-expanded="false" aria-controls="inbox"><span id="bell-text">Activity</span><b id="bell-count" hidden></b></button>
-      </header>
-      <section id="inbox" class="card" aria-label="Activity" hidden></section>
-      <main id="view"></main>
-    </div>
-  </div>
+  <header class="top">
+    <a class="brand" href="#/home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5v17l15-8.5z" /></svg><span data-product>Studio</span></a>
+    <nav aria-label="Main">
+      <a href="#/home" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>Create</span></a>
+      <a href="#/library" data-nav="library"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 9.2v5.6l4.8-2.8z" /></svg><span>Videos</span></a>
+      <a href="#/flows" data-nav="flows"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5" /><rect x="14" y="14" width="7" height="6" rx="1.5" /><path d="M10 7h4.5a3 3 0 0 1 3 3v4" /></svg><span>Flows</span></a>
+      <a href="#/results" data-nav="results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3" /></svg><span>Results</span></a>
+      <a href="#/account" data-nav="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c.8-4.2 4-6 8-6s7.2 1.8 8 6" /></svg><span>Account</span></a>
+    </nav>
+    <div class="top-end"><div class="usage small" id="usage-mini"></div>
+      <button class="btn sm line" id="bell" aria-expanded="false" aria-controls="inbox"><span id="bell-text">Activity</span><b id="bell-count" hidden></b></button></div>
+  </header>
+  <section id="inbox" class="card" aria-label="Activity" hidden></section>
+  <main id="view"></main>
   <dialog id="dialog"></dialog>
   <div id="toast" role="status"></div>
   <script src="/app.js" type="module"></script>
