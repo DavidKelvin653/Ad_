@@ -22,6 +22,7 @@ export function filmBriefs({ film, id, name, colors, logo, url, cta, tagline, di
   if ((voice && !Object.hasOwn(VOICES, voice)) || (mood && !Object.hasOwn(MOODS, mood))) throw Object.assign(new Error(`voice: one of ${Object.keys(VOICES).join(", ")}; mood: one of ${Object.keys(MOODS).join(", ")}`), { status: 400 });
   if (film.tone != null && !Object.hasOwn(TONES, film.tone)) throw Object.assign(new Error(`tone: one of ${Object.keys(TONES).join(", ")}`), { status: 400 });
   if (track && (!/\.(mp3|wav|m4a)$/i.test(track.path) || !(Number.isFinite(track.from ?? 0) && (track.from ?? 0) >= 0 && (track.from ?? 0) <= 3600))) throw Object.assign(new Error("track: {path: an uploaded mp3, wav or m4a, from: seconds into it}"), { status: 400 });
+  if (film.names != null && (typeof film.names !== "string" || film.names.length > 300)) throw Object.assign(new Error("names: one line of up to 300 letters, with commas between the names"), { status: 400 });
   { const p = captionStyleProblem(film.captionStyle); if (p) throw Object.assign(new Error(p), { status: 400 }); }
   if (film.musicDb != null && !(Number.isFinite(film.musicDb) && film.musicDb >= -24 && film.musicDb <= 6)) throw Object.assign(new Error("musicDb: -24 to 6"), { status: 400 });
   const others = film.openings ?? [], said = new Set([JSON.stringify(first?.lines)]);

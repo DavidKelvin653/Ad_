@@ -1,6 +1,6 @@
 {
   "name": "ai-commercial-studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local-first advertising video studio built on HyperFrames (HTML to MP4) — no subscription, no GPU required.",
   "scripts": {
     "doctor": "node scripts/doctor.mjs",
@@ -23,6 +23,7 @@
     "keys": "node scripts/keys.mjs",
     "cleanup": "node scripts/cleanup.mjs",
     "worker": "node server/worker.mjs",
+    "models:sharper": "node scripts/models.mjs sharper",
     "models:hearing": "node scripts/models.mjs hearing",
     "models:expressive": "node scripts/models.mjs expressive",
     "models:cutout": "node scripts/models.mjs cutout",
