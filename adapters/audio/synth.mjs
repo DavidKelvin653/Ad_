@@ -18,7 +18,7 @@ function mulberry32(a) {
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
 // Moods: root note + chord progression (semitone offsets from root).
-const MOODS = {
+export const MOODS = {
   confident: { root: 45, bpm: 112, prog: [[0, 7, 12, 15, 19], [-4, 3, 8, 12, 15], [3, 10, 15, 19, 22], [-2, 5, 10, 14, 17]] }, // Am F C G
   bright: { root: 48, bpm: 118, prog: [[0, 7, 12, 16, 19], [-3, 4, 9, 12, 16], [5, 12, 17, 21, 24], [7, 14, 19, 23, 26]] }, // C Am F G
   calm: { root: 50, bpm: 96, prog: [[0, 7, 12, 16, 21], [-5, 2, 7, 11, 14], [-3, 4, 9, 12, 16], [-7, 0, 5, 9, 12]] }, // D A Bm G

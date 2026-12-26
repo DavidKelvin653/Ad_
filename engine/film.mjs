@@ -9,7 +9,7 @@ import { TYPES, WORLDS, SHOTS, SIMS, TRANSITIONS, LOOKS, LIMITS, filmClaims } fr
 import { EXPRESSIVE, expressivePresent } from "../adapters/voice/expressive.mjs";
 import { spoken, VOICES, TONES, placeNarration } from "../adapters/voice/voice.mjs";
 import { speechTime, withOpening, MAX_OPENINGS, SCENE_LINES } from "../app/timeline.mjs";
-import { ASPECTS } from "../templates/shared/base.mjs";
+import { ASPECTS, MOTION_FILE } from "../templates/shared/base.mjs";
 
 export const filmOptions = () => ({ types: TYPES, worlds: WORLDS, shots: SHOTS, sims: SIMS, transitions: TRANSITIONS, looks: Object.keys(LOOKS), limits: LIMITS, aspects: Object.keys(ASPECTS), voices: expressivePresent() ? VOICES : Object.fromEntries(Object.entries(VOICES).map(([k, l]) => [k, Object.hasOwn(EXPRESSIVE, k) ? `${l}: needs a free 1 GB download` : l])), tones: Object.fromEntries(Object.entries(TONES).map(([k, t]) => [k, t.label])), moods: MOODS });
 export const MOODS = { confident: "Confident", bright: "Bright", calm: "Calm", none: "No music" };
@@ -61,7 +61,7 @@ export function livePage(brief, { nonce, fileUrl, height = 540, spoken = {} }) {
 }
 /** Library files a live page asks for. Nothing else can be reached through here. */
 export function liveFile(kind, name) {
-  if (kind === "vendor") return name === "gsap.min.js" ? path.join(PKG_ROOT, "node_modules/gsap/dist/gsap.min.js") : name === "film.js" ? fileURLToPath(STAGE_FILE) : null;
+  if (kind === "vendor") return name === "motion.js" ? MOTION_FILE : name === "film.js" ? fileURLToPath(STAGE_FILE) : null;
   if (kind !== "fonts" || !/^[a-z0-9-]+\.woff2$/.test(name)) return null;
   for (const p of ["inter", "manrope", "playfair-display", "space-grotesk"]) { const f = path.join(PKG_ROOT, "node_modules/@fontsource", p, "files", name); if (fs.existsSync(f)) return f; }
   return null;

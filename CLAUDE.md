@@ -7,8 +7,8 @@ Local-first ad videos: structured brief (JSON) -> deterministic template -> Hype
 - Telemetry is off (`HYPERFRAMES_NO_TELEMETRY=1` is set by `scripts/lib/hf.mjs`; also `npx hyperframes telemetry disable`).
 - Every benefit/feature title on screen must be listed in the brief's `verifiedClaims`. Do not invent prices, testimonials, capabilities or results.
 - Media must come from `assets/` or `projects/`; never fetch remote URLs implicitly. Real user media goes in `assets/user/` (git-ignored).
-- GSAP and fonts are vendored into each project (no CDN), so renders work offline once `npm ci` has run.
-- HyperFrames rules that matter here: no CSS transform on elements GSAP transforms; never tween transforms on `.clip` elements (animate an inner child); use `fromTo` for chained camera moves; everything is a function of timeline time.
+- `templates/shared/motion.js` (our own timeline, no GSAP: its licence restricts tools like this one; never add it back) and fonts are vendored into each project (no CDN), so renders work offline once `npm ci` has run.
+- HyperFrames rules that matter here: no CSS transform on elements Motion transforms; never tween transforms on `.clip` elements (animate an inner child); use `fromTo` for chained camera moves; everything is a function of timeline time.
 
 ## Workflow for a new ad
 1. Write `briefs/<id>.json` (copy an example; category = motion-graphics | product-commercial | software-business | tool-stack | kinetic | cinematic | story | screencast | explainer | model-3d | film).
@@ -27,8 +27,12 @@ Films: `templates/film/` (docs/FILM.md). Edit `world.src.mjs`, then `node script
 
 Flows: `engine/flows.mjs` (docs/FLOWS.md). A step only calls the studio's own endpoints through `call`; never give it a shortcut past a check or an approval.
 
+Editing by prompt: rules in `app/prompt.mjs` (shared by app and engine; no model decides an edit), footage work in `engine/edit.mjs` (always new files, never the original), endpoint `POST /api/film/prompt`. A new timeline ability needs a sentence that reaches it, a test in `tests/prompt.test.mjs` and a line in docs/FILM.md.
+
 Costs: `engine/ledger.mjs` (SQLite, micro-USD), `engine/compute.mjs`, `engine/providers.mjs`; providers stay unapproved and `ACS_LOCAL_ONLY` on unless the owner asks. Never approve a provider or spend on their behalf. Mock costs are simulated: label them so.
 
 Campaigns: `campaigns/<name>.mjs` + `npm run campaign` (see README). Systeme.io screenshots live in `assets/user/systeme/` (git-ignored, also ignored when copied into `projects/sys-*/assets/media/` and `projects/auto-*/assets/media/`).
 
 Templates: `templates/<category>/build.mjs` (layout in container units: one design for 16:9, 9:16, 1:1 and half-res previews).
+
+Public app: `npm run release` (scripts/release.mjs) packs only the folders it names, and stops at a private word. `desktop/start.mjs` starts the download, `engine/setup.mjs` fetches FFmpeg, the browser and voices after the person's yes; every download there has a fixed version, size and fingerprint. The app promises "no usage statistics": a new library must be checked for reporting (`scripts/lib/tools.mjs` switches it off). docs/PUBLIC_APP.md.

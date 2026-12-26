@@ -1,0 +1,28 @@
+AI COMMERCIAL STUDIO
+
+Makes advertising and explainer videos on your own computer. No account, no subscription, nothing uploaded.
+
+
+START
+
+  Windows   Double-click "Start Studio.cmd".
+            If a blue window says "Windows protected your PC": press "More info", then "Run anyway".
+  Mac       Right-click "Start Studio.command", choose Open, then Open again.
+            If the Mac refuses: System Settings, Privacy & Security, scroll down, "Open Anyway".
+  Linux     Run ./start-studio.sh
+
+These warnings appear because the app is not signed with a paid certificate.
+Unpack the whole folder first; the app cannot start from inside the zip.
+
+The app opens in your browser. The first time, press one button under "Getting ready": it downloads two free tools
+(about 60 and 115 MB). After that you can make videos without internet.
+
+
+GOOD TO KNOW
+
+  Your projects and videos    the folder "AI Commercial Studio" in your home folder
+  Free tools and voices       the folders ".cache/ai-commercial-studio" and ".cache/hyperframes" in your home folder
+  Update                      quit the app, delete this program folder, unpack the new one. Your videos stay.
+  Remove                      delete this program folder and the folders above.
+  Needs                       Windows 10 or later, macOS 13 or later, or 64-bit Linux; 8 GB of memory advised, 4 GB with small settings;
+                              3 GB of free disk space.

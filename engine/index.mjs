@@ -64,9 +64,9 @@ export async function produce(brief, { quality = "preview", pack = false, onProg
   const caps = await detectCapabilities();
   const warnings = [];
   if (brief.voice?.mode === "kokoro" && !(caps.models.kokoroRuntime && caps.models.kokoroModel)) {
-    if (!allowFallback) throw new Error("narration needs the local voice model: run `npm run models:voice`, or set voice.mode to none");
+    if (!allowFallback) throw new Error("the speaking voices are not installed: get them under Account → Set-up (npm run models:voice), or turn the voice off");
     brief = { ...brief, voice: { mode: "none" } };
-    warnings.push("voice-over skipped: the local voice model is not installed (npm run models:voice)");
+    warnings.push("voice-over skipped: the speaking voices are not installed (Account → Set-up, or npm run models:voice)");
   }
   if (wantsHardware(brief) && !hardwareEncoder()) warnings.push("no working hardware encoder on this machine: encoded on the CPU");
   const plan = renderPlan({ kind: ["film", "model-3d"].includes(brief.category) ? "film" : "page" });

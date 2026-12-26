@@ -47,7 +47,7 @@ async function loadConfig() {
   document.querySelectorAll("[data-product]").forEach((e) => (e.textContent = CONFIG.productName));
   const p = CONFIG.plan, used = CONFIG.usage.finalRenders;
   const cap = p.rendersPerMonth;
-  $("#usage-mini").innerHTML = `<b>${esc(p.name)} plan</b> · ${used}${cap ? ` / ${cap}` : ""} final videos this month<div class="bar"><span style="width:${cap ? Math.min(100, (100 * used) / cap) : 12}%"></span></div>`;
+  $("#usage-mini").innerHTML = `${CONFIG.desktop ? "" : `<b>${esc(p.name)} plan</b> · `}${used}${cap ? ` / ${cap}` : ""} final videos this month${cap ? `<div class="bar"><span style="width:${Math.min(100, (100 * used) / cap)}%"></span></div>` : ""}`;
 }
 
 // ───────────────── HOME ─────────────────
@@ -434,7 +434,7 @@ async function edit(id) {
 }
 
 // ───────────────── ACCOUNT: credits, brand kits, plan ─────────────────
-const accountTabs = (on) => `<nav class="tabs" aria-label="Account">${[["credits", "Credits"], ["kits", "Brand kits"], ["plan", "Plan & settings"]].map(([k, l]) => `<a href="#/${k}" class="${on === k ? "on" : ""}" ${on === k ? 'aria-current="page"' : ""}>${l.replace("&", "&amp;")}</a>`).join("")}</nav>`;
+const accountTabs = (on) => `<nav class="tabs" aria-label="Account">${[...(CONFIG?.desktop ? [] : [["credits", "Credits"]]), ["kits", "Brand kits"], ["plan", CONFIG?.desktop ? "Settings" : "Plan & settings"], ["setup", "Set-up"], ["about", "About"]].map(([k, l]) => `<a href="#/${k}" class="${on === k ? "on" : ""}" ${on === k ? 'aria-current="page"' : ""}>${l.replace("&", "&amp;")}</a>`).join("")}</nav>`;
 const usd = (m) => { const v = Math.abs(m) / 1e6; return `${m < 0 ? "−" : ""}$${v.toFixed(v && v < 0.1 ? 4 : 2)}`; };
 const price = (minor, cur) => new Intl.NumberFormat([], { style: "currency", currency: cur }).format(minor / 100);
 async function credits(ref) {
@@ -573,10 +573,10 @@ async function plan() {
   await loadConfig();
   const cur = CONFIG.plan.plan;
   const fmt = (v) => (v == null ? "Unlimited" : v);
-  view.innerHTML = `${accountTabs("plan")}<h1>Plan &amp; settings</h1><p class="sub">You're on <b>${esc(CONFIG.plan.name)}</b>: ${CONFIG.usage.finalRenders} final videos this month. Previews are always unlimited.</p>
+  view.innerHTML = `${accountTabs("plan")}${CONFIG.desktop ? `<h1>Settings</h1><p class="sub">Everything runs on your computer: no subscription, no limits.</p>` : `<h1>Plan &amp; settings</h1><p class="sub">You're on <b>${esc(CONFIG.plan.name)}</b>: ${CONFIG.usage.finalRenders} final videos this month. Previews are always unlimited.</p>
     <div class="grid g4">${Object.entries(CONFIG.plans).map(([k, p]) => `<div class="card plan ${k === cur ? "cur" : ""}"><h3>${esc(p.name)}</h3>${k === cur ? `<span class="pill">current</span>` : ""}
       <ul style="margin:10px 0 0 18px;font-size:13.5px;line-height:1.9"><li>${fmt(p.rendersPerMonth)} final videos / month</li><li>${p.watermark ? "Small watermark" : "No watermark"}</li><li>${fmt(p.brandKits)} brand kit${p.brandKits === 1 ? "" : "s"}</li><li>Up to ${p.variantsPerRender} hook variants at once</li><li>${p.seats} seat${p.seats === 1 ? "" : "s"}</li></ul></div>`).join("")}</div>
-    <p class="muted small" style="margin-top:10px">Plans are set by your administrator or licence (studio-data/license.json).</p>
+    <p class="muted small" style="margin-top:10px">Plans are set by your administrator or licence (studio-data/license.json).</p>`}
     <div class="card" style="margin-top:18px"><h2>Settings</h2><div class="grid g3">
       <div><label>Weekly video goal</label><input type="number" id="s-goal" min="1" max="50" value="${esc(CONFIG.settings.weeklyGoal)}"></div>
       <div><label>Refresh published ads after (days)</label><input type="number" id="s-refresh" min="3" max="90" value="${esc(CONFIG.settings.refreshDays)}"></div>
@@ -588,15 +588,46 @@ async function plan() {
   $("#s-save").onclick = async () => { await api("/api/settings", { method: "PUT", body: JSON.stringify({ weeklyGoal: Number($("#s-goal").value), refreshDays: Number($("#s-refresh").value), productName: $("#s-name").value.trim() || "Studio", autoRefresh: $("#s-auto").checked, ...(CONFIG.me.scopes.includes("approve") ? { requireApproval: $("#s-approval").checked } : {}) }) }); await loadConfig(); toast("Saved"); };
 }
 
+// ───────────────── SET-UP: what this computer still needs ─────────────────
+const setupHtml = (s, pick) => {
+  const busy = s.running, todo = s.parts.filter((p) => !p.ready && p.supported), need = todo.filter((p) => pick.has(p.id)), mb = need.reduce((n, p) => n + p.mb, 0);
+  return `${accountTabs("setup")}<h1>${s.ready ? "Your computer is ready" : "Getting ready"}</h1><p class="sub">${s.ready ? "Everything needed to make videos is here." : "The app needs two free tools on this computer. Press the button once; it does the rest."}</p>
+    <div class="card">${s.parts.map((p) => { const now = busy?.part === p.id, locked = p.needs && !s.parts.find((x) => x.id === p.needs).ready && !pick.has(p.needs);
+      return `<div class="setup-part"><label class="row"><input type="checkbox" data-part="${p.id}" ${p.ready || pick.has(p.id) ? "checked" : ""} ${p.ready || p.required || busy || locked || !p.supported ? "disabled" : ""}><span><b>${esc(p.title)}</b> ${p.ready ? '<span class="pill ok">✓ ready</span>' : p.supported ? `<span class="pill grey">${p.mb} MB${p.required ? "" : ", optional"}</span>` : '<span class="pill grey">not available for this computer</span>'}<br><span class="muted small">${esc(p.why)}${p.ready ? "" : ` From ${esc(p.from)}.`}</span></span></label>
+        ${now ? `<div class="bar" role="progressbar" aria-valuenow="${busy.percent}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(p.title)}"><span style="width:${busy.percent}%"></span></div><div class="muted small">${esc(busy.step)}</div>` : ""}${s.error?.part === p.id && !busy ? `<div class="notice warn">${esc(s.error.message)}</div>` : ""}</div>`; }).join("")}
+      <div class="row" style="margin-top:16px;gap:12px">${busy ? '<button class="btn line" id="set-stop">Stop</button><span class="muted small" role="status">Downloading. You can leave this page; it goes on.</span>' : need.length ? `<button class="btn" id="set-go">${s.error ? "Try again" : "Download and set up"} (${mb} MB)</button>` : s.ready ? '<a class="btn" href="#/create">Make a video</a>' : ""}${!busy ? '<button class="btn line" id="set-look">Check again</button>' : ""}</div>
+      <p class="muted small" style="margin-top:14px">These are free tools made by others, downloaded from their own pages and checked before use. After this, making videos works without internet.${s.freeGb != null ? ` Free space on this disk: ${s.freeGb} GB.` : ""}</p></div>`;
+};
+async function setupPage() {
+  let s = await api("/api/setup"); const pick = new Set(s.parts.filter((p) => p.required && !p.ready).map((p) => p.id)), here = () => location.hash.startsWith("#/setup");
+  const draw = () => {
+    if (!here()) return; view.innerHTML = setupHtml(s, pick); view.querySelectorAll("[data-part]").forEach((c) => (c.onchange = () => { c.checked ? pick.add(c.dataset.part) : pick.delete(c.dataset.part); for (const p of s.parts) if (p.needs === c.dataset.part && !c.checked) pick.delete(p.id); draw(); $(`[data-part="${c.dataset.part}"]`).focus(); }));
+    if ($("#set-go")) $("#set-go").onclick = async (e) => { e.target.disabled = true; try { s = await post("/api/setup", { parts: s.parts.filter((p) => pick.has(p.id) && !p.ready).map((p) => p.id) }); draw(); watchIt(); } catch (x) { toast(x.message); draw(); } };
+    if ($("#set-stop")) $("#set-stop").onclick = () => api("/api/setup", { method: "DELETE" });
+    if ($("#set-look")) $("#set-look").onclick = async (e) => { e.target.disabled = true; s = await api("/api/setup?fresh=1"); draw(); };
+  };
+  const watchIt = async () => { while (here() && s.running) { await new Promise((r) => setTimeout(r, 700)); s = await api("/api/setup").catch(() => s); draw(); } };
+  draw(); watchIt();
+}
+
+// ───────────────── ABOUT: privacy, licences, quit ─────────────────
+async function about() {
+  view.innerHTML = `${accountTabs("about")}<h1>About</h1><p class="sub">${esc(CONFIG.productName)}, version ${esc(CONFIG.version)}</p>
+    <div class="grid g3"><div class="card span2"><h2>Your privacy</h2><ul class="plain"><li>Your files, scripts and videos stay on this computer. There is no account and nothing is uploaded.</li><li>The app sends no usage statistics.</li><li>It goes online only when you ask: to download the free tools under Set-up, or to use a service you connect yourself.</li></ul></div>
+      <div class="card"><h2>Free software inside</h2><p class="small">This app stands on the work of others. Their names and licences are in <a href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">the notices</a>.</p><p class="small">You own the videos you make. Check the licence of music, pictures and fonts that you add yourself.</p></div></div>
+    ${CONFIG.desktop ? '<div class="card" style="margin-top:18px"><h2>Close the app</h2><p class="muted small">Stops the app. A video that is being made goes on at the next start.</p><button class="btn line" id="a-quit">Quit</button></div>' : ""}`;
+  if ($("#a-quit")) $("#a-quit").onclick = async () => { await post("/api/quit"); document.body.innerHTML = '<div class="card empty" style="margin:15vh auto;max-width:420px"><h2>The app is closed</h2><p>You can close this tab. Start it again with the same file as before.</p></div>'; };
+}
+
 // ───────────────── router ─────────────────
 async function route() {
   const [, page = "home", arg] = location.hash.split("/");
-  const nav = { project: "library", edit: "library", film: arg ? "library" : "create", flow: "flows", kits: "account", plan: "account", credits: "account" }[page] || page;
+  const nav = { project: "library", edit: "library", film: arg ? "library" : "create", flow: "flows", kits: "account", plan: "account", credits: "account", setup: "account", about: "account" }[page] || page;
   document.querySelectorAll("[data-nav]").forEach((a) => { a.classList.toggle("on", a.dataset.nav === nav); a.toggleAttribute("aria-current", a.dataset.nav === nav); });
   closeInbox(); $("#dialog").close(); films.leave(); flows.leave();
   try {
-    if (!CONFIG) await loadConfig();
-    await ({ home, create, library, kits, results, plan, account: () => credits(), credits: () => credits(arg), project: () => project(arg), film: () => films.open(arg), flows: () => flows.open(), flow: () => flows.open(arg), edit: () => edit(arg) }[page] || home)();
+    if (!CONFIG) { await loadConfig(); if (page === "home" && !(await api("/api/setup")).ready) return void location.replace("#/setup"); }
+    await ({ home, create, library, kits, results, plan, account: () => (CONFIG.desktop ? kits() : credits()), setup: () => setupPage(), about: () => about(), credits: () => credits(arg), project: () => project(arg), film: () => films.open(arg), flows: () => flows.open(), flow: () => flows.open(arg), edit: () => edit(arg) }[page] || home)();
   } catch (e) { view.innerHTML = `<div class="card empty">Something went wrong: ${esc(e.message)}</div>`; }
 }
 const films = makeFilms({ $, esc, api, post, toast, view }), flows = makeFlows({ $, esc, api, post, toast, view, confirmDialog });

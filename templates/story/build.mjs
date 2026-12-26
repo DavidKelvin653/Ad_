@@ -208,7 +208,7 @@ ${CAPTION_CSS}
     }).join("");
     const chips = steps.map((s, k) => `<div class="step" id="st-${i}-${k}"><i>${k + 1}</i>${esc(s.label)}</div>`).join("");
     return `<section id="fix${i}" class="clip scene" ${sc(`fix${i}`)} data-track-index="1" style="z-index:2"><div class="inner fix-in" id="fx-${i}">
-        <div class="fx-head" id="fh-${i}"><div class="fx-kick">${icon("bolt", "")}${esc(f.kicker || "Inside Systeme.io")}</div><div class="fx-title">${esc(f.title)}</div></div>
+        <div class="fx-head" id="fh-${i}"><div class="fx-kick">${icon("bolt", "")}${esc(f.kicker || "How it works")}</div><div class="fx-title">${esc(f.title)}</div></div>
         <div class="fx-card-pos" id="fp-${i}" style="${pos}"><div class="fx-card" id="fc-${i}" data-layout-allow-overlap><div class="fx-crop"><img id="fi-${i}" src="${esc(src)}" alt="${esc(f.title)} screen" style="${img}"/></div>${pins}</div></div>
         <div class="steps" style="${stepsPos}">${chips}</div>
       </div></section>`;

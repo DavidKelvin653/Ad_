@@ -1,6 +1,6 @@
 // Access control for the studio server.
 //   master token  ACS_API_TOKEN: every scope, including admin (budgets, providers, wallets, webhooks, keys)
-//   scoped keys   created with `npm run keys -- create --name torchgrowth --scopes read,render`; only a hash is stored
+//   scoped keys   created with `npm run keys -- create --name my-app --scopes read,render`; only a hash is stored
 //   local use     no token, no header, loopback bind: read/render/spend are open to this machine; admin never is
 // The web app exchanges a token for an HttpOnly, SameSite=Strict session cookie, so no key reaches page scripts.
 import crypto from "node:crypto";

@@ -101,7 +101,7 @@ test("every category generates for every aspect ratio, brand text flows through"
         assert.ok(html.includes(`data-width="${A.w}" data-height="${A.h}"`), `${id} canvas`);
         assert.ok(html.includes("Changed CTA"), `${id} cta`);
         assert.ok(!html.includes("cdn.jsdelivr"), `${id} must not load from a CDN`);
-        assert.ok(fs.existsSync(path.join(dir, "assets/vendor/gsap.min.js")));
+        assert.ok(fs.existsSync(path.join(dir, "assets/vendor/motion.js")));
         fs.rmSync(dir, { recursive: true, force: true });
       } finally {
         fs.rmSync(tmp, { force: true });

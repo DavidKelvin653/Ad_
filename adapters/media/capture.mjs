@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { ROOT } from "../../scripts/lib/brief.mjs";
 import { hyperframesCli } from "../../scripts/lib/hf.mjs";
 
-function browserPath() {
+export function browserPath() {
   if (process.env.ACS_CHROME_PATH) return process.env.ACS_CHROME_PATH;
   try {
     const r = hyperframesCli(["browser", "path"], { allowFail: true });

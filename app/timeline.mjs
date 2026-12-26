@@ -42,6 +42,29 @@ export const setFilm = (film, patch) => edit(film, (s, f) => { for (const [k, v]
 export const setKey = (film, id, key) => { const i = at(film, id); if (!Number.isFinite(key?.t)) no("a key needs t"); return edit(film, (s) => { const t = snap(Math.max(0, key.t)), l = (s[i].keys || []).filter((k) => k.t !== t), old = (s[i].keys || []).find((k) => k.t === t); s[i].keys = [...l, { ...old, ...key, t }].sort((a, b) => a.t - b.t); }); };
 export const removeKey = (film, id, t) => { const i = at(film, id); return edit(film, (s) => { s[i].keys = (s[i].keys || []).filter((k) => Math.abs(k.t - t) > 0.5 / FPS); if (!s[i].keys.length) delete s[i].keys; }); };
 
+/** Take the seconds `a` to `b` of the film away. What is left of a scene keeps its place in its own motion; scraps under half a second go too. */
+export const cutRange = (film, a, b) => {
+  if (!(Number.isFinite(a) && Number.isFinite(b) && b > a)) no("a cut needs a beginning and a later end"); let f = film; const whole = length(film); a = Math.max(0, snap(a)); b = Math.min(whole, snap(b)); if (a >= whole) no("the film is shorter than that"); if (b - a > whole - MIN) no("that would leave nothing");
+  for (const { id, start, dur } of starts(film).reverse()) {
+    const from = Math.max(a, start) - start, to = Math.min(b, start + dur) - start; if (to <= from + 1e-6) continue; const before = from, after = dur - to;
+    if (before < 0.5 && after < 0.5) { f = remove(f, id); continue; }
+    if (before >= MIN && after >= MIN) { const n = f.scenes.findIndex((s) => s.id === id); f = split(f, id, before, true); f = trim(f, f.scenes[n + 1].id, after, "start"); } else if (after > before) f = trim(f, id, after, "start"); else f = trim(f, id, before);
+  }
+  return f;
+};
+/** Play a clip `k` times as fast, showing the same piece of it; any other scene is made shorter or longer instead. */
+export const speed = (film, id, k) => { const i = at(film, id); if (!(k >= 0.1 && k <= 10)) no("speed: 0.1 to 10 times"); return edit(film, (s) => { const x = s[i]; if (x.type !== "clip") return void (x.dur = fit(x.dur / k)); const was = x.rate || 1, now = Math.min(4, Math.max(0.25, +(was * k).toFixed(3))); x.dur = fit((x.dur * was) / now); if (now === 1) delete x.rate; else x.rate = now; }); };
+/** Make the whole film last `seconds`, every scene in proportion. */
+export const lasting = (film, seconds) => { const n = film.scenes.length; if (!(seconds >= n * MIN && seconds <= n * MAX)) no(`${n} scenes can last ${n * MIN} to ${n * MAX} seconds`); let f = film; for (let turn = 0; turn < 12 && Math.abs(length(f) - seconds) > 0.02; turn++) { const k = seconds / length(f); f = edit(f, (s) => s.forEach((x) => { x.dur = fit(x.dur * k); })); } return f; };
+/** Go on with the clip of scene `id` after it, in as many scenes as are needed to show it up to `end` seconds of the clip, as far as a film can hold it. */
+export const continueClip = (film, id, end, most = 180) => {
+  let f = film, i = at(f, id); const base = f.scenes[i], rate = base.rate || 1; let from = base.from || 0; f = update(f, id, { dur: Math.min(MAX, (end - from) / rate, most - (length(f) - base.dur)) }); from += f.scenes[i].dur * rate;
+  while (f.scenes.length < MAX_SCENES) { const d = Math.min(MAX, (end - from) / rate, most - length(f)); if (d < MIN) break; const { lines, accent, kicker, text, say, in: _, inFor, skip, full, ...rest } = base; f = insert(f, { ...rest, id: base.id, from: +from.toFixed(3), dur: d }, ++i); from += f.scenes[i].dur * rate; }
+  return f;
+};
+/** Change the picture of a clip or an image: light, contrast, colour, warmth… `null` takes one back, `{}` as whole patch changes nothing. */
+export const adjust = (film, id, patch) => { const i = at(film, id); if (!["clip", "image"].includes(film.scenes[i].type)) no("only clips and pictures can be adjusted this way"); return edit(film, (s) => { const a = { ...s[i].adjust }; for (const [k, v] of Object.entries(patch || {})) if (v === null) delete a[k]; else a[k] = v; if (Object.keys(a).length) s[i].adjust = a; else delete s[i].adjust; }); };
+
 // ── openings: other first words for the same film, each made into its own video ──
 export const MAX_OPENINGS = 5, SCENE_LINES = 4;
 export const openingScene = (film) => film.scenes.find((s) => s.lines?.length);
@@ -63,7 +86,7 @@ export const draftVoice = (film) => edit(film, (s) => s.forEach((x) => {
 /** Make every scene long enough for its voice. `seconds`: measured lengths by scene id; others are estimated. Scenes are never shortened. */
 export const fitVoice = (film, seconds = {}) => edit(film, (s) => s.forEach((x, i) => { if (x.say) x.dur = fit(Math.max(x.dur, Math.ceil((LEAD + (seconds[x.id] ?? speechTime(x.say)) + (i === s.length - 1 ? 1 : 0.35)) * 10) / 10)); }));
 
-const OPS = { move: (f, o) => move(f, o.id, o.to), trim: (f, o) => trim(f, o.id, o.dur, o.edge), split: (f, o) => split(f, o.id, o.at), duplicate: (f, o) => duplicate(f, o.id), remove: (f, o) => remove(f, o.id), insert: (f, o) => insert(f, o.scene, o.to), update: (f, o) => update(f, o.id, o.set || {}), setKey: (f, o) => setKey(f, o.id, o.key), removeKey: (f, o) => removeKey(f, o.id, o.t), draftVoice: (f) => draftVoice(f), fitVoice: (f, o) => fitVoice(f, o.seconds), film: (f, o) => setFilm(f, o.set || {}) };
+const OPS = { move: (f, o) => move(f, o.id, o.to), trim: (f, o) => trim(f, o.id, o.dur, o.edge), split: (f, o) => split(f, o.id, o.at), duplicate: (f, o) => duplicate(f, o.id), remove: (f, o) => remove(f, o.id), insert: (f, o) => insert(f, o.scene, o.to), update: (f, o) => update(f, o.id, o.set || {}), setKey: (f, o) => setKey(f, o.id, o.key), removeKey: (f, o) => removeKey(f, o.id, o.t), draftVoice: (f) => draftVoice(f), fitVoice: (f, o) => fitVoice(f, o.seconds), film: (f, o) => setFilm(f, o.set || {}), cutRange: (f, o) => cutRange(f, o.from, o.to), speed: (f, o) => speed(f, o.id, o.by), lasting: (f, o) => lasting(f, o.seconds), adjust: (f, o) => adjust(f, o.id, o.set) };
 /** Apply a list of edits written as data, e.g. [{op: "trim", id: "s2", dur: 3}]. All or none. */
 export const apply = (film, edits) => { if (!Array.isArray(edits) || edits.length > 200) no("edits: a list of up to 200"); return edits.reduce((f, e, n) => { if (!e || !Object.hasOwn(OPS, e.op)) no(`edit ${n + 1}: op must be one of ${Object.keys(OPS).join(", ")}`); try { return OPS[e.op](f, e); } catch (x) { no(`edit ${n + 1} (${e.op}): ${x.message}`); } }, open(film)); };
 

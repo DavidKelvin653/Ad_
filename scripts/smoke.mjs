@@ -8,7 +8,7 @@ import { probe } from "../adapters/media/ffmpeg.mjs";
 
 const dir = path.join(ROOT, "tests/smoke");
 fs.mkdirSync(path.join(dir, "assets/vendor"), { recursive: true });
-fs.copyFileSync(path.join(PKG_ROOT, "node_modules/gsap/dist/gsap.min.js"), path.join(dir, "assets/vendor/gsap.min.js"));
+fs.copyFileSync(path.join(PKG_ROOT, "templates/shared/motion.js"), path.join(dir, "assets/vendor/motion.js"));
 const out = path.join(ROOT, "outputs/smoke/smoke.mp4");
 fs.mkdirSync(path.dirname(out), { recursive: true });
 const t0 = Date.now();

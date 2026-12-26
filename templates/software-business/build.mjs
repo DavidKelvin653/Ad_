@@ -133,7 +133,7 @@ ${audioHtml(ctx.audio, total)}`;
       const R = document.getElementById("root"), W = R.clientWidth / 100, H = R.clientHeight / 100, M = Math.min(W, H);
       const lap = document.getElementById("laptop"), lw = lap.offsetWidth, lh = lap.offsetHeight;
       const lx = 50 * W - lw / 2, ly = ${cls === "ar-tall" ? "44 * H" : cls === "ar-square" ? "52 * H" : "54 * H"} - lh / 2;
-      gsap.set(lap, { x: lx - 50 * W, y: ly - 50 * H });
+      Motion.set(lap, { x: lx - 50 * W, y: ly - 50 * H });
       const scr = document.getElementById("screen");
       const sx = lx + scr.offsetLeft, sy = ly + scr.offsetTop, sw = scr.offsetWidth, shh = scr.offsetHeight;
       const camFor = (f) => {
@@ -142,8 +142,8 @@ ${audioHtml(ctx.audio, total)}`;
         const cx = sx + (fx + fw / 2) * sw, cy = sy + (fy + fh / 2) * shh;
         return { x: TG[0] * 100 * W - cx * z, y: TG[1] * 100 * H - cy * z, scale: z };
       };
-      gsap.set(".hl", { opacity: 0 });
-      gsap.set(".hl-step", { opacity: 0 });
+      Motion.set(".hl", { opacity: 0 });
+      Motion.set(".hl-step", { opacity: 0 });
       // cursor as an explicit chain of fromTo moves (robust under out-of-order seeking)
       let cur = { x: 0.7 * sw, y: 0.8 * shh, opacity: 0, scale: 1 };
       const curTo = (to, at, dur, ease = "power2.inOut") => { const n = { ...cur, ...to }; tl.fromTo("#cursor", { ...cur }, { ...n, duration: dur, ease, immediateRender: false }, at); cur = n; };
@@ -173,7 +173,7 @@ ${audioHtml(ctx.audio, total)}`;
       }
       // FEATURES: swap to the feature screen, dolly to its region, highlight, cursor, caption
       const roles = [...new Set(["hero", ...F.map((f) => f.role)])];
-      roles.forEach((r) => gsap.set("#shot-" + r, { opacity: r === "hero" ? 1 : 0 }));
+      roles.forEach((r) => Motion.set("#shot-" + r, { opacity: r === "hero" ? 1 : 0 }));
       let prevRole = "hero", cam = { x: (sx + sw * 0.5) * (1 - 1.06), y: (sy + shh * 0.5) * (1 - 1.06), scale: 1.06 };
       const camTo = (to, at, dur, ease) => { tl.fromTo("#cam", { ...cam }, { ...to, duration: dur, ease, immediateRender: false }, at); cam = to; };
       F.forEach((f, i) => {

@@ -23,7 +23,7 @@ export const EXPRESSIVE_FILES = [
 ].map(([name, size, sha256]) => ({ name, size, sha256, url: `${REPO}/${name === "tokenizer.json" ? "" : "onnx/"}${name}`, file: path.join(EXPRESSIVE_DIR, name) }));
 export const expressivePresent = () => EXPRESSIVE_FILES.every((f) => fs.existsSync(f.file) && fs.statSync(f.file).size === f.size);
 export const EXPRESSIVE_GB = 2.5; // free memory it needs, with a margin
-const NEEDS = "the expressive voice is not installed. Run `npm run models:expressive` once (about 1 GB, free), or choose another voice";
+const NEEDS = "the expressive voice is not installed. Get it under Account → Set-up (about 1 GB, free; in a terminal: npm run models:expressive), or choose another voice";
 
 /** Speak one line into `out` (24 kHz). `strength`: 0 flat to 1 very expressive. */
 export function speakExpressive(text, { voiceId, strength, out, job, take = 0 }) {

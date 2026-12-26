@@ -1,9 +1,11 @@
 // Thin FFmpeg/ffprobe adapter. Always uses argument arrays (no shell), so file
 // names from briefs are never interpreted by a shell.
 import { spawnSync } from "node:child_process";
+import "../../scripts/lib/tools.mjs"; // finds the FFmpeg that the app fetched
 
 export function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, ...opts });
+  if (r.error?.code === "ENOENT" && /^ff(mpeg|probe)$/.test(cmd)) throw new Error("the video tool (FFmpeg) is missing: open Account, then Set-up, and press the button there");
   if (r.error) throw new Error(`${cmd} could not start: ${r.error.message}`);
   if (r.status !== 0 && !opts.allowFail) {
     throw new Error(`${cmd} ${args.join(" ")} failed (exit ${r.status}):\n${(r.stderr || "").slice(-2000)}`);

@@ -11,7 +11,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROOT, PKG_ROOT, suggestHooks, FORMULAS, TEMPLATES, entitlementsFor, applyPlan, VERSION, ASPECTS, validateBrief } from "../engine/index.mjs";
-import { recordUsage, PLANS } from "../engine/plans.mjs";
+import { recordUsage, PLANS, isDesktop } from "../engine/plans.mjs";
 import { detectCapabilities } from "../engine/capabilities.mjs";
 import { authenticate, openSession, originProblem, isLoopback, createKey, listKeys, revokeKey } from "./auth.mjs";
 import { addWebhook, deliver } from "./webhooks.mjs";
@@ -272,12 +272,29 @@ export async function autoRefresh(now = new Date()) {
 const routes = [], DRAWFLOW = path.join(PKG_ROOT, "node_modules/drawflow/dist"); // the canvas of the flows, MIT licence
 const on = (method, pattern, fn, scope = method === "GET" ? "read" : "render") => routes.push({ method, pattern, scope, re: new RegExp("^" + pattern.replace(/:(\w+)/g, "(?<$1>[^/]+)") + "$"), fn });
 
-on("GET", "/api/health", (req, res) => send(res, 200, { ok: true, version: VERSION, workspace: ROOT === PKG_ROOT ? "package" : "custom" }));
+on("GET", "/api/health", (req, res) => send(res, 200, { ok: true, app: "ai-commercial-studio", version: VERSION, workspace: ROOT === PKG_ROOT ? "package" : "custom" }));
 on("GET", "/api/config", (req, res) => {
   const settings = store.read("settings"), license = store.read("license"), usage = store.read("usage");
   const ent = entitlementsFor(license);
-  send(res, 200, { productName: settings.productName, version: VERSION, plan: ent, usage: { month: new Date().toISOString().slice(0, 7), finalRenders: usage[new Date().toISOString().slice(0, 7)] || 0 }, plans: Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, { ...v, rendersPerMonth: Number.isFinite(v.rendersPerMonth) ? v.rendersPerMonth : null, brandKits: Number.isFinite(v.brandKits) ? v.brandKits : null }])), templates: TEMPLATES, formulas: FORMULAS.map((f) => ({ id: f.id, angle: f.angle, needs: f.needs })), aspects: Object.keys(ASPECTS), settings });
+  send(res, 200, { desktop: isDesktop(), productName: settings.productName, version: VERSION, plan: ent, usage: { month: new Date().toISOString().slice(0, 7), finalRenders: usage[new Date().toISOString().slice(0, 7)] || 0 }, plans: Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, { ...v, rendersPerMonth: Number.isFinite(v.rendersPerMonth) ? v.rendersPerMonth : null, brandKits: Number.isFinite(v.brandKits) ? v.brandKits : null }])), templates: TEMPLATES, formulas: FORMULAS.map((f) => ({ id: f.id, angle: f.angle, needs: f.needs })), aspects: Object.keys(ASPECTS), settings });
 });
+// ───────────── set-up: what this computer needs (engine/setup.mjs). Nothing is fetched until someone presses the button.
+const setup = { status: null, looking: null, running: null, ac: null, error: null };
+const lookAtSetup = () => (setup.looking ??= runTask("setupStatus").then((s) => (setup.status = s)).finally(() => { setup.looking = null; }));
+on("GET", "/api/setup", async (req, res, q) => { if (!setup.status || (q.get("fresh") && !setup.running)) await lookAtSetup(); send(res, 200, { ...setup.status, running: setup.running, error: setup.error }); });
+on("POST", "/api/setup", async (req, res) => {
+  const b = await json(req); if (!setup.status) await lookAtSetup(); const known = setup.status.parts.map((p) => p.id);
+  if (!Array.isArray(b.parts) || !b.parts.length || b.parts.some((p) => !known.includes(p))) return fail(res, 400, `parts: some of ${known.join(", ")}`); if (setup.running) return fail(res, 409, "the set-up is already running");
+  const parts = known.filter((id) => b.parts.includes(id)); setup.ac = new AbortController(); setup.error = null; setup.running = { part: parts[0], percent: 0, step: "starting" };
+  (async () => {
+    try { for (const part of parts) { setup.running = { part, percent: 0, step: "starting" }; await runTask("setupInstall", { part }, { signal: setup.ac.signal, onProgress: (p) => { setup.running = { part, ...p }; } }); await lookAtSetup(); } }
+    catch (e) { if (!e.cancelled && !setup.ac.signal.aborted) setup.error = { part: setup.running.part, message: e.message }; await lookAtSetup().catch(() => {}); } finally { setup.running = null; }
+  })();
+  send(res, 202, { ...setup.status, running: setup.running, error: null });
+}, "approve|admin");
+on("DELETE", "/api/setup", (req, res) => { setup.ac?.abort(); send(res, 202, { ok: true }); }, "approve|admin");
+// the downloaded app has no terminal to press Ctrl-C in
+on("POST", "/api/quit", (req, res) => { if (!isDesktop()) return fail(res, 404, "no such endpoint"); send(res, 202, { ok: true }); setTimeout(stop, 200); }, "approve|admin");
 on("GET", "/api/dashboard", (req, res) => send(res, 200, dashboard(state())));
 on("PUT", "/api/settings", async (req, res) => {
   const b = await json(req);
@@ -430,6 +447,12 @@ on("POST", "/api/film/sound", async (req, res) => {
   try { const r = await mine; send(res, 201, { seconds: r.seconds, url: r.key && `/api/film/sound/${r.key}` }); } catch (e) { fail(res, 409, e.message); }
 });
 on("GET", "/api/film/sound/:key", (req, res, q, p) => { const f = soundFile(p.key); return f ? serveFile(res, f, path.dirname(f), req) : fail(res, 404, "not found"); });
+// say what to change; the answer is the changed film, not saved, with a plain account of what was done and what was not
+on("POST", "/api/film/prompt", async (req, res) => {
+  const b = await json(req), all = filmOptions().aspects; if (typeof b.prompt !== "string" || !b.prompt.trim() || b.prompt.length > 2000) return fail(res, 400, "prompt: 1 to 2000 letters"); const film = filmFrom(b.film), aspects = Array.isArray(b.aspects) ? b.aspects.filter((x) => all.includes(x)) : [];
+  if (waiting >= 30) return fail(res, 429, "too many things are waiting; try again in a moment"); waiting++; const mine = speaking.then(() => runTask("filmPrompt", { film, prompt: b.prompt, sel: typeof b.scene === "string" ? b.scene : undefined, t: Number(b.at) || 0, aspects: aspects.length ? aspects : ["16:9"], cta: typeof b.cta === "string" ? b.cta : "", useLocalModel: b.useLocalModel === true, model: typeof b.model === "string" ? b.model : undefined })).finally(() => { waiting--; }); speaking = mine.catch(() => {});
+  try { const r = await mine; send(res, 200, { ...r, film: { ...r.film, ...filmFrom(r.film) } }); } catch (e) { fail(res, e.status || 409, e.message); }
+});
 // play an unsaved film in the browser: the page lives in memory for a while, for the person who asked
 const live = new Map();
 on("POST", "/api/film/live", async (req, res) => {
@@ -738,14 +761,23 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+let stopping = null; const stop = () => (stopping ??= (async () => { setup.ac?.abort(); server.close(); server.closeAllConnections?.(); await jobs.stop(); process.exit(0); })()); // unfinished local jobs resume at the next start
+/** Start serving. Resolves with the address; rejects when the port is taken. */
+export function start({ port = PORT, host = HOST } = {}) {
+  if (!isLoopback(host) && !TOKEN) throw new Error("Refusing to listen beyond this machine without ACS_API_TOKEN.");
+  return new Promise((ok, bad) => {
+    server.once("error", bad);
+    server.listen(port, host, () => {
+      server.off("error", bad); setTimeout(autoRefresh, 5000).unref(); setInterval(autoRefresh, 30 * 60 * 1000).unref();
+      // a payment whose webhook never arrived (a computer at home has no public address) is still credited
+      setTimeout(() => credits.checkPending().catch(() => {}), 3000).unref();
+      setInterval(() => { credits.checkPending().catch(() => {}); returnCredits({ olderThanMs: 45 * 60000 }); }, 5 * 60 * 1000).unref();
+      for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(sig, stop); // SIGHUP: the window it runs in was closed
+      ok(`http://${host}:${port}`);
+    });
+  });
+}
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (!isLoopback(HOST) && !TOKEN) { console.error("Refusing to listen beyond this machine without ACS_API_TOKEN."); process.exit(2); }
-  setTimeout(autoRefresh, 5000).unref();
-  setInterval(autoRefresh, 30 * 60 * 1000).unref();
-  // a payment whose webhook never arrived (a computer at home has no public address) is still credited
-  setTimeout(() => credits.checkPending().catch(() => {}), 3000).unref();
-  setInterval(() => { credits.checkPending().catch(() => {}); returnCredits({ olderThanMs: 45 * 60000 }); }, 5 * 60 * 1000).unref();
-  for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, async () => { server.close(); await jobs.stop(); process.exit(0); }); // unfinished local jobs resume at the next start
-  server.listen(PORT, HOST, () => console.log(`Studio ${VERSION} on http://${HOST}:${PORT}  (workspace ${ROOT})${TOKEN ? "  API token required" : ""}`));
+  start().then((url) => console.log(`Studio ${VERSION} on ${url}  (workspace ${ROOT})${TOKEN ? "  API token required" : ""}`), (e) => { console.error(e.message); process.exit(2); });
 }
 export { server };
