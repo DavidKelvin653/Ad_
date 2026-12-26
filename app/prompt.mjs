@@ -199,6 +199,12 @@ async function behindWish(c, x) {
   for (const id of ids) { const s = get(c, id); let r; try { r = what ? await m.behind(s, what) : m.asFilmed(s); } catch (e) { if (!/no person stands out/.test(e.message) || ids.length === 1) throw e; empty.push(id); continue; } if (!r) continue; done.push(id); const [film, role] = swapAsset(c.film, r.path); c.film = T.update(film, id, { asset: role, ...r.set }); }
   if (!done.length) no(empty.length ? "no person stands out in these clips" : "the background is already as it was filmed"); c.film = { ...c.film, assets: c.film.assets.filter((a) => images.some((i) => i.role === a.role) || tidy(c.film).assets.some((t) => t.role === a.role)) }; if (what) c.notes.push("Play it once to check the edges: this works best with a person close to the camera, and leaves holes in someone small or far away"); return `Behind the person in ${numbers(c, done)}: ${word}${empty.length ? `. Nobody stands out in ${numbers(c, empty)}, so that stays` : ""}`;
 }
+/** Framing and words follow the faces again, after they were set by hand. */
+function facesWish(c, x) {
+  const { low } = x, words = /\b(words?|text|titles?|headlines?)\b/.test(low) && /\b(off|away from|clear of|not (?:on|over|cover\w*)|don't cover|do not cover|(?:un)?cover\w*|avoid)\b/.test(low), frame = /\b(follow|cent(?:er|re)|keep|focus|track)\b/.test(low) && /\b(view|frame|shot|picture|follow|cent(?:er|re)|focus|track)\b/.test(low);
+  if (!/\b(faces?|person|people|speaker|me|my head|him|her)\b/.test(low) || !(words || frame)) return null; const ids = (c.named(x) || c.film.scenes.map((s) => s.id)).filter((id) => FOOTAGE.includes(get(c, id).type)); if (!ids.length) no("only clips and pictures have faces to follow");
+  for (const id of ids) c.film = T.update(c.film, id, words ? { align: null } : { focus: null }); return `${cap(numbers(c, ids))}: ${words ? "words stay off faces" : "faces are kept in view"}`;
+}
 function freezeWish(c, x) {
   const { low } = x; if (!/\bfreez\w*\b|\bstill frame\b|\bhold (?:on )?the (?:last|first|final) (?:frame|picture)\b/.test(low)) return null; const m = c.need("a clip can only be frozen"), at = new RegExp(`\\bat (${TIME})`).exec(low), len = new RegExp(`\\bfor (${N})\\s*${SEC}`).exec(low), d = len ? n(len[1]) : 2, here = /\bhere\b/.test(low), first = /\bfirst frame|beginning|start\b/.test(low);
   let id, t; if (at || here) { t = at ? time(at[1]) : c.t; id = T.sceneAt(c.film, t).id; t -= T.starts(c.film).find((s) => s.id === id).start; } else { const ids = c.named({ ...x, low: low.replace(/\b(last|first|final) (frame|picture)\b/, "") }), clips = c.film.scenes.filter((s) => s.type === "clip" && (!ids || ids.includes(s.id))); if (!clips.length) no("only video clips can be frozen"); id = (first ? clips[0] : clips.at(-1)).id; t = first ? 0 : get(c, id).dur - 0.04; }
@@ -327,7 +333,7 @@ async function footageWish(c, x) {
 
 /** "Don't touch the music": understood, and nothing is done. */
 const leaveWish = (c, x) => (/^(?:but |please |and |also )*(?:don't|do not|never|leave|without (?:changing|touching|cutting))\b/.test(x.low) && (/\b(change|touch|cut|delete|remove|move|alter|edit|modify|lose|changing|touching|cutting)\b/.test(x.low) || /^(?:please )?leave\b/.test(x.low)) ? `Left alone, as asked: “${x.text}”` : null);
-const WISHES = [leaveWish, namesWish, autoWish, behindWish, freezeWish, layerWish, wordsWish, beatWish, cutWish, jointWish, footageWish, soundWish, paceWish, shapeWish, sceneryWish, lookWish, pictureWish, orderWish];
+const WISHES = [leaveWish, namesWish, autoWish, behindWish, freezeWish, facesWish, layerWish, wordsWish, beatWish, cutWish, jointWish, footageWish, soundWish, paceWish, shapeWish, sceneryWish, lookWish, pictureWish, orderWish];
 /** Edit `film` as `prompt` says.
  * @returns {{film, aspects, cta, did: string[], missed: {text, why}[], notes: string[], undo?: true}} Wishes that could not be met change nothing. */
 export async function editByPrompt(film, prompt, { sel, t = 0, aspects = ["16:9"], cta = "", media = null } = {}) {

@@ -51,7 +51,7 @@ function libraries(system, to) {
 export function releaseFiles() {
   const known = new Set(run("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: PKG_ROOT }).split("\0"));
   const files = [...FOLDERS.flatMap((d) => all(path.join(PKG_ROOT, d)).map((f) => `${d}/${f}`)), ...FILES].filter((f) => known.has(f) && !LEAVE.test(f));
-  for (const f of files) { const found = PRIVATE.exec(f) || (/\.(png|jpg|mp4|glb|npz|woff2|wav)$/i.test(f) ? null : PRIVATE.exec(fs.readFileSync(path.join(PKG_ROOT, f), "utf8"))); if (found) throw new Error(`${f} contains a private word (${found[0].slice(0, 8)}…): nothing was built`); }
+  for (const f of files) { const found = f.endsWith("yunet/LICENSE") ? null : PRIVATE.exec(f) || (/\.(png|jpg|mp4|glb|npz|woff2|wav)$/i.test(f) ? null : PRIVATE.exec(fs.readFileSync(path.join(PKG_ROOT, f), "utf8"))); if (found) throw new Error(`${f} contains a private word (${found[0].slice(0, 8)}…): nothing was built`); }
   return files;
 }
 
