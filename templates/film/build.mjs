@@ -50,6 +50,12 @@ const stops = (titles, at, said) => {
 };
 /** What stays in view when the format is narrower than the picture. */
 const view = (s) => (s.focus == null ? "" : ` style="object-position:${Number(s.focus)}% 50%"`);
+/** How the picture moves with someone who walks, in seconds of this scene: [[at, focus]]. `off`: where it starts, in seconds of the clip. */
+const drift = (s, off, dur) => {
+  const r = s.rate || 1, k = (Array.isArray(s.walk) ? s.walk : []).map(([t, x]) => [(Number(t) - off) / r, Number(x)]).filter((p) => p.every(Number.isFinite)); if (k.length < 2) return undefined;
+  const at = (t) => { const i = k.findIndex((p) => p[0] > t); return i < 0 ? k.at(-1)[1] : !i ? k[0][1] : k[i - 1][1] + ((k[i][1] - k[i - 1][1]) * (t - k[i - 1][0])) / (k[i][0] - k[i - 1][0]); };
+  return [[0, at(0)], ...k.filter((p) => p[0] > 0 && p[0] < dur), [dur, at(dur)]].map(([t, x]) => [+t.toFixed(3), +x.toFixed(2)]);
+};
 /** Each side of a change takes half its length, and never more than half of the scene it is in. */
 const half = (total, dur) => (total == null ? 0.35 : +Math.min(total / 2, dur / 2).toFixed(3));
 const showsProduct = (s) => s.type === "product" || (s.type === "cta" && !!s.product);
@@ -87,10 +93,11 @@ const captionLook = (c) => (c ? `${c.size ? ["square", "wide", "tall"].map((k, i
 function sceneHtml(s, i, at, next, brief, ctx, cls, prev) {
   const mix = s.in === "dissolve", cfg = { ...worldOf(s, cls), ...(["clip", "image"].includes(s.type) ? { covered: true } : {}), in: s.in, out: next ? next.in || "cut" : s.out || "cut", inD: mix ? +Math.min(s.inFor ?? 0.7, at.dur / 2).toFixed(3) : half(s.inFor, at.dur), outD: next?.in === "dissolve" ? Math.min(0.35, at.dur / 2) : half(next?.inFor, at.dur) };
   // a dissolve happens at the start of the new scene: the picture of the scene before goes on for that long, on top, and fades away
+  if (s.type === "clip") cfg.walk = drift(s, s.from || 0, at.dur);
   let ghost = "", old = "";
   if (mix) {
     if (prev.s.type === "image") ghost = `<div class="ghost">${adjusted(prev.s, brief.aspectRatio, `<img src="${esc(ctx.media[prev.s.asset])}" alt=""${view(prev.s)}/>`, `g-${s.id}`)}</div>`;
-    else if (prev.s.type === "clip") old = `      ${adjusted(prev.s, brief.aspectRatio, `<video id="vg-${s.id}" class="clip ghost"${view(prev.s)} src="${esc(ctx.media[prev.s.asset])}" data-start="${at.start}" data-duration="${cfg.inD}" data-media-start="${((prev.s.from || 0) + prev.at.dur * (prev.s.rate || 1)).toFixed(3)}" data-playback-rate="${prev.s.rate || 1}" data-track-index="4" muted playsinline></video>`, `g-${s.id}`)}\n`;
+    else if (prev.s.type === "clip") cfg.walked = drift(prev.s, (prev.s.from || 0) + prev.at.dur * (prev.s.rate || 1), cfg.inD), old = `      ${adjusted(prev.s, brief.aspectRatio, `<video id="vg-${s.id}" class="clip ghost"${view(prev.s)} src="${esc(ctx.media[prev.s.asset])}" data-start="${at.start}" data-duration="${cfg.inD}" data-media-start="${((prev.s.from || 0) + prev.at.dur * (prev.s.rate || 1)).toFixed(3)}" data-playback-rate="${prev.s.rate || 1}" data-track-index="4" muted playsinline></video>`, `g-${s.id}`)}\n`;
     else { cfg.from = { ...worldOf(prev.s, cls), dur: prev.at.dur }; ghost = `<canvas class="ghost" data-layout-ignore></canvas>`; }
     cfg.zoomed = prev.s.type === "image" && !prev.s.still ? +(0.1 / prev.at.dur).toFixed(5) : undefined;
   }
@@ -210,6 +217,7 @@ ${audioHtml(ctx.audio, total)}`;
         for (const w of [document.getElementById("v-" + el.id), ...q(el, ".pic img")].filter(Boolean)) { const p = w.closest("[data-move]"); if (p) tl.fromTo(p, { scale: p.dataset.move === "in" ? 1 : 1.18 }, { scale: p.dataset.move === "in" ? 1.18 : 1, duration: d, ease: "none" }, s); }
         q(el, ".pic img:not([data-still])").forEach((p) => tl.fromTo(p, { scale: 1.02 }, { scale: 1.12, duration: d, ease: "none" }, s));
         for (const [w, from, to, at] of [[q(el, ".wipe.in")[0], 0, 100, s], [q(el, ".wipe.out")[0], -100, 0, s + d - cfg.outD]]) if (w) tl.fromTo(w, { xPercent: from }, { xPercent: to, duration: from ? cfg.outD : cfg.inD, ease: from ? "power2.in" : "power2.out" }, at);
+        for (const [who, keys] of [["v-", cfg.walk], ["vg-", cfg.walked]]) for (let i = 1; keys && i < keys.length; i++) { const [a, x] = keys[i - 1], [b, y] = keys[i]; if (b > a) tl.fromTo("#" + who + el.id, { objectPosition: x + "% 50%" }, { objectPosition: y + "% 50%", duration: b - a, ease: "none", immediateRender: i === 1 }, s + a); }
         if (cfg.in === "dissolve") {
           const oldClip = document.getElementById("vg-" + el.id), under = oldClip && q(el, ".pic").length; // a picture lies above every clip, so there it is the new one that fades in
           tl.fromTo(under ? pics(el) : [...q(el, ".ghost"), oldClip].filter(Boolean), { opacity: under ? 0 : 1 }, { opacity: under ? 1 : 0, duration: cfg.inD, ease: "sine.inOut" }, s);
