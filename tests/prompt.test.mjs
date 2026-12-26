@@ -25,6 +25,16 @@ test("what is not understood or not possible changes nothing and is said", async
   const r = await tell("Don't change the music, but make the clip brighter and add glitter"); assert.equal(r.film.mood, "confident"); assert.equal(of(r, "b").adjust.light, 1.2); assert.equal(r.missed[0].text, "add glitter"); assert.equal(film.scenes[1].adjust, undefined, "the film given stays as it was");
   assert.deepEqual(wishes('Change the title to "Fast, easy. And cheap", then make it brighter').map((w) => w.text), ['Change the title to "Fast, easy. And cheap"', "make it brighter"]); assert.equal((await tell("undo")).undo, true);
 });
+test("layers, freeze frames and caption style: by sentence, in step after cuts, and bad values are refused", async () => {
+  const two = { ...film, assets: [...film.assets, { role: "video2", path: "c.mp4" }, { role: "image2", path: "my-logo.png" }], scenes: [film.scenes[0], film.scenes[1], { id: "g", type: "clip", asset: "video2", from: 1, dur: 6, sound: true }, ...film.scenes.slice(2)] }, say = (f, p) => editByPrompt(f, p, { sel: "b", media: { still: () => "assets/user/uploads/s.png", length: () => 60 } }), get = (r, id) => r.film.scenes.find((x) => x.id === id);
+  const r = await say(two, "Put scene 3 in the bottom left corner of scene 2, round. Then put my logo in the top right corner of scene 1"); assert.deepEqual(r.missed, []); assert.deepEqual(get(r, "b").over, { asset: "video2", at: "bottom-left", shape: "round", from: 1, sound: true }); assert.deepEqual(get(r, "a").over, { asset: "image2", at: "top-right" }); assert.ok(!get(r, "g"));
+  assert.equal(T.split(T.open(r.film), "b", 4, true).scenes[2].over.from, 5, "the video on top goes on where it was");
+  const every = await say(r.film, "Put my logo in the top left corner"); assert.equal(get(every, "b").over.asset, "video2", "a logo never replaces the video on top"); assert.equal(get(every, "e").over.asset, "image2"); assert.match(every.did[0], /keep that/);
+  const off = await say(r.film, "Remove the logo"); assert.ok(off.film.scenes.every((x) => x.over?.asset !== "image2"), "the logo is gone"); assert.ok(get(off, "b").over, "the other video stays");
+  const z = await say(film, "Freeze the last frame of scene 2 for 3 seconds"), k = z.film.scenes.findIndex((x) => x.still); assert.deepEqual([z.film.scenes[k - 1].id, z.film.scenes[k].type, z.film.scenes[k].dur], ["b", "image", 3]);
+  const c = await say(film, "Make the captions yellow, bigger and at the top"); assert.deepEqual(c.missed, []); assert.deepEqual(c.film.captionStyle, { color: "#FFD84D", size: "large", place: "top" });
+  const { filmProblems, captionStyleProblem } = await import("../templates/film/scenes.mjs"), bad = (o) => filmProblems({ scenes: [{ type: "title", dur: 6, lines: ["A"], over: o }] }, { assets: { p: "image" } }).length; assert.equal(bad({ asset: "p", at: "top-left" }), 0); for (const o of [{ asset: "q", at: "center" }, { asset: "p", at: "x" }, { asset: "p", at: "center", size: 9 }, 5]) assert.ok(bad(o)); for (const x of [{ color: "red;}" }, { size: "9" }, { font: "x" }, []]) assert.ok(captionStyleProblem(x));
+});
 test("clips: a cut or a new speed keeps the right piece, and a long recording is laid over several scenes", () => {
   const r = T.cutRange(T.open(film), 6, 8), [, b1, b2] = r.scenes; assert.deepEqual([b1.dur, b2.dur, b2.from], [2, 6, 4]);
   const one = { scenes: [{ id: "v", type: "clip", asset: "video", dur: 30 }] }, l = T.continueClip(T.open(one), "v", 75); assert.deepEqual(l.scenes.map((s) => [s.from || 0, s.dur]), [[0, 30], [30, 30], [60, 15]]); assert.equal(T.length(T.continueClip(T.open(one), "v", 4000)), 180);
@@ -34,6 +44,7 @@ const dir = workspace(), f = (n) => path.join(dir, n), exe = [process.env.CHROME
 before(async () => {
   s = await studio(); a = await s.as("ed", ["read", "render"]); // 2 s of tone, 2 s of nothing, 2 s of tone; the picture always moves
   ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=6", "-f", "lavfi", "-i", "sine=frequency=500:duration=6", "-af", "volume='if(between(t,2,4),0.0005,1)':eval=frame", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", f("talk.mp4")]);
+  ffmpeg(["-f", "lavfi", "-i", "color=c=orange:s=200x100", "-frames:v", "1", f("logo.png")]);
   up = await (await fetch(`${s.base}/api/uploads?name=talk.mp4`, { method: "POST", headers: { authorization: `Bearer ${a.key}` }, body: fs.readFileSync(f("talk.mp4")) })).json();
 });
 after(cleanUp);
@@ -55,6 +66,9 @@ test("in the app: a video goes in with a wish, the edit is shown, one press take
   try {
     await pg.setExtraHTTPHeaders({ authorization: `Bearer ${a.key}` }); await pg.goto(`${s.base}/#/film`); await pg.setInputFiles("#o-files", f("talk.mp4")); await pg.fill("#o-say", "Cut the pauses, make it vertical and add glitter"); await pg.click("#o-go"); await pg.waitForSelector("#f-did .notice.info", { timeout: 40000 });
     assert.match(await pg.innerText("#f-did"), /Cut the pauses[\s\S]*Format: 9:16[\s\S]*Not done:[\s\S]*add glitter/); assert.equal(await pg.inputValue("#f-aspect"), "9:16"); assert.match(await pg.innerText("#f-state"), / 4\.\d s/);
-    await pg.click("#f-unsay"); assert.match(await pg.innerText("#f-state"), / 6\.0 s$/); assert.equal(await pg.inputValue("#f-aspect"), "16:9"); assert.deepEqual(errors, []);
+    await pg.click("#f-unsay"); assert.match(await pg.innerText("#f-state"), / 6\.0 s$/); assert.equal(await pg.inputValue("#f-aspect"), "16:9"); 
+    await pg.click("#p-look-more summary"); await pg.$eval("#a-light", (e) => { e.value = 1.5; e.oninput(); }); await pg.setInputFiles("#f-opick", f("logo.png")); await pg.waitForSelector("#o-at"); await pg.selectOption("#o-at", "bottom-left"); const place = async () => { const fr = pg.frames().find((x) => /\/live\/page\//.test(x.url())); return fr?.evaluate(() => { const r = document.querySelector(".over")?.getBoundingClientRect(); return r && [r.left / innerWidth, r.bottom / innerHeight, document.querySelector(".adj").outerHTML.slice(0, 300)]; }).catch(() => null); };
+    let box; for (const end = Date.now() + 20000; Date.now() < end; await pg.waitForTimeout(100)) { box = await place(); if (box?.[0] < 0.1) break; } assert.ok(box?.[0] < 0.1 && box[1] > 0.85, `${box}`); assert.match(box[2], /brightness\(1\.5\)/);
+    await pg.click("#f-save"); await pg.waitForURL(/#\/project\//); const saved = (await a.project(pg.url().split("/").at(-1))).film.scenes[0]; assert.equal(saved.over.at, "bottom-left"); assert.equal(saved.adjust.light, 1.5); assert.deepEqual(errors, []);
   } finally { await b.close(); }
 });

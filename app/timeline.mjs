@@ -23,6 +23,7 @@ export const trim = (film, id, dur, edge = "end") => {
 /** Start the scene `by` seconds later into its own motion (negative: earlier, as far as there is any). */
 function shift(x, by) {
   const from = x.skip || 0, to = Math.max(0, snap(from + by)); if (to === from) return;
+  if (x.over?.from != null) x.over.from = Math.max(0, snap(x.over.from + to - from)); // a video on top goes on in step
   x.full ??= snap(from + x.dur); if (to) x.skip = to; else delete x.skip;
   if (x.type === "clip") { x.from = Math.max(0, snap((x.from || 0) + (to - from) * (x.rate || 1))); }
 }
@@ -30,7 +31,7 @@ function shift(x, by) {
 export const split = (film, id, t, local = false) => {
   const i = at(film, id), x = film.scenes[i], k = snap(local ? t : t - starts(film)[i].start);
   if (["explode", "tour"].includes(x.shot) || ["screen", "alerts"].includes(x.type)) no("a shot with labelled parts cannot be split"); if (!(k >= MIN && x.dur - k >= MIN)) no(`both pieces must be at least ${MIN} second long`); if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`);
-  return edit(film, (s) => { const a = s[i], b = clone(a), whole = a.full ?? snap((a.skip || 0) + a.dur); a.full = b.full = whole; a.dur = k; b.dur = snap(x.dur - k); b.id = freshId(s, a.id); b.in = "cut"; b.skip = snap((a.skip || 0) + k); delete b.say; delete b.inFor; if (b.type === "clip") b.from = snap((a.from || 0) + k * (a.rate || 1)); s.splice(i + 1, 0, b); });
+  return edit(film, (s) => { const a = s[i], b = clone(a), whole = a.full ?? snap((a.skip || 0) + a.dur); a.full = b.full = whole; a.dur = k; b.dur = snap(x.dur - k); b.id = freshId(s, a.id); b.in = "cut"; b.skip = snap((a.skip || 0) + k); delete b.say; delete b.inFor; if (b.over?.from != null) b.over.from = snap(b.over.from + k); if (b.type === "clip") b.from = snap((a.from || 0) + k * (a.rate || 1)); s.splice(i + 1, 0, b); });
 };
 export const duplicate = (film, id) => { const i = at(film, id); if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`); return edit(film, (s) => s.splice(i + 1, 0, { ...clone(s[i]), id: freshId(s, s[i].id) })); };
 export const remove = (film, id) => { const i = at(film, id); if (film.scenes.length === 1) no("a film needs at least one scene"); return edit(film, (s) => s.splice(i, 1)); };
@@ -62,6 +63,8 @@ export const continueClip = (film, id, end, most = 180) => {
   while (f.scenes.length < MAX_SCENES) { const d = Math.min(MAX, (end - from) / rate, most - length(f)); if (d < MIN) break; const { lines, accent, kicker, text, say, in: _, inFor, skip, full, ...rest } = base; f = insert(f, { ...rest, id: base.id, from: +from.toFixed(3), dur: d }, ++i); from += f.scenes[i].dur * rate; }
   return f;
 };
+/** Lay a picture or a second video on scenes: {asset, at, size?, shape?, opacity?, sound?}; null takes it off. With `from` (a video) it goes on from scene to scene. */
+export const overlay = (film, ids, o) => { let from = o?.from; const l = ids.map((id) => at(film, id)).sort((a, b) => a - b); return edit(film, (s) => l.forEach((i) => { if (!o) return void delete s[i].over; s[i].over = { ...clone(o), ...(from != null ? { from: snap(from) } : {}) }; if (from != null) from += s[i].dur; })); };
 /** Change the picture of a clip or an image: light, contrast, colour, warmth… `null` takes one back, `{}` as whole patch changes nothing. */
 export const adjust = (film, id, patch) => { const i = at(film, id); if (!["clip", "image"].includes(film.scenes[i].type)) no("only clips and pictures can be adjusted this way"); return edit(film, (s) => { const a = { ...s[i].adjust }; for (const [k, v] of Object.entries(patch || {})) if (v === null) delete a[k]; else a[k] = v; if (Object.keys(a).length) s[i].adjust = a; else delete s[i].adjust; }); };
 
@@ -86,7 +89,7 @@ export const draftVoice = (film) => edit(film, (s) => s.forEach((x) => {
 /** Make every scene long enough for its voice. `seconds`: measured lengths by scene id; others are estimated. Scenes are never shortened. */
 export const fitVoice = (film, seconds = {}) => edit(film, (s) => s.forEach((x, i) => { if (x.say) x.dur = fit(Math.max(x.dur, Math.ceil((LEAD + (seconds[x.id] ?? speechTime(x.say)) + (i === s.length - 1 ? 1 : 0.35)) * 10) / 10)); }));
 
-const OPS = { move: (f, o) => move(f, o.id, o.to), trim: (f, o) => trim(f, o.id, o.dur, o.edge), split: (f, o) => split(f, o.id, o.at), duplicate: (f, o) => duplicate(f, o.id), remove: (f, o) => remove(f, o.id), insert: (f, o) => insert(f, o.scene, o.to), update: (f, o) => update(f, o.id, o.set || {}), setKey: (f, o) => setKey(f, o.id, o.key), removeKey: (f, o) => removeKey(f, o.id, o.t), draftVoice: (f) => draftVoice(f), fitVoice: (f, o) => fitVoice(f, o.seconds), film: (f, o) => setFilm(f, o.set || {}), cutRange: (f, o) => cutRange(f, o.from, o.to), speed: (f, o) => speed(f, o.id, o.by), lasting: (f, o) => lasting(f, o.seconds), adjust: (f, o) => adjust(f, o.id, o.set) };
+const OPS = { move: (f, o) => move(f, o.id, o.to), trim: (f, o) => trim(f, o.id, o.dur, o.edge), split: (f, o) => split(f, o.id, o.at), duplicate: (f, o) => duplicate(f, o.id), remove: (f, o) => remove(f, o.id), insert: (f, o) => insert(f, o.scene, o.to), update: (f, o) => update(f, o.id, o.set || {}), setKey: (f, o) => setKey(f, o.id, o.key), removeKey: (f, o) => removeKey(f, o.id, o.t), draftVoice: (f) => draftVoice(f), fitVoice: (f, o) => fitVoice(f, o.seconds), film: (f, o) => setFilm(f, o.set || {}), cutRange: (f, o) => cutRange(f, o.from, o.to), speed: (f, o) => speed(f, o.id, o.by), lasting: (f, o) => lasting(f, o.seconds), adjust: (f, o) => adjust(f, o.id, o.set), overlay: (f, o) => overlay(f, o.ids, o.over) };
 /** Apply a list of edits written as data, e.g. [{op: "trim", id: "s2", dur: 3}]. All or none. */
 export const apply = (film, edits) => { if (!Array.isArray(edits) || edits.length > 200) no("edits: a list of up to 200"); return edits.reduce((f, e, n) => { if (!e || !Object.hasOwn(OPS, e.op)) no(`edit ${n + 1}: op must be one of ${Object.keys(OPS).join(", ")}`); try { return OPS[e.op](f, e); } catch (x) { no(`edit ${n + 1} (${e.op}): ${x.message}`); } }, open(film)); };
 

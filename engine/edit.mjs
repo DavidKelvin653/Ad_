@@ -84,9 +84,9 @@ export function captions({ words }) {
 // ── making files ──
 const encode = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart"], aac = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"];
 /** Makes `<name>-<what>-<key>.mp4` beside the clip, unless it is already there. */
-function made(file, what, key, make) {
-  const id = stamp(file, what, key).slice(0, 10), up = path.join(ROOT, "assets", "user", "uploads"), dir = path.resolve(file).startsWith(up + path.sep) ? path.dirname(file) : up, out = path.join(dir, `${path.basename(file, path.extname(file)).replace(/-(tight|reversed|steady)-[0-9a-f]{10}$/, "").replace(/[^\w-]/g, "-").slice(0, 50)}-${what}-${id}.mp4`);
-  if (fs.existsSync(out)) return out; fs.mkdirSync(dir, { recursive: true }); const tmp = fs.mkdtempSync(path.join(dir, ".make-")); try { const f = path.join(tmp, "out.mp4"); make(f, tmp); fs.renameSync(f, out); } finally { fs.rmSync(tmp, { recursive: true, force: true }); } return out;
+function made(file, what, key, make, ext = "mp4") {
+  const id = stamp(file, what, key).slice(0, 10), up = path.join(ROOT, "assets", "user", "uploads"), dir = path.resolve(file).startsWith(up + path.sep) ? path.dirname(file) : up, out = path.join(dir, `${path.basename(file, path.extname(file)).replace(/-(tight|reversed|steady)-[0-9a-f]{10}$/, "").replace(/[^\w-]/g, "-").slice(0, 50)}-${what}-${id}.${ext}`);
+  if (fs.existsSync(out)) return out; fs.mkdirSync(dir, { recursive: true }); const tmp = fs.mkdtempSync(path.join(dir, ".make-")); try { const f = path.join(tmp, `out.${ext}`); make(f, tmp); fs.renameSync(f, out); } finally { fs.rmSync(tmp, { recursive: true, force: true }); } return out;
 }
 /** Only the kept pieces, joined; each joint has a 10 ms fade so it does not click. */
 export function tight(file, keep) {
@@ -104,6 +104,8 @@ export function reversed(file, from, to) {
     fs.writeFileSync(path.join(tmp, "list.txt"), list.join("\n")); ffmpeg(["-f", "concat", "-safe", "0", "-i", path.join(tmp, "list.txt"), ...(sound ? ["-ss", String(from), "-t", String(r3(to - from)), "-i", file, "-map", "0:v", "-map", "1:a:0", "-af", "areverse", ...aac, "-shortest"] : []), ...encode, out]);
   });
 }
+/** The picture at `t` seconds, as a picture of its own. */
+export const stillAt = (file, t) => made(file, "still", r3(t), (out) => ffmpeg(["-ss", String(r3(Math.max(0, Math.min(t, lengthOf(file) - 0.1)))), "-i", playable(file), "-frames:v", "1", out]), "png");
 /** Takes the shake out. The best method when this FFmpeg has it, a simpler one otherwise. */
 export function steady(file) {
   const picture = playable(file), good = / vidstabdetect /.test(run("ffmpeg", ["-hide_banner", "-filters"]).stdout), sound = hasSound(file), rest = ["-map", "0:v", ...(sound ? ["-map", "1:a:0", ...aac] : []), ...encode];
@@ -139,6 +141,7 @@ export function mediaOf(film) {
     best: (r, keep, seconds) => { const f = role(r); let h = null; try { h = hasSound(f) ? hear(f) : null; } catch { /* without the listening tool the shots decide */ } return best(f, keep, seconds, h); },
     tight: (r, keep) => rel(tight(role(r), keep)),
     reversed: (s) => ({ path: rel(reversed(of(s), ...at(s))), set: { from: null, skip: null, full: null, subs: null } }), steady: (s) => ({ path: rel(steady(of(s))) }),
+    still: (s, t) => rel(stillAt(of(s), (s.from || 0) + t * (s.rate || 1))),
     balance: (s) => { const f = of(s); return s.type === "image" ? balance(f) : balance(playable(f), ...at(s)); },
     beats: async (f) => { if (f.track) { const b = beats(path.join(ROOT, f.track.path)), from = f.track.from || 0, gap = 60 / b.bpm; return { ...b, first: ((b.first - from) % gap + gap) % gap }; } if (f.mood === "none") return null; const { MOODS } = await import("../adapters/audio/synth.mjs"); return { bpm: MOODS[f.mood || "confident"].bpm, first: 0, sure: true }; },
   };
