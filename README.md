@@ -103,7 +103,7 @@ Also: `npm run models:cutout` then `npm run cutout -- assets/user/photo.jpg` rem
 Everything runs locally at no extra cost. Paid render workers are off until an administrator approves one, with a hard monthly cap: [docs/COST_ARCHITECTURE.md](docs/COST_ARCHITECTURE.md). What is and isn't built: [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md). Measurements: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Films, 3D and science
-Category `film` makes cinematic product shots, generated worlds, physics animations and graphs: [docs/FILM.md](docs/FILM.md). In the app: **New video → Make a film**, then edit on the timeline. Memory profiles and rendering techniques: [docs/HARDWARE.md](docs/HARDWARE.md).
+Category `film` makes cinematic product shots, generated worlds, physics animations and graphs: [docs/FILM.md](docs/FILM.md). In the app: **Create → Make a film from an idea**, then edit on the timeline. Memory profiles and rendering techniques: [docs/HARDWARE.md](docs/HARDWARE.md).
 
 ## Studio app & engine
 
