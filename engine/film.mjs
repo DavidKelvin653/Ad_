@@ -9,8 +9,12 @@ import { TYPES, WORLDS, SHOTS, SIMS, TRANSITIONS, LOOKS, LIMITS, PLACES, SHAPES,
 import { EXPRESSIVE, expressivePresent } from "../adapters/voice/expressive.mjs";
 import { spoken, VOICES, TONES, placeNarration } from "../adapters/voice/voice.mjs";
 import { speechTime, withOpening, MAX_OPENINGS, SCENE_LINES } from "../app/timeline.mjs";
+import { glare } from "./edit.mjs";
+import { playable } from "./clips.mjs";
 import { ASPECTS, MOTION_FILE } from "../templates/shared/base.mjs";
 
+/** White words on bright footage need more shade behind them. */
+const glaring = (s, file) => !!file && ["clip", "image"].includes(s.type) && !!(s.lines?.length || s.text || s.kicker) && s.glare == null && (s.type === "image" ? glare(file, null, null, s.adjust?.light || 1) : glare(playable(file), s.from || 0, (s.from || 0) + (s.dur || 4) * (s.rate || 1), s.adjust?.light || 1));
 export const filmOptions = () => ({ types: TYPES, worlds: WORLDS, shots: SHOTS, sims: SIMS, transitions: TRANSITIONS, looks: Object.keys(LOOKS), limits: LIMITS, places: PLACES, shapes: SHAPES, aspects: Object.keys(ASPECTS), voices: expressivePresent() ? VOICES : Object.fromEntries(Object.entries(VOICES).map(([k, l]) => [k, Object.hasOwn(EXPRESSIVE, k) ? `${l}: needs a free 1 GB download` : l])), tones: Object.fromEntries(Object.entries(TONES).map(([k, t]) => [k, t.label])), moods: MOODS });
 export const MOODS = { confident: "Confident", bright: "Bright", calm: "Calm", none: "No music" };
 const COLORS = ["#0B1324", "#F4F6FA", "#2563EB", "#7AA7FF"];
@@ -36,7 +40,7 @@ export function filmBriefs({ film, id, name, colors, logo, url, cta, tagline, di
   return aspects.map((aspect) => {
     if (!Object.hasOwn(ASPECTS, aspect)) throw Object.assign(new Error(`format must be one of ${Object.keys(ASPECTS).join(", ")}`), { status: 400 });
     const brief = { projectId: `${id}-${aspect.replace(":", "x")}`, category: "film", ...(film.captionStyle ? { captionStyle: { ...film.captionStyle, highlight: film.captionStyle.color } } : {}), brand: { name, colors: colors?.length >= 3 ? colors : COLORS, ...(logo ? { logo } : {}) }, hook: (first?.lines || [name]).join(" "), cta: { text: cta || "Learn more", ...(url ? { url } : {}) }, ...(tagline ? { benefitLine: tagline } : {}), ...(disclosure ? { disclosure } : {}), durationSeconds: 20, aspectRatio: aspect, verifiedClaims: [...confirmed], assets: assets.map((a) => ({ role: a.role, path: a.path, rights: "supplied by user" })), ...(lines.length ? { voice: { mode: "kokoro", language: "en", voiceId: voice, captions: film.captions !== false, timing: "fixed", script: lines } } : {}), audio: { ...(!music || (mood === "none" && !track) ? { music: "none" } : track ? { music: "file", musicPath: track.path, musicLoop: true, ...(track.from ? { musicFrom: track.from } : {}) } : { music: "generate", ...(mood ? { mood } : {}) }), ...(music && film.musicDb ? { musicDb: film.musicDb } : {}) }, render: { fps: 30, allowPaidServices: false }, content: { scenes, ...(look ? { look } : {}), ...(motionBlur ? { motionBlur: true } : {}) } };
-    const v = validateBrief(structuredClone(brief)); return { ...brief, durationSeconds: v.durationSeconds };
+    const v = validateBrief(structuredClone(brief)); return { ...brief, content: { ...brief.content, scenes: brief.content.scenes.map((s) => (glaring(s, v._media[s.asset]) ? { ...s, glare: true } : s)) }, durationSeconds: v.durationSeconds };
   });
 }
 /** Width and height of a picture, from its first bytes. */

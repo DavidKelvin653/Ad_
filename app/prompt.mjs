@@ -177,6 +177,28 @@ function layerWish(c, x) {
   const taken = new Set(list.flatMap((id) => T.layers(get(c, id))).filter((o) => o.asset !== role).map((o) => o.at)), to = place || old?.at || [logo ? "top-right" : "bottom-right", "bottom-right", "top-left", "bottom-left", "top-right"].find((p) => !taken.has(p)) || "center";
   c.film = T.overlay(c.film, list, { ...old, asset: role, at: to, ...(shape ? { shape } : {}), ...(size ? { size: r2((old?.size ?? (image(role) ? 0.18 : 0.3)) * size) } : {}), ...(faint ? { opacity: pc ? clamp(pc / 100, 0.1, 1) : 0.5 } : {}), ...(image(role) ? {} : { from: src ? src.from || 0 : old?.from || 0 }), ...(src?.sound ? { sound: true } : {}) }); return `Put ${logo ? "the logo" : image(role) ? "the picture" : "the video"} on top, ${to.replace("-", " ")}, in ${numbers(c, list)}`;
 }
+const WALL = { ...PAINT, black: "#0B0D12", grey: "#8A9099", gray: "#8A9099", navy: "#14213D", cream: "#F4F1EA", beige: "#E8DCC8", brown: "#6B4A34" };
+/** What is behind a person in a clip: blurred, a colour, a picture or video of the film, or as it was filmed. */
+async function behindWish(c, x) {
+  const { low } = x; if (!/\b(background|backdrop|green ?screen|behind (?:me|us|him|her|them|the (?:person|people|speaker|man|woman))|in front of)\b/.test(low) || /\b(music|noise|sounds?|voice|captions?|subtitles?|box|hum|hiss)\b/.test(low)) return null;
+  if (!c.film.scenes.some((s) => s.type === "clip")) return null; if (/\b(words?|text|titles?|headlines?|logo)\b.*\bbehind\b/.test(low)) no("words and logos cannot go behind a person yet");
+  const cut = /\b(?:with|to|by|using|into|in front of|behind (?:me|us|him|her|them|the \w+))\b(?! scenes?\b)/.exec(low), goes = !!cut && /^behind/.test(cut[0]), first = cut ? low.slice(0, cut.index) : low, rest = cut ? low.slice(cut.index + cut[0].length) : low, taken = goes && /\b(scene|clip|video)\b/.test(first), head = !cut ? low : goes ? (taken ? rest : low) : first, tail = goes ? first : rest, // “put scene 2 behind me in scene 1”, “change scene 1 to scene 2”
+     blur = /\bblur\w*|\bout of focus\b|\bbokeh\b|\bportrait mode\b/.test(low), back = /\b(restore|original|as filmed|bring back|real|undo)\b/.test(low) || /\bkeep\b/.test(low), hex = /#[0-9a-f]{6}\b/i.exec(x.text)?.[0], paint = hex || WALL[Object.keys(WALL).find((w) => new RegExp(`\\b${w}\\b`).test(low.replace(/green ?screen/, "")))] || (/\bgreen ?screen\b/.test(low) ? "#00B140" : null);
+  if (!blur && !back && !paint && match(WORLD, low) && c.film.scenes.some((s) => !FOOTAGE.includes(s.type))) return null; // the drawn scenery of the other scenes
+  let what = null, word; const { k } = amount(low), images = c.film.assets.filter((a) => /\.(png|jpe?g|webp)$/i.test(a.path) && !/logo/i.test(a.path));
+  if (back) word = "as it was filmed"; else if (blur) { what = { blur: k === 2 ? 1.8 : k === 0.5 ? 0.45 : 1 }; word = "blurred"; }
+  else {
+    const file = x.quotes.map((q) => c.film.assets.find((a) => a.role === q || a.path.toLowerCase().includes(q.toLowerCase()))).find((a) => a && /\.(png|jpe?g|webp|mp4|mov|webm)$/i.test(a.path)), there = !file && /\b(scene|clip|video)\b/.test(tail) && cut ? c.named({ ...x, low: tail })?.map((id) => get(c, id)).find((s) => FOOTAGE.includes(s.type)) : null;
+    if (file || there) { what = { asset: file?.role || there.asset }; word = `“${(file?.path || c.film.assets.find((a) => a.role === there.asset).path).split("/").at(-1).replace(/^[a-z0-9]{8}-/, "")}”`; }
+    else if (paint) { what = { colour: paint }; word = hex || "in the new colour"; }
+    else if (/\b(picture|photo|image)\b/.test(low)) { if (!images.length) no("there is no picture in the film yet: add one with “+ Add a picture, clip or 3D model”, then ask again"); what = { asset: images.at(-1).role }; word = "the picture"; }
+    else if (/\b(remove|delete|cut out|get rid|take (?:out|away)|no|without|erase)\b/.test(low)) { what = { colour: "#FFFFFF" }; word = "plain white; say a colour, “blurred” or “the picture” for something else"; }
+    else no("say what goes behind: “blur the background”, a colour, or “the picture” after adding one");
+  }
+  const m = c.need("the background can only be changed"), ids = clipsOf(c, { ...x, low: head.replace(/\b(?:the |my |a |this |that )?(?:picture|photo|image)\b/g, "") }).filter((id) => get(c, id).asset !== what?.asset); if (!ids.length) no("that clip cannot be its own background"); const done = [], empty = [];
+  for (const id of ids) { const s = get(c, id); let r; try { r = what ? await m.behind(s, what) : m.asFilmed(s); } catch (e) { if (!/no person stands out/.test(e.message) || ids.length === 1) throw e; empty.push(id); continue; } if (!r) continue; done.push(id); const [film, role] = swapAsset(c.film, r.path); c.film = T.update(film, id, { asset: role, ...r.set }); }
+  if (!done.length) no(empty.length ? "no person stands out in these clips" : "the background is already as it was filmed"); c.film = { ...c.film, assets: c.film.assets.filter((a) => images.some((i) => i.role === a.role) || tidy(c.film).assets.some((t) => t.role === a.role)) }; if (what) c.notes.push("Play it once to check the edges: this works best with a person close to the camera, and leaves holes in someone small or far away"); return `Behind the person in ${numbers(c, done)}: ${word}${empty.length ? `. Nobody stands out in ${numbers(c, empty)}, so that stays` : ""}`;
+}
 function freezeWish(c, x) {
   const { low } = x; if (!/\bfreez\w*\b|\bstill frame\b|\bhold (?:on )?the (?:last|first|final) (?:frame|picture)\b/.test(low)) return null; const m = c.need("a clip can only be frozen"), at = new RegExp(`\\bat (${TIME})`).exec(low), len = new RegExp(`\\bfor (${N})\\s*${SEC}`).exec(low), d = len ? n(len[1]) : 2, here = /\bhere\b/.test(low), first = /\bfirst frame|beginning|start\b/.test(low);
   let id, t; if (at || here) { t = at ? time(at[1]) : c.t; id = T.sceneAt(c.film, t).id; t -= T.starts(c.film).find((s) => s.id === id).start; } else { const ids = c.named({ ...x, low: low.replace(/\b(last|first|final) (frame|picture)\b/, "") }), clips = c.film.scenes.filter((s) => s.type === "clip" && (!ids || ids.includes(s.id))); if (!clips.length) no("only video clips can be frozen"); id = (first ? clips[0] : clips.at(-1)).id; t = first ? 0 : get(c, id).dur - 0.04; }
@@ -305,7 +327,7 @@ async function footageWish(c, x) {
 
 /** "Don't touch the music": understood, and nothing is done. */
 const leaveWish = (c, x) => (/^(?:but |please |and |also )*(?:don't|do not|never|leave|without (?:changing|touching|cutting))\b/.test(x.low) && (/\b(change|touch|cut|delete|remove|move|alter|edit|modify|lose|changing|touching|cutting)\b/.test(x.low) || /^(?:please )?leave\b/.test(x.low)) ? `Left alone, as asked: “${x.text}”` : null);
-const WISHES = [leaveWish, namesWish, autoWish, freezeWish, layerWish, wordsWish, beatWish, cutWish, jointWish, footageWish, soundWish, paceWish, shapeWish, sceneryWish, lookWish, pictureWish, orderWish];
+const WISHES = [leaveWish, namesWish, autoWish, behindWish, freezeWish, layerWish, wordsWish, beatWish, cutWish, jointWish, footageWish, soundWish, paceWish, shapeWish, sceneryWish, lookWish, pictureWish, orderWish];
 /** Edit `film` as `prompt` says.
  * @returns {{film, aspects, cta, did: string[], missed: {text, why}[], notes: string[], undo?: true}} Wishes that could not be met change nothing. */
 export async function editByPrompt(film, prompt, { sel, t = 0, aspects = ["16:9"], cta = "", media = null } = {}) {
