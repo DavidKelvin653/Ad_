@@ -10,6 +10,7 @@ import { EXPRESSIVE, expressivePresent } from "../adapters/voice/expressive.mjs"
 import { spoken, VOICES, TONES, placeNarration } from "../adapters/voice/voice.mjs";
 import { speechTime, withOpening, MAX_OPENINGS, SCENE_LINES } from "../app/timeline.mjs";
 import { glare } from "./edit.mjs";
+import { placeAll } from "./faces.mjs";
 import { playable } from "./clips.mjs";
 import { ASPECTS, MOTION_FILE } from "../templates/shared/base.mjs";
 
@@ -40,7 +41,7 @@ export function filmBriefs({ film, id, name, colors, logo, url, cta, tagline, di
   return aspects.map((aspect) => {
     if (!Object.hasOwn(ASPECTS, aspect)) throw Object.assign(new Error(`format must be one of ${Object.keys(ASPECTS).join(", ")}`), { status: 400 });
     const brief = { projectId: `${id}-${aspect.replace(":", "x")}`, category: "film", ...(film.captionStyle ? { captionStyle: { ...film.captionStyle, highlight: film.captionStyle.color } } : {}), brand: { name, colors: colors?.length >= 3 ? colors : COLORS, ...(logo ? { logo } : {}) }, hook: (first?.lines || [name]).join(" "), cta: { text: cta || "Learn more", ...(url ? { url } : {}) }, ...(tagline ? { benefitLine: tagline } : {}), ...(disclosure ? { disclosure } : {}), durationSeconds: 20, aspectRatio: aspect, verifiedClaims: [...confirmed], assets: assets.map((a) => ({ role: a.role, path: a.path, rights: "supplied by user" })), ...(lines.length ? { voice: { mode: "kokoro", language: "en", voiceId: voice, captions: film.captions !== false, timing: "fixed", script: lines } } : {}), audio: { ...(!music || (mood === "none" && !track) ? { music: "none" } : track ? { music: "file", musicPath: track.path, musicLoop: true, ...(track.from ? { musicFrom: track.from } : {}) } : { music: "generate", ...(mood ? { mood } : {}) }), ...(music && film.musicDb ? { musicDb: film.musicDb } : {}) }, render: { fps: 30, allowPaidServices: false }, content: { scenes, ...(look ? { look } : {}), ...(motionBlur ? { motionBlur: true } : {}) } };
-    const v = validateBrief(structuredClone(brief)); return { ...brief, content: { ...brief.content, scenes: brief.content.scenes.map((s) => (glaring(s, v._media[s.asset]) ? { ...s, glare: true } : s)) }, durationSeconds: v.durationSeconds };
+    const v = validateBrief(structuredClone(brief)); return { ...brief, content: { ...brief.content, scenes: placeAll(brief.content.scenes, v._media, aspect, { captions: !!lines.length && film.captions !== false }).map((s) => (glaring(s, v._media[s.asset]) ? { ...s, glare: true } : s)) }, durationSeconds: v.durationSeconds };
   });
 }
 /** Width and height of a picture, from its first bytes. */
