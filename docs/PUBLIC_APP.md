@@ -29,7 +29,7 @@ The app sends no statistics. HyperFrames' and ONNX Runtime's reporting is switch
 - Windows and Mac: the archives are built, and the libraries and voice packages for them resolve and download. **They have never been started on a real Windows or Mac.** Do that before publishing.
 - The app is not signed. Windows and macOS show a warning at the first start; `Read me first.txt` explains it. Removing it costs money (an Apple developer membership, a Windows certificate).
 - The FFmpeg build offered for Macs with an Apple chip calls itself `nonfree` as well as GPL. We do not pass it on, but a cleaner source would be better.
-- No automatic updates: people download the new version.
+- No automatic updates: people download the new version. Films, uploads and settings live in "AI Commercial Studio" in the home folder, so the new version finds them (tried from 0.1.0 to 0.2.0 on Linux). While an older copy is open, the new one says so and stops.
 
 ## Before publishing (the owner decides)
 

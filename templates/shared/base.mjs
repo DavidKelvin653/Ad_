@@ -203,6 +203,7 @@ export function captionPages(segments, maxWords = 4, maxChars = 24) {
   const pages = [];
   for (const seg of segments || []) {
     const ws = String(seg.text).split(/\s+/).filter(Boolean);
+    if (seg.at?.length === ws.length) { pages.push({ start: seg.start, dur: seg.dur, words: ws.map((text, i) => ({ text, at: seg.at[i] })) }); continue; } // heard in a recording: lines and word times are known
     const weight = (w) => w.length + 2 + (/[.,!?;:]$/.test(w) ? 4 : 0);
     const totalW = ws.reduce((a, w) => a + weight(w), 0) || 1;
     let t = seg.start, cur = [];
