@@ -11,7 +11,7 @@ import { download } from "../scripts/lib/download.mjs";
 import { hyperframesCli, hyperframesStream, isCredential } from "../scripts/lib/hf.mjs";
 import { PKG_ROOT } from "../scripts/lib/brief.mjs";
 import { KOKORO_FILES, kokoroModelPresent } from "./capabilities.mjs";
-import { HEAR_FILES, SHARP_FILES, sharpPresent } from "./edit.mjs";
+import { HEAR_FILES, SHARP_FILES, sharpPresent, PERSON_MODEL, personPython } from "./edit.mjs";
 import { EXPRESSIVE_FILES, expressivePresent } from "../adapters/voice/expressive.mjs";
 
 const HERE = `${process.platform}-${process.arch}`, EXE = process.platform === "win32" ? ".exe" : "";
@@ -48,6 +48,7 @@ const fixedBrowser = (p) => /headless[-_]?shell|pw-browsers|ms-playwright/i.test
 function browser() { try { const p = (hyperframesCli(["browser", "path"], { allowFail: true, timeout: 30000 }).stdout || "").trim().split(/\r?\n/).pop(); return !!p && fs.existsSync(p) && fixedBrowser(p); } catch { return false; } }
 const voiceTools = () => { const py = voicePython(); return !!py && quiet(py, ["-c", "import kokoro_onnx, soundfile, onnxruntime"], 60000) !== null; };
 const hearTools = () => { const py = hearPython(); return !!py && quiet(py, ["-c", "import faster_whisper"], 60000) !== null; };
+const personTools = () => { const py = personPython(); return !!py && quiet(py, ["-c", "import onnxruntime"], 60000) !== null; };
 const total = (files) => files.reduce((n, f) => n + f.size, 0);
 const ffSize = (FF_FILES[HERE] || []).reduce((n, [s]) => n + s, 0);
 
@@ -58,9 +59,10 @@ export const PARTS = {
   voice: { title: "Speaking voices", why: "Reads your words aloud: seven English voices (Kokoro, free).", required: false, bytes: total(VOICE_FILES) + 110e6, disk: 800e6, ready: () => kokoroModelPresent() && voiceTools(), from: "github.com and pypi.org" },
   hearing: { title: "Listening tool", why: "Hears the words in your own clips: for captions, and to cut ums or a phrase when you ask (Whisper, free). The sound never leaves this computer.", required: false, bytes: total(HEAR_FILES) + 110e6, disk: 560e6, ready: () => HEAR_FILES.every((f) => fs.existsSync(f.file)) && hearTools(), from: "huggingface.co, github.com and pypi.org" },
   sharper: { title: "Sharper listening", why: "Mishears less: in our test on real talk about 15 words in 100, against 24. Takes about twice as long and 1 GB of memory (Whisper small, free).", required: false, needs: "hearing", bytes: total(SHARP_FILES), disk: total(SHARP_FILES), ready: () => sharpPresent() && hearTools(), from: "huggingface.co" },
+  person: { title: "Background tool", why: "Finds the person in your clips, to blur or change what is behind them (MODNet, free). The picture never leaves this computer.", required: false, get bytes() { return PERSON_MODEL.size + (personPython() ? 0 : 110e6); }, get disk() { return PERSON_MODEL.size + (personPython() ? 0 : 400e6); }, ready: () => fs.existsSync(PERSON_MODEL.file) && personTools(), from: "huggingface.co, github.com and pypi.org" },
   expressive: { title: "Expressive voices", why: "Two warmer, livelier voices. Slower, and best with 8 GB of memory or more (Chatterbox, free).", required: false, needs: "voice", bytes: total(EXPRESSIVE_FILES), disk: total(EXPRESSIVE_FILES), ready: () => expressivePresent() && voiceTools(), from: "huggingface.co" },
 };
-const supported = (id) => (id === "video" ? !!FF_FILES[HERE] : ["voice", "expressive", "hearing", "sharper"].includes(id) ? !!UV_FILES[HERE] : HERE !== "linux-arm64");
+const supported = (id) => (id === "video" ? !!FF_FILES[HERE] : ["voice", "expressive", "hearing", "sharper", "person"].includes(id) ? !!UV_FILES[HERE] : HERE !== "linux-arm64");
 const freeBytes = () => { let d = TOOLS_DIR; while (!fs.existsSync(d)) d = path.dirname(d); try { const s = fs.statfsSync(d); return s.bavail * s.bsize; } catch { return null; } };
 
 /** What is there and what is missing. Looks only at this computer. */
@@ -110,6 +112,7 @@ const INSTALL = {
     }
   },
   async hearing(ctx) { await fetchAll(HEAR_FILES, ctx, 0, 60); if (!hearTools()) await privatePython(ctx, "hear", "requirements-hear", "the listening tool", 60); },
+  async person(ctx) { await fetchAll([PERSON_MODEL], ctx, 0, 60); if (!personTools()) await privatePython(ctx, "hear", "requirements-hear", "the background tool", 60); },
   sharper: (ctx) => fetchAll(SHARP_FILES, ctx, 0, 98),
   expressive: (ctx) => fetchAll(EXPRESSIVE_FILES, ctx, 0, 98),
 };

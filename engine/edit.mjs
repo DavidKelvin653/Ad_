@@ -10,7 +10,7 @@ import { analyzeVideo } from "../adapters/media/analyze.mjs";
 import { playable } from "./clips.mjs";
 import { HF_ENV } from "../scripts/lib/hf.mjs";
 import { ROOT, PKG_ROOT } from "../scripts/lib/brief.mjs";
-import { TOOLS_DIR, hearPython } from "../scripts/lib/tools.mjs";
+import { TOOLS_DIR, hearPython, voicePython } from "../scripts/lib/tools.mjs";
 
 const fail = (m) => { throw Object.assign(new Error(m), { status: 400 }); };
 const r3 = (n) => +n.toFixed(3), rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
@@ -111,7 +111,7 @@ export function captions({ words }) {
 const encode = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart"], aac = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"];
 /** Makes `<name>-<what>-<key>.mp4` beside the clip, unless it is already there. */
 function made(file, what, key, make, ext = "mp4") {
-  const id = stamp(file, what, key).slice(0, 10), up = path.join(ROOT, "assets", "user", "uploads"), dir = path.resolve(file).startsWith(up + path.sep) ? path.dirname(file) : up, out = path.join(dir, `${path.basename(file, path.extname(file)).replace(/-(tight|reversed|steady)-[0-9a-f]{10}$/, "").replace(/[^\w-]/g, "-").slice(0, 50)}-${what}-${id}.${ext}`);
+  const id = stamp(file, what, key).slice(0, 10), up = path.join(ROOT, "assets", "user", "uploads"), dir = path.resolve(file).startsWith(up + path.sep) ? path.dirname(file) : up, out = path.join(dir, `${path.basename(file, path.extname(file)).replace(/-(tight|reversed|steady|behind)-[0-9a-f]{10}$/, "").replace(/[^\w-]/g, "-").slice(0, 50)}-${what}-${id}.${ext}`);
   if (fs.existsSync(out)) return out; fs.mkdirSync(dir, { recursive: true }); const tmp = fs.mkdtempSync(path.join(dir, ".make-")); try { const f = path.join(tmp, `out.${ext}`); make(f, tmp); fs.renameSync(f, out); } finally { fs.rmSync(tmp, { recursive: true, force: true }); } return out;
 }
 /** Only the kept pieces, joined; each joint has a 10 ms fade so it does not click. */
@@ -141,12 +141,53 @@ export function steady(file) {
     run("ffmpeg", ["-hide_banner", "-nostdin", "-v", "error", "-y", "-i", abs, "-vf", "vidstabdetect=shakiness=6:accuracy=12:result=t.trf", "-f", "null", "-"], at); run("ffmpeg", ["-hide_banner", "-nostdin", "-v", "error", "-y", "-i", abs, "-i", path.resolve(file), "-vf", "vidstabtransform=input=t.trf:smoothing=20:optzoom=1,unsharp=5:5:0.4", ...rest, out], at);
   });
 }
+// ── what is behind a person ──
+export const PERSON_MODEL = { url: "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx", file: path.join(TOOLS_DIR, "modnet.onnx"), size: 25888640, sha256: "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9" };
+export const personPython = () => hearPython() || voicePython(); // both have what it needs
+const notes = (out) => path.join(ROOT, ".cache", "behind", `${path.basename(out)}.json`);
+/** The recording a changed background was made from: {source, from}, or null. */
+export function filmedAs(file) { try { const n = JSON.parse(fs.readFileSync(notes(file), "utf8")), source = path.join(ROOT, n.source); return fs.existsSync(source) ? { source, from: n.from } : null; } catch { return null; } }
+/** The outline of the person, as a grey video. Kept, so another background takes seconds. */
+function outline(file, from, to) {
+  const dir = path.join(ROOT, ".cache", "behind"), out = path.join(dir, `${stamp(file, PERSON_MODEL.sha256, 2, from, to)}.mkv`); if (fs.existsSync(out)) return out;
+  if (!personPython() || !fs.existsSync(PERSON_MODEL.file)) throw Object.assign(new Error("this needs the background tool: get it under Account → Set-up (free, 26 MB)"), { missing: "person", status: 409 });
+  const v = probe(file).streams.find((s) => s.width), k = 576 / Math.max(v.width, v.height), even = (n) => Math.max(64, Math.round((n * k) / 32) * 32);
+  fs.mkdirSync(dir, { recursive: true }); const tmp = fs.mkdtempSync(path.join(dir, ".make-")), job = path.join(tmp, "job.json"), part = path.join(tmp, "o.mkv");
+  try {
+    fs.writeFileSync(job, JSON.stringify({ model: PERSON_MODEL.file, video: path.resolve(file), from, seconds: r3(to - from), width: even(v.width), height: even(v.height), out: part }));
+    const r = run(personPython(), ["-I", path.join(PKG_ROOT, "adapters/media/person.py"), job], { env: HF_ENV, allowFail: true }); if (r.status !== 0) fail(`the person could not be found in the picture: ${(r.stderr || "").trim().split("\n").at(-1)}`);
+    if (JSON.parse(r.stdout.trim().split("\n").at(-1)).coverage < 0.01) fail("no person stands out in this clip, so there is nothing to put a new background behind");
+    fs.renameSync(part, out); return out;
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+/** Something else behind the person, from `from` to `to`: {blur: 0.5-2}, {colour: "#rrggbb"} or {picture: a picture or video file}. */
+export function behind(file, from, to, what) {
+  const was = filmedAs(file); if (was) return behind(was.source, r3(was.from + from), r3(was.from + to), what); // always from the recording, never on top of an earlier change
+  if (to - from > 61) fail("the background can be changed for up to 1 minute of a clip at a time; split it first"); const picture = playable(file), sound = hasSound(file), { width: W, height: H } = probe(picture).streams.find((s) => s.width);
+  const out = made(file, "behind", [from, to, what, what.picture ? stamp(what.picture) : 0], (tmp) => {
+    const mask = outline(picture, from, to), d = String(r3(to - from)), size = `${W}:${H}`, moving = what.picture && !/\.(png|jpe?g|webp)$/i.test(what.picture), s = 480 / Math.max(W, H), small = `${Math.max(2, Math.round((W * s) / 2) * 2)}:${Math.max(2, Math.round((H * s) / 2) * 2)}`;
+    // blurring only what is behind: the person is left out of the blur, or their colours would glow around them
+    const back = what.blur ? `[b]scale=${small},format=rgba[bs];[mb]scale=${small},negate[mi];[bs][mi]alphamerge,format=gbrap,premultiply=inplace=1,gblur=sigma=${r3(9 * what.blur)}:steps=2:planes=15,unpremultiply=inplace=1,format=gbrp,scale=${size}:flags=bicubic[back]` : `[b]nullsink;[mb]nullsink;${what.colour ? `color=c=0x${what.colour.slice(1)}:s=${W}x${H}:r=30:d=${d}` : `[3:v]fps=30,scale=${size}:force_original_aspect_ratio=increase,crop=${size}`},setsar=1,format=gbrp[back]`;
+    ffmpeg(["-ss", String(from), "-t", d, "-i", picture, "-i", mask, "-ss", String(from), "-t", d, "-i", file, ...(what.picture ? [...(moving ? ["-stream_loop", "-1"] : ["-loop", "1"]), "-t", d, "-i", what.picture] : []), "-filter_complex",
+      `[0:v]fps=30,setsar=1,format=gbrp,split[a][b];[1:v]scale=${size}:flags=bicubic,format=gray,split[m][mb];[m]lut=y='clip((val-30)*255/200,0,255)'[mt];[a][mt]alphamerge,format=gbrap[front];${back};[back][front]overlay=format=gbrp:shortest=1,format=yuv420p[v]`,
+      "-map", "[v]", ...(sound ? ["-map", "2:a:0", ...aac] : []), "-t", d, ...encode, tmp]);
+  });
+  fs.mkdirSync(path.dirname(notes(out)), { recursive: true }); fs.writeFileSync(notes(out), JSON.stringify({ source: rel(file), from })); return out;
+}
 /** Light, contrast and colour that would bring this picture to an ordinary, full range. Gentle on purpose. */
 export function balance(file, from = 0, to = null) {
   const one = to == null, r = spawnSync("ffmpeg", ["-hide_banner", "-nostdin", "-v", "error", ...(one ? [] : ["-ss", String(from), "-t", String(Math.max(0.2, to - from))]), "-i", file, "-vf", `${one ? "" : `fps=${Math.min(4, 24 / Math.max(1, to - from)).toFixed(3)},`}scale=64:64,format=rgb24`, ...(one ? ["-frames:v", "1"] : []), "-f", "rawvideo", "-"], { maxBuffer: 1e8 }), b = r.stdout; if (r.status !== 0 || b.length < 3) fail("the picture could not be read");
   const y = [], sat = []; for (let i = 0; i + 2 < b.length; i += 3) { const [R, G, B] = [b[i], b[i + 1], b[i + 2]], hi = Math.max(R, G, B); y.push(0.2126 * R + 0.7152 * G + 0.0722 * B); sat.push(hi ? (hi - Math.min(R, G, B)) / hi : 0); } y.sort((p, q) => p - q); const at = (p) => y[Math.floor(p * (y.length - 1))], clamp = (v, a, z) => +Math.min(z, Math.max(a, v)).toFixed(2), mean = sat.reduce((p, q) => p + q, 0) / sat.length;
   const light = clamp((118 / Math.max(20, at(0.5))) ** 0.45, 0.8, 1.35), contrast = clamp((215 / Math.max(60, at(0.97) - at(0.03))) ** 0.6, 0.95, 1.25), colour = mean < 0.03 ? 1 : clamp((0.36 / Math.max(0.1, mean)) ** 0.4, 0.9, 1.3); // a grey picture stays grey
   return { ...(Math.abs(light - 1) > 0.03 ? { light } : {}), ...(Math.abs(contrast - 1) > 0.03 ? { contrast } : {}), ...(Math.abs(colour - 1) > 0.03 ? { colour } : {}) };
+}
+/** Is a good part of this picture so bright that white words would be lost on it? Measured once and kept. */
+export function glare(file, from = null, to = null, light = 1) {
+  const kept = path.join(ROOT, ".cache", "glare", stamp(file, "glare1", from, to)); let lit; try { lit = JSON.parse(fs.readFileSync(kept, "utf8")); } catch {
+    const r = spawnSync("ffmpeg", ["-hide_banner", "-nostdin", "-v", "error", ...(from == null ? [] : ["-ss", String(from), "-t", String(Math.max(0.2, to - from))]), "-i", file, "-vf", `${from == null ? "" : `fps=${Math.min(4, 8 / Math.max(1, to - from)).toFixed(3)},`}scale=32:32:flags=area,format=gray`, ...(from == null ? ["-frames:v", "1"] : []), "-f", "rawvideo", "-"], { maxBuffer: 1e8 }); if (r.status !== 0 || !r.stdout.length) return false;
+    lit = [...r.stdout].sort((a, b) => b - a)[Math.floor(r.stdout.length * 0.3)]; fs.mkdirSync(path.dirname(kept), { recursive: true }); fs.writeFileSync(kept, String(lit));
+  }
+  return lit * light > 135; // three tenths of the picture are at least this bright
 }
 /** Beats of a music file: {bpm, first, sure}. `sure` is false when no steady beat stands out. */
 export function beats(file) {
@@ -158,6 +199,8 @@ export function beats(file) {
   return { bpm: +(6000 / exact).toFixed(2), first: phase / 100, sure: top > 2.2 * (sum / count) && top > 0 };
 }
 
+/** The captions of a clip when its file begins `by` seconds later or earlier. */
+const later = (s, by) => (s.subs ? { subs: s.subs.map((x) => ({ ...x, from: r3(x.from + by), to: r3(x.to + by) })).filter((x) => x.to > 0.1).map((x) => (x.from < 0 ? { from: 0, to: x.to, text: x.text } : x)) } : {});
 /** What app/prompt.mjs may ask about the files of `film`. */
 export function mediaOf(film) {
   const at = (s) => [s.from || 0, Math.min(lengthOf(of(s)), (s.from || 0) + s.dur * (s.rate || 1))]; let now = film; const of = (s) => path.join(ROOT, now.assets.find((a) => a.role === s.asset).path), role = (r) => { const a = now.assets.find((x) => x.role === r); return path.join(ROOT, a.path); };
@@ -167,6 +210,9 @@ export function mediaOf(film) {
     best: (r, keep, seconds) => { const f = role(r); let h = null; try { h = hasSound(f) ? hear(f, now.names) : null; } catch { /* without the listening tool the shots decide */ } return best(f, keep, seconds, h); },
     tight: (r, keep) => rel(tight(role(r), keep)),
     reversed: (s) => ({ path: rel(reversed(of(s), ...at(s))), set: { from: null, skip: null, full: null, subs: null } }), steady: (s) => ({ path: rel(steady(of(s))) }),
+    behind: (s, what) => { // a second more than is shown, for a dissolve into the next scene
+      const f = of(s), [a, b] = at(s), v = what.asset ? { picture: role(what.asset) } : what; return { path: rel(behind(f, r3(a), r3(Math.min(lengthOf(f), b + 1)), v)), set: { from: null, skip: null, full: null, ...later(s, -a) } }; },
+    asFilmed: (s) => { const was = filmedAs(of(s)); return was && { path: rel(was.source), set: { from: r3(was.from + (s.from || 0)), skip: null, full: null, ...later(s, was.from) } }; },
     still: (s, t) => rel(stillAt(of(s), (s.from || 0) + t * (s.rate || 1))),
     balance: (s) => { const f = of(s); return s.type === "image" ? balance(f) : balance(playable(f), ...at(s)); },
     beats: async (f) => { if (f.track) { const b = beats(path.join(ROOT, f.track.path)), from = f.track.from || 0, gap = 60 / b.bpm; return { ...b, first: ((b.first - from) % gap + gap) % gap }; } if (f.mood === "none") return null; const { MOODS } = await import("../adapters/audio/synth.mjs"); return { bpm: MOODS[f.mood || "confident"].bpm, first: 0, sure: true }; },

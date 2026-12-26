@@ -15,7 +15,7 @@ A download for people who have never opened a terminal. It runs on their own com
 
 1. Video tool: FFmpeg and FFprobe, about 60 MB. Not in our download, because the builds with H.264 are GPL.
 2. Drawing engine: Chrome Headless Shell, about 115 MB, through HyperFrames.
-3. Optional: speaking voices (about 460 MB with a private Python that no other program sees), expressive voices (about 1 GB), and the listening tool that hears words in your own clips (about 260 MB), with a sharper model for fewer mistakes (about 485 MB more).
+3. Optional: speaking voices (about 460 MB with a private Python that no other program sees), expressive voices (about 1 GB), and the listening tool that hears words in your own clips (about 260 MB), with a sharper model for fewer mistakes (about 485 MB more), and the background tool that finds the person in a clip (26 MB, or about 140 MB when neither voices nor the listening tool are there).
 
 FFmpeg, uv and the voice models have a fixed version, size and SHA-256; Python packages install only with matching hashes. Chrome is fetched over HTTPS by HyperFrames in the version it names, without a fingerprint of ours. An interrupted download of a file goes on where it stopped.
 
