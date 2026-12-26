@@ -201,9 +201,9 @@ async function behindWish(c, x) {
 }
 /** Framing and words follow the faces again, after they were set by hand. */
 function facesWish(c, x) {
-  const { low } = x, words = /\b(words?|text|titles?|headlines?)\b/.test(low) && /\b(off|away from|clear of|not (?:on|over|cover\w*)|don't cover|do not cover|(?:un)?cover\w*|avoid)\b/.test(low), frame = /\b(follow|cent(?:er|re)|keep|focus|track)\b/.test(low) && /\b(view|frame|shot|picture|follow|cent(?:er|re)|focus|track)\b/.test(low);
-  if (!/\b(faces?|person|people|speaker|me|my head|him|her)\b/.test(low) || !(words || frame)) return null; const ids = (c.named(x) || c.film.scenes.map((s) => s.id)).filter((id) => FOOTAGE.includes(get(c, id).type)); if (!ids.length) no("only clips and pictures have faces to follow");
-  for (const id of ids) c.film = T.update(c.film, id, words ? { align: null } : { focus: null }); return `${cap(numbers(c, ids))}: ${words ? "words stay off faces" : "faces are kept in view"}`;
+  const { low } = x, words = /\b(words?|text|titles?|headlines?)\b/.test(low) && /\b(off|away from|clear of|not (?:on|over|cover\w*)|don't cover|do not cover|(?:un)?cover\w*|avoid)\b/.test(low), frame = /\b(follow\w*|cent(?:er|re)\w*|keep|focus|track\w*)\b/.test(low) && /\b(view|frame|shot|picture|camera|follow\w*|cent(?:er|re)\w*|focus|track\w*)\b/.test(low);
+  if (!/\b(faces?|person|people|speaker|me|my head|him|her)\b/.test(low) || !(words || frame)) return null; const stay = !words && /\b(do not|don't|dont|stop|without|never)\b/.test(low), ids = (c.named(x) || c.film.scenes.map((s) => s.id)).filter((id) => FOOTAGE.includes(get(c, id).type)); if (!ids.length) no("only clips and pictures have faces to follow");
+  for (const id of ids) c.film = T.update(c.film, id, words ? { align: null } : stay ? { focus: null, steady: true } : { focus: null, steady: null }); return `${cap(numbers(c, ids))}: ${words ? "words stay off faces" : stay ? "the picture stands still" : "faces are kept in view"}`;
 }
 function freezeWish(c, x) {
   const { low } = x; if (!/\bfreez\w*\b|\bstill frame\b|\bhold (?:on )?the (?:last|first|final) (?:frame|picture)\b/.test(low)) return null; const m = c.need("a clip can only be frozen"), at = new RegExp(`\\bat (${TIME})`).exec(low), len = new RegExp(`\\bfor (${N})\\s*${SEC}`).exec(low), d = len ? n(len[1]) : 2, here = /\bhere\b/.test(low), first = /\bfirst frame|beginning|start\b/.test(low);
