@@ -36,3 +36,5 @@ Campaigns: `campaigns/<name>.mjs` + `npm run campaign` (see README). Systeme.io 
 Templates: `templates/<category>/build.mjs` (layout in container units: one design for 16:9, 9:16, 1:1 and half-res previews).
 
 Public app: `npm run release` (scripts/release.mjs) packs only the folders it names, and stops at a private word. `desktop/start.mjs` starts the download, `engine/setup.mjs` fetches FFmpeg, the browser and voices after the person's yes; every download there has a fixed version, size and fingerprint. The app promises "no usage statistics": a new library must be checked for reporting (`scripts/lib/tools.mjs` switches it off). docs/PUBLIC_APP.md.
+
+Fast lane (`engine/fastlane.mjs`): draws only what lies on a clip and lets FFmpeg do the footage. Its encoder settings must equal the renderer's: when HyperFrames is updated, compare them again (`tests/fastlane.test.mjs`). What it cannot draw exactly it must decline, never approximate.

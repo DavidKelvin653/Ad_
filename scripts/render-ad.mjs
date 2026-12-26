@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { renderWithSceneCache } from "../engine/scenecache.mjs";
+import { fastLane } from "../engine/fastlane.mjs";
 import path from "node:path";
 import os from "node:os";
 import { parseArgs } from "node:util";
@@ -141,12 +142,14 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   const rendering = (percent) => onProgress({ step: "render", percent });
   if (cache) {
     const logFile = path.join(outDir, `render-${quality}.log`);
-    sceneStats = await renderWithSceneCache({
+    // footage that fills the frame does not need photographing frame by frame (docs/HARDWARE.md); ACS_FAST_FOOTAGE=off turns it off
+    const lane = quality !== "uhd" && !hw && process.env.ACS_FAST_FOOTAGE !== "off" ? fastLane({ dir: workDir, quality, fps, maxrate: cap, signal: sig }) : null;
+    try { sceneStats = await renderWithSceneCache({ lane,
       dir: workDir, out: tmpPath, quality, fps, renderArgs: common, chunkSeconds: first.chunkSeconds, encoder: hw ? hw.name : cap ? `cpu-${cap}` : "cpu", tenant, signal: sig, onProgress: rendering,
       audio: fs.existsSync(path.join(workDir, "assets/audio/soundtrack.wav")) ? path.join(workDir, "assets/audio/soundtrack.wav") : null,
       renderRange: (args, cwd, onPct) => guarded(args, cwd, onPct, logFile),
-    });
-    console.log(`  scenes: ${sceneStats.hits.length} reused, ${sceneStats.misses.length} rendered${sceneStats.misses.length ? ` (${sceneStats.misses.join(", ")})` : ""}`);
+    }); } finally { await lane?.close(); }
+    console.log(`  scenes: ${sceneStats.hits.length} reused, ${sceneStats.misses.length} rendered${sceneStats.misses.length ? ` (${sceneStats.misses.join(", ")})` : ""}${sceneStats.fast.length ? `, ${sceneStats.fast.length} of them the short way` : ""}`);
   } else {
     const res = await guarded(["render", "--output", tmpPath, "--fps", String(fps), ...common], workDir, rendering, path.join(outDir, `render-${quality}.log`));
     if (res.cancelled) throw Object.assign(new Error(timeoutMs && !signal?.aborted ? `render stopped: over the ${Math.round(timeoutMs / 1000)} s limit` : "render cancelled"), { cancelled: true });
