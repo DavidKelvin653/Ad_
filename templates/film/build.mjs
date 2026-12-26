@@ -4,7 +4,7 @@ import { sameWords } from "../../app/claims.mjs";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import { ASPECTS, wordTimes, esc, words, documentHtml, audioHtml, captionsHtml, CAPTION_CSS, noteHtml, layoutOf, icon } from "../shared/base.mjs";
-import { STAGES, OPENS, normaliseScene, LOOKS, TYPES } from "./scenes.mjs";
+import { layersOf, STAGES, OPENS, normaliseScene, LOOKS, TYPES } from "./scenes.mjs";
 import { expression, samplePlot, MOLECULES, projectile, kepler } from "./physics.mjs";
 
 export const meta = { category: "film" };
@@ -75,13 +75,13 @@ const adjusted = (s, aspect, html, key = s.id) => {
   return `${defs}<div class="adj" style="scale:${(a.flip === "side" ? -k : k).toFixed(4)} ${(a.flip === "over" ? -k : k).toFixed(4)};${a.turn ? `rotate:${a.turn}deg;` : ""}${f ? `filter:${f};` : ""}"><div class="adj-in"${a.move ? ` data-move="${a.move}"` : ""}>${html}</div></div>`;
 };
 /** What is said in a clip, as captions in film time. `subs` are in seconds of the clip, so cutting and changing speed never puts them out of step. */
-const heardIn = (scenes, T) => scenes.flatMap((s) => { if (s.type !== "clip" || !s.subs) return []; const at = T[s.id], r = s.rate || 1, d = at.end - at.start; return s.subs.flatMap((x) => { const a = Math.max(0, (x.from - (s.from || 0)) / r), b = Math.min(d, (x.to - (s.from || 0)) / r); return b - a > 0.12 ? [{ start: +(at.start + a).toFixed(3), dur: +(b - a).toFixed(3), text: x.text, scene: s.id }] : []; }); });
+const heardIn = (scenes, T) => scenes.flatMap((s) => { if (s.type !== "clip" || !s.subs) return []; const at = T[s.id], r = s.rate || 1, d = at.end - at.start; return s.subs.flatMap((x) => { const a = Math.max(0, (x.from - (s.from || 0)) / r), b = Math.min(d, (x.to - (s.from || 0)) / r); return b - a > 0.12 ? [{ start: +(at.start + a).toFixed(3), dur: +(b - a).toFixed(3), text: x.text, scene: s.id, ...(x.at ? { at: x.at.map((t) => +Math.max(0, (x.from + t - (s.from || 0)) / r - a).toFixed(3)) } : {}) }] : []; }); });
 /** The picture or video lying on the scene. It comes in once, and stays put when the next scene has the same one. */
-const overHtml = (s, at, prev, ctx, cls) => {
-  const o = s.over; if (!o) return ""; const z = ctx.sizes[o.asset], src = esc(ctx.media[o.asset]), wide = 100 * (o.size ?? (z ? 0.18 : cls === "ar-tall" ? 0.34 : 0.3)), shape = o.shape || (z ? null : "wide"), ratio = { round: "1/1", square: "1/1", wide: "16/9", tall: "9/16" }[shape] || `${z.w}/${z.h}`, [v, h] = o.at === "center" ? [] : o.at.split("-");
-  const style = `width:${wide.toFixed(2)}cqw;aspect-ratio:${ratio};${v ? `${v}:${cls === "ar-tall" ? (v === "bottom" ? 3 : 6) : 4}cqh;${h}:${cls === "ar-tall" ? 5 : 3}cqw;` : "left:0;right:0;top:0;bottom:0;margin:auto;"}${shape ? `border-radius:${shape === "round" ? "50%" : "2cqmin"};box-shadow:0 1cqmin 4cqmin rgb(0 0 0/.35);` : ""}`, common = `id="ov-${s.id}" class="clip over" data-start="${at.start}" data-duration="${at.dur}" data-track-index="6" data-layout-ignore data-op="${o.opacity ?? 1}"${prev?.s.over?.asset === o.asset && prev.s.over.at === o.at ? "" : " data-new"}`;
+const overHtml = (s, at, prev, ctx, cls) => layersOf(s).map((o, k) => {
+  const z = ctx.sizes[o.asset], src = esc(ctx.media[o.asset]), wide = 100 * (o.size ?? (z ? 0.18 : cls === "ar-tall" ? 0.34 : 0.3)), shape = o.shape || (z ? null : "wide"), ratio = { round: "1/1", square: "1/1", wide: "16/9", tall: "9/16" }[shape] || `${z.w}/${z.h}`, [v, h] = o.at === "center" ? [] : o.at.split("-");
+  const style = `width:${wide.toFixed(2)}cqw;aspect-ratio:${ratio};${v ? `${v}:${cls === "ar-tall" ? (v === "bottom" ? 3 : 6) : 4}cqh;${h}:${cls === "ar-tall" ? 5 : 3}cqw;` : "left:0;right:0;top:0;bottom:0;margin:auto;"}${shape ? `border-radius:${shape === "round" ? "50%" : "2cqmin"};box-shadow:0 1cqmin 4cqmin rgb(0 0 0/.35);` : ""}`, common = `id="ov${k || ""}-${s.id}" class="clip over" data-start="${at.start}" data-duration="${at.dur}" data-track-index="${k ? 10 + k : 6}" data-layout-ignore data-op="${o.opacity ?? 1}"${prev && layersOf(prev.s).some((y) => y.asset === o.asset && y.at === o.at) ? "" : " data-new"}`;
   return z ? `      <div ${common} style="${style}"><img src="${src}" alt=""/></div>\n` : `      <video ${common} style="${style}" src="${src}" data-media-start="${(o.from || 0).toFixed(3)}" muted playsinline></video>\n`;
-};
+}).join("");
 const CAP_SIZE = { small: [4.2, 4.5, 5], large: [7, 7.6, 8.6] };
 const captionLook = (c) => (c ? `${c.size ? ["square", "wide", "tall"].map((k, i) => `#root.ar-${k} .cap-line{font-size:${CAP_SIZE[c.size][i]}cqmin;}`).join("") : ""}${c.place ? `#root .caption{top:${c.place === "top" ? "14cqh" : "46cqh"};bottom:auto;}` : ""}${c.box === false ? "#root .cap-line{background:none;box-shadow:none;}" : ""}` : "");
 function sceneHtml(s, i, at, next, brief, ctx, cls, prev) {
@@ -206,7 +206,7 @@ ${audioHtml(ctx.audio, total)}`;
         });
         const cards = q(el, ".pt"), span = (d - 1.8) / Math.max(1, cards.length); cards.forEach((c, i) => { tl.fromTo(c, { opacity: 0, x: 3 * M }, { opacity: 1, x: 0, duration: 0.45, ease: "expo.out" }, s + 0.9 + i * span); tl.fromTo(q(el, ".lead line")[i], { opacity: 0 }, { opacity: 0.8, duration: 0.35 }, s + 1 + i * span); });
         const bk = cfg.in === "dissolve" && document.getElementById("bk-" + el.id); if (bk) tl.fromTo(bk, { opacity: 0 }, { opacity: 1, duration: 0.02 }, s + cfg.inD);
-        const ov = document.getElementById("ov-" + el.id); if (ov) { const op = Number(ov.dataset.op); if ("new" in ov.dataset) tl.fromTo(ov, { opacity: 0, scale: 0.8 }, { opacity: op, scale: 1, duration: 0.35, ease: "back.out(1.4)" }, s + 0.05); else tl.set(ov, { opacity: op }, s); }
+        for (const k of ["", 1, 2, 3]) { const ov = document.getElementById("ov" + k + "-" + el.id); if (!ov) continue; const op = Number(ov.dataset.op); if ("new" in ov.dataset) tl.fromTo(ov, { opacity: 0, scale: 0.8 }, { opacity: op, scale: 1, duration: 0.35, ease: "back.out(1.4)" }, s + 0.05); else tl.set(ov, { opacity: op }, s); }
         for (const w of [document.getElementById("v-" + el.id), ...q(el, ".pic img")].filter(Boolean)) { const p = w.closest("[data-move]"); if (p) tl.fromTo(p, { scale: p.dataset.move === "in" ? 1 : 1.18 }, { scale: p.dataset.move === "in" ? 1.18 : 1, duration: d, ease: "none" }, s); }
         q(el, ".pic img:not([data-still])").forEach((p) => tl.fromTo(p, { scale: 1.02 }, { scale: 1.12, duration: d, ease: "none" }, s));
         for (const [w, from, to, at] of [[q(el, ".wipe.in")[0], 0, 100, s], [q(el, ".wipe.out")[0], -100, 0, s + d - cfg.outD]]) if (w) tl.fromTo(w, { xPercent: from }, { xPercent: to, duration: from ? cfg.outD : cfg.inD, ease: from ? "power2.in" : "power2.out" }, at);

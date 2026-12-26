@@ -24,11 +24,11 @@ try {
   const demo = path.join(mine, "assets", "demo"); if (!fs.existsSync(demo)) fs.cpSync(path.join(HERE, "assets", "demo"), demo, { recursive: true });
   fs.mkdirSync(path.join(mine, "assets", "user"), { recursive: true });
   const first = Number(process.env.ACS_PORT || 4317), ports = Array.from({ length: 20 }, (_, i) => first + i);
-  const lock = path.join(mine, "studio-data", "open.json"), last = (() => { try { return JSON.parse(fs.readFileSync(lock, "utf8")).url; } catch { return null; } })();
-  if (last && /^http:\/\/127\.0\.0\.1:\d+$/.test(last) && (await already(last))) { say(`It is already open: ${last}`); open(last); process.exit(0); }
+  const lock = path.join(mine, "studio-data", "open.json"), { url: last, from } = (() => { try { return JSON.parse(fs.readFileSync(lock, "utf8")); } catch { return {}; } })();
+  if (last && /^http:\/\/127\.0\.0\.1:\d+$/.test(last) && (await already(last))) { if (from !== HERE) throw new Error(`another copy of the app is open${from ? ` (from ${from})` : ""}. Close its window first, then start this one`); say(`It is already open: ${last}`); open(last); process.exit(0); }
   const { start } = await import("../server/index.mjs"); let url;
   for (const port of ports) try { url = await start({ port, host: "127.0.0.1" }); break; } catch (e) { if (e.code !== "EADDRINUSE" && e.code !== "EACCES") throw e; }
   if (!url) throw new Error(`ports ${ports[0]} to ${ports.at(-1)} are all in use by other programs`);
-  fs.mkdirSync(path.dirname(lock), { recursive: true }); fs.writeFileSync(lock, JSON.stringify({ url })); process.on("exit", () => fs.rmSync(lock, { force: true }));
+  fs.mkdirSync(path.dirname(lock), { recursive: true }); fs.writeFileSync(lock, JSON.stringify({ url, from: HERE })); process.on("exit", () => fs.rmSync(lock, { force: true }));
   say(`Open in your browser: ${url}`); say(`Your videos are kept in: ${mine}`); say("Keep this window open while you work. Close it, or press Quit in the app, to stop.\n"); open(url);
 } catch (e) { console.error(`\n  The app could not start: ${e.message}\n`); process.exitCode = 1; }

@@ -30,17 +30,23 @@ function samples(file) {
   if (r.status !== 0) fail("the sound of this clip could not be read"); return r.stdout;
 }
 const stamp = (file, ...more) => { const s = fs.statSync(file); return crypto.createHash("sha256").update(JSON.stringify([path.resolve(file), s.size, s.mtimeMs, ...more])).digest("hex").slice(0, 24); };
+/** Mends what the listener gets wrong: "double" "-click" is one word, and a word does not last through the pause beside it. */
+export function mend(words, still) {
+  const out = []; for (const w of words) { if (/^-\p{L}/u.test(w[2]) && out.length) { const p = out.at(-1); p[1] = w[1]; p[2] += w[2]; } else out.push([...w]); }
+  for (const w of out) for (const [x, y] of still) { const from = x + 0.08, to = y - 0.08; if (to - from < 0.15 || w[1] <= from || w[0] >= to) continue; const before = from - w[0], after = w[1] - to; if (Math.max(before, after) < 0.06) continue; if (after >= before) w[0] = r3(to); else w[1] = r3(from); }
+  return out;
+}
 /** Every word with its time. Kept, so a second prompt answers at once. */
 export function hear(file) {
   if (!hasSound(file)) return { language: null, words: [] };
-  const dir = path.join(ROOT, ".cache", "heard"), out = path.join(dir, `${stamp(file, "whisper-base", 1)}.json`); if (fs.existsSync(out)) return JSON.parse(fs.readFileSync(out, "utf8"));
+  const dir = path.join(ROOT, ".cache", "heard"), out = path.join(dir, `${stamp(file, "whisper-base", 2)}.json`); if (fs.existsSync(out)) return JSON.parse(fs.readFileSync(out, "utf8"));
   if (!hearPython() || !fs.existsSync(HEAR_MODEL.file)) throw Object.assign(new Error("this needs the listening tool: get it under Account → Set-up (free, about 260 MB)"), { missing: "hearing", status: 409 });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acs-hear-")), raw = path.join(tmp, "a.raw"), job = path.join(tmp, "job.json");
   try {
     fs.writeFileSync(raw, samples(file)); fs.writeFileSync(job, JSON.stringify({ model: HEAR_DIR, raw }));
     const r = run(hearPython(), ["-I", path.join(PKG_ROOT, "adapters/voice/hear.py"), job], { env: HF_ENV, allowFail: true });
     if (r.status !== 0) fail(/No module named/.test(r.stderr) ? "the listening tool is not complete: open Account → Set-up and get it again" : `the words could not be heard: ${(r.stderr || "").trim().split("\n").at(-1)}`);
-    fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(`${out}.part`, r.stdout.trim().split("\n").at(-1)); fs.renameSync(`${out}.part`, out); return JSON.parse(fs.readFileSync(out, "utf8"));
+    fs.mkdirSync(dir, { recursive: true }); const told = JSON.parse(r.stdout.trim().split("\n").at(-1)); fs.writeFileSync(`${out}.part`, JSON.stringify({ ...told, words: mend(told.words, quiet(file)) })); fs.renameSync(`${out}.part`, out); return JSON.parse(fs.readFileSync(out, "utf8"));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
@@ -51,10 +57,16 @@ export const minus = (keep, cuts) => cuts.reduce((k, [a, b]) => k.flatMap(([x, y
 function loudness(file) { const b = samples(file), n = SOUND / 10, out = []; for (let i = 0; i + n * 2 <= b.length; i += n * 2) { let e = 0; for (let k = 0; k < n; k++) { const v = b.readInt16LE(i + k * 2) / 32768; e += v * v; } out.push(10 * Math.log10(e / n + 1e-9)); } return out; }
 /** Pauses longer than `longest` seconds, measured against this recording's own noise, with a breath left on both sides. */
 export function silences(file, { longest = 0.6, breath = 0.15 } = {}) {
-  if (!hasSound(file)) return []; const l = loudness(file), s = [...l].sort((a, b) => a - b), floor = s[Math.floor(s.length * 0.05)] ?? -90, loud = s[Math.floor(s.length * 0.9)] ?? -90;
+  if (!hasSound(file)) return []; const end = lengthOf(file), out = [];
+  for (const [from, to] of quiet(file)) { const a = from === 0 ? 0 : from + breath, b = to >= end - 0.11 ? end : to - breath; if (to - from >= longest && b - a > 0.1) out.push([r3(a), r3(b)]); }
+  return out;
+}
+/** Every stretch where nobody speaks, to a tenth of a second. */
+function quiet(file) {
+  const l = loudness(file), s = [...l].sort((a, b) => a - b), floor = s[Math.floor(s.length * 0.05)] ?? -90, loud = s[Math.floor(s.length * 0.9)] ?? -90;
   if (loud < -65) return []; if (loud - floor < 9) return []; // no speech, or it never becomes quiet: nothing can be told apart
   const line = Math.max(floor + (loud - floor) * 0.3, loud - 32), out = []; let from = null;
-  [...l, 0].forEach((v, i) => { if (i < l.length && v < line) from ??= i / 10; else if (from != null) { const to = i / 10, a = from === 0 ? 0 : from + breath, b = i >= l.length ? lengthOf(file) : to - breath; if (to - from >= longest && b - a > 0.1) out.push([r3(a), r3(b)]); from = null; } });
+  [...l, 0].forEach((v, i) => { if (i < l.length && v < line) from ??= i / 10; else if (from != null) { out.push([from, i / 10]); from = null; } });
   return out;
 }
 export const bare = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
@@ -75,10 +87,18 @@ export function best(file, keep, seconds, heard = null) {
 }
 /** Words or captions as they fall in the shortened clip. */
 export const moved = (list, keep) => { let t = 0; const out = []; for (const [a, b] of keep) { for (const x of list) { const from = Math.max(a, x.from), to = Math.min(b, x.to); if (to - from > 0.05 && (x.from + x.to) / 2 >= a && (x.from + x.to) / 2 < b) out.push({ ...x, from: r3(from - a + t), to: r3(to - a + t) }); } t += b - a; } return out; };
-/** Words in short groups, for captions: a new one at every pause, sentence end or seventh word. */
+const WEAK = new Set("a an the of to in on at for from with by as and or but so if that than i you we he she it they my your our his her its their is are was were be been am i'm it's we're you're this these those not don't can will would could should just very when what where which who isn't aren't doesn't didn't wasn't he's she's they're there's".split(" ")), LEAN = new Set("it me him them you us isn't aren't of".split(" ")), OPENS = new Set("and but so because which when if while then or".split(" "));
+/** Words in groups that fit on the screen at once, for captions, with the time of each word (`at`, from the start of its line). Always a new one at a pause or a sentence end; between them the lines break where a reader would: after a comma, not after "the" or "I", and never leaving one word alone if it can be helped. */
 export function captions({ words }) {
-  const out = []; let g = []; const endsSoon = (i) => words.slice(i, i + 2).some((w) => /[.!?…]$/.test(w[2])), close = () => { if (g.length) out.push({ from: r3(g[0][0]), to: r3(Math.max(g.at(-1)[1], g[0][0] + 0.3)), text: g.map((w) => w[2]).join(" ").slice(0, 120) }); g = []; };
-  words.forEach((w, i) => { if (FILLERS.test(bare(w[2]))) return; if (g.length && (w[0] - g.at(-1)[1] > 0.45 || (g.length >= 7 && !(endsSoon(i) && g.length < 9)))) close(); g.push(w); if (/[.!?…]$/.test(w[2])) close(); }); close(); return out;
+  const runs = [[]]; words.forEach((w, i) => { if (FILLERS.test(bare(w[2]))) return; const g = runs.at(-1); if (g.length && w[0] - g.at(-1)[1] > (g.length === 1 && !/,$/.test(g[0][2]) ? 1 : 0.45)) runs.push([w]); else g.push(w); if (/[.!?…]$/.test(w[2])) runs.push([]); });
+  return runs.flatMap((g) => {
+    const best = [{ cost: 0 }]; // best[j]: the cheapest way to break the first j words
+    for (let j = 1; j <= g.length; j++) for (let i = Math.max(0, j - 7); i < j; i++) {
+      const k = j - i, last = g[j - 1][2], chars = g.slice(i, j).reduce((n, w) => n + w[2].length + 1, 0), cost = best[i].cost + 1 + 0.2 * (k - 4) ** 2 + (k > 5 ? 3 : 0) + 0.8 * Math.max(0, chars - 27) + (k === 1 ? 2.5 : 0) + (j < g.length ? (/[,;:]$/.test(last) ? -1.5 : (WEAK.has(bare(last)) ? 3 : 0) + (OPENS.has(bare(g[j][2])) ? -1 : LEAN.has(bare(g[j][2])) ? 1.5 : 0)) : 0);
+      if (!best[j] || cost < best[j].cost) best[j] = { cost, i };
+    }
+    const out = []; for (let j = g.length; j > 0; j = best[j].i) out.unshift(g.slice(best[j].i, j)); return out;
+  }).map((g) => ({ from: r3(g[0][0]), to: r3(Math.max(g.at(-1)[1], g[0][0] + 0.3)), text: g.map((w) => w[2]).join(" ").slice(0, 120), at: g.map((w) => r3(w[0] - g[0][0])) }));
 }
 
 // ── making files ──
