@@ -1,5 +1,6 @@
 // Work on footage itself: find the silences, hear the words, choose the best moments, and make a tight copy. Everything runs on this
 // computer. The original is never changed: each result is a new file next to it, made once for the same request.
+import { findPlace, findCountry } from "../templates/film/geo.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -111,7 +112,7 @@ export function captions({ words }) {
 const encode = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart"], aac = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"];
 /** Makes `<name>-<what>-<key>.mp4` beside the clip, unless it is already there. */
 function made(file, what, key, make, ext = "mp4") {
-  const id = stamp(file, what, key).slice(0, 10), up = path.join(ROOT, "assets", "user", "uploads"), dir = path.resolve(file).startsWith(up + path.sep) ? path.dirname(file) : up, out = path.join(dir, `${path.basename(file, path.extname(file)).replace(/-(tight|reversed|steady|behind)-[0-9a-f]{10}$/, "").replace(/[^\w-]/g, "-").slice(0, 50)}-${what}-${id}.${ext}`);
+  const id = stamp(file, what, key).slice(0, 10), up = path.join(ROOT, "assets", "user", "uploads"), dir = path.resolve(file).startsWith(up + path.sep) ? path.dirname(file) : up, out = path.join(dir, `${path.basename(file, path.extname(file)).replace(/-(tight|reversed|steady|behind|person|ramp)-[0-9a-f]{10}$/, "").replace(/[^\w-]/g, "-").slice(0, 50)}-${what}-${id}.${ext}`);
   if (fs.existsSync(out)) return out; fs.mkdirSync(dir, { recursive: true }); const tmp = fs.mkdtempSync(path.join(dir, ".make-")); try { const f = path.join(tmp, `out.${ext}`); make(f, tmp); fs.renameSync(f, out); } finally { fs.rmSync(tmp, { recursive: true, force: true }); } return out;
 }
 /** Only the kept pieces, joined; each joint has a 10 ms fade so it does not click. */
@@ -174,6 +175,19 @@ export function behind(file, from, to, what) {
   });
   fs.mkdirSync(path.dirname(notes(out)), { recursive: true }); fs.writeFileSync(notes(out), JSON.stringify({ source: rel(file), from })); return out;
 }
+/** The person alone, cut out from `from` to `to` of the clip, on nothing: it goes above the words, and the clip below them. */
+export function person(file, from, to) {
+  if (to - from > 61) fail("a person can be cut out for up to 1 minute of a clip at a time; split it first"); const picture = playable(file), { width: W, height: H } = probe(picture).streams.find((s) => s.width), k = Math.min(1, 1920 / Math.max(W, H)), size = `${Math.round((W * k) / 2) * 2}:${Math.round((H * k) / 2) * 2}`;
+  return made(file, "person", [from, to], (tmp) => ffmpeg(["-ss", String(from), "-t", String(r3(to - from)), "-i", picture, "-i", outline(picture, from, to), "-filter_complex",
+    `[0:v]fps=30,setsar=1,scale=${size}[a];[1:v]scale=${size}:flags=bicubic,format=gray,lut=y='clip((val-30)*255/200,0,255)'[m];[a][m]alphamerge,format=yuva420p[v]`, "-map", "[v]", "-an", "-c:v", "libvpx-vp9", "-crf", "20", "-b:v", "0", "-deadline", "realtime", "-cpu-used", "6", "-row-mt", "1", "-g", "30", "-auto-alt-ref", "0", tmp]), "webm");
+}
+/** The same seconds in the same time, but quick at the edges and slow around `at` (a second of the clip): the slowest moment runs at `slow` of the speed. Without sound. */
+export function ramp(file, from, to, at, slow = 0.35) {
+  const D = r3(to - from), w = r3(D / 2), c = r3(Math.min(D - w / 2, Math.max(w / 2, at - from))), top = 1 / slow, p = (1 - top / 4) / 0.75, q = top - p; if (D > 31) fail("a speed ramp works on up to 30 seconds of a clip; split it first"); if (D < 1) fail("this piece is too short for a speed ramp");
+  // time in the new clip: the sum of 1/speed, with 1/speed = p + q·(1+cos)/2 around the slow moment, so nothing jumps
+  const u = `clip(T-${c},${-w / 2},${w / 2})`, g = `(${p.toFixed(5)}*T+${q.toFixed(5)}*((${u}+${w / 2})/2+${(w / (4 * Math.PI)).toFixed(6)}*sin(2*PI*${u}/${w})))`, picture = playable(file), fps = String(probe(picture).streams.find((s) => s.width).avg_frame_rate).split("/").reduce((a, b) => a / b);
+  return made(file, "ramp", [from, to, c, slow], (tmp) => ffmpeg(["-ss", String(from), "-t", String(D), "-i", picture, "-vf", `setpts=PTS-STARTPTS,setpts='${g}/TB',${fps >= 50 ? "fps=30" : `select='isnan(prev_selected_t)+gte(t-prev_selected_t,0.03)',minterpolate=fps=30:mi_mode=${D <= 8 ? "mci:mc_mode=obmc:me_mode=bidir:scd=fdiff" : "blend"}`},tpad=stop_mode=clone:stop_duration=0.2`, "-t", String(D), "-an", ...encode, tmp])); // pictures between the pictures, or the slow part would stutter; following every movement takes about 12 seconds for each second, so long pieces are only blended
+}
 /** Light, contrast and colour that would bring this picture to an ordinary, full range. Gentle on purpose. */
 export function balance(file, from = 0, to = null) {
   const one = to == null, r = spawnSync("ffmpeg", ["-hide_banner", "-nostdin", "-v", "error", ...(one ? [] : ["-ss", String(from), "-t", String(Math.max(0.2, to - from))]), "-i", file, "-vf", `${one ? "" : `fps=${Math.min(4, 24 / Math.max(1, to - from)).toFixed(3)},`}scale=64:64,format=rgb24`, ...(one ? ["-frames:v", "1"] : []), "-f", "rawvideo", "-"], { maxBuffer: 1e8 }), b = r.stdout; if (r.status !== 0 || b.length < 3) fail("the picture could not be read");
@@ -212,6 +226,9 @@ export function mediaOf(film) {
     reversed: (s) => ({ path: rel(reversed(of(s), ...at(s))), set: { from: null, skip: null, full: null, subs: null } }), steady: (s) => ({ path: rel(steady(of(s))) }),
     behind: (s, what) => { // a second more than is shown, for a dissolve into the next scene
       const f = of(s), [a, b] = at(s), v = what.asset ? { picture: role(what.asset) } : what; return { path: rel(behind(f, r3(a), r3(Math.min(lengthOf(f), b + 1)), v)), set: { from: null, skip: null, full: null, ...later(s, -a) } }; },
+    front: (s) => { const f = of(s), [a, b] = at(s), from = r3(Math.max(0, a - 1)), to = r3(Math.min(lengthOf(f), b + 1)); return { path: rel(person(f, from, to)), from, to }; }, // a second more at each side, so that the scene can still be trimmed
+    ramp: (s, t, slow) => { const [a, b] = at(s); return { path: rel(ramp(of(s), r3(a), r3(b), r3(a + t * (s.rate || 1)), slow)), set: { from: null, skip: null, full: null, rate: null, dur: r3(b - a), sound: null, subs: null } }; },
+    place: findPlace, country: findCountry,
     asFilmed: (s) => { const was = filmedAs(of(s)); return was && { path: rel(was.source), set: { from: r3(was.from + (s.from || 0)), skip: null, full: null, ...later(s, was.from) } }; },
     still: (s, t) => rel(stillAt(of(s), (s.from || 0) + t * (s.rate || 1))),
     balance: (s) => { const f = of(s); return s.type === "image" ? balance(f) : balance(playable(f), ...at(s)); },

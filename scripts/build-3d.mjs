@@ -8,7 +8,7 @@ await build({
   entryPoints: [src], outfile,
   bundle: true, minify: true, format: "iife", target: "chrome110", legalComments: "inline",
   inject: ["templates/model-3d/deterministic.mjs"], define: { "Math.random": "acsRandom", "performance.now": "acsNow" },
-  plugins: [{ name: "no-free-running-loop", setup(b) { b.onLoad({ filter: /three\/(build|src|examples)\/.*\.js$/ }, (a) => ({ loader: "js", contents: fs.readFileSync(a.path, "utf8").replace(/\b\w+\.requestAnimationFrame\([^)]*\)/g, "0").replace(/\bperformance\s*\.\s*now\b/g, "performance.now") })); } }],
+  plugins: [{ name: "no-wall-clock", setup(b) { b.onLoad({ filter: /cannon-es\/.*\.js$/ }, (a) => ({ loader: "js", contents: fs.readFileSync(a.path, "utf8").replace(/\bDate\.now\b/g, "performance.now") })); } }, { name: "no-free-running-loop", setup(b) { b.onLoad({ filter: /three\/(build|src|examples)\/.*\.js$/ }, (a) => ({ loader: "js", contents: fs.readFileSync(a.path, "utf8").replace(/\b\w+\.requestAnimationFrame\([^)]*\)/g, "0").replace(/\bperformance\s*\.\s*now\b/g, "performance.now") })); } }],
 });
 const out = fs.readFileSync(outfile, "utf8");
 for (const bad of ["Math.random", "performance.now", "requestAnimationFrame", "Date.now"]) if (out.includes(bad)) { console.error(`${bad} is still in the bundle`); process.exit(1); }

@@ -54,6 +54,7 @@ export async function createAd({ briefPath, aspect, id, force = false, duration,
   fs.copyFileSync(MOTION_FILE, path.join(dir, "assets/vendor/motion.js"));
   for (const f of FONT_FILES) fs.copyFileSync(path.join(PKG_ROOT, "node_modules/@fontsource", f.pkg, "files", f.file), path.join(dir, "assets/fonts", f.file));
 
+  if (tpl.GEO_FILE && brief.content.scenes.some((s) => s.type === "map")) fs.copyFileSync(tpl.GEO_FILE, path.join(dir, "assets/vendor/geo.js"));
   if (tpl.STAGE_FILE) fs.copyFileSync(tpl.STAGE_FILE, path.join(dir, "assets/vendor", tpl.STAGE_NAME || "stage3d.js"));
 
   // Copy media into the project; templates reference project-relative paths only.

@@ -35,9 +35,11 @@ export const split = (film, id, t, local = false) => {
 };
 export const duplicate = (film, id) => { const i = at(film, id); if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`); return edit(film, (s) => s.splice(i + 1, 0, { ...clone(s[i]), id: freshId(s, s[i].id), chapter: undefined })); };
 export const remove = (film, id) => { const i = at(film, id); if (film.scenes.length === 1) no("a film needs at least one scene"); return edit(film, (s) => s.splice(i, 1)); };
+/** Seconds a map needs so that every place can be read: the way in, each stop, each flight, and the look back at the whole way. A shorter scene goes through it faster, down to 0.6 of this. */
+export const mapTime = (n) => +((n > 1 ? 1.6 : 2.6) + n * 0.9 + (n - 1) * 1.1 + (n > 1 ? 1.4 : 0)).toFixed(1);
 export const insert = (film, scene, to = film.scenes.length) => { if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`); return edit(film, (s) => { const x = clone(scene); x.id = x.id && !s.some((y) => y.id === x.id) ? x.id : freshId(s, x.id || x.type); x.dur = fit(x.dur ?? 4); x.seed ??= s.length + 1; s.splice(Math.max(0, Math.min(s.length, to)), 0, x); }); };
 /** Change fields of a scene; null removes one. */
-export const update = (film, id, patch) => { const i = at(film, id); return edit(film, (s) => { for (const [k, v] of Object.entries(patch)) { if (k === "id") continue; if (v === null || v === undefined || v === "") delete s[i][k]; else s[i][k] = clone(v); } s[i].dur = fit(s[i].dur ?? 4); }); };
+export const update = (film, id, patch) => { const i = at(film, id); return edit(film, (s) => { for (const [k, v] of Object.entries(patch)) { if (k === "id") continue; if (v === null || v === undefined || v === "") delete s[i][k]; else s[i][k] = clone(v); } if ("asset" in patch && !("front" in patch)) delete s[i].front; s[i].dur = fit(s[i].dur ?? 4); }); };
 export const setFilm = (film, patch) => edit(film, (s, f) => { for (const [k, v] of Object.entries(patch)) if (k !== "scenes") f[k] = v; });
 /** Keyframes of a product shot: {t, yaw?, pitch?, dist?, light?, x?, y?}, t in seconds of the scene. One key per moment. */
 export const setKey = (film, id, key) => { const i = at(film, id); if (!Number.isFinite(key?.t)) no("a key needs t"); return edit(film, (s) => { const t = snap(Math.max(0, key.t)), l = (s[i].keys || []).filter((k) => k.t !== t), old = (s[i].keys || []).find((k) => k.t === t); s[i].keys = [...l, { ...old, ...key, t }].sort((a, b) => a.t - b.t); }); };
@@ -65,6 +67,8 @@ export const continueClip = (film, id, end, most = MAX_FILM) => {
 };
 /** The chapters of a film, [{t, name}]: a scene with `chapter` begins one. The first always begins with the film, as players and YouTube want it. */
 export const chapters = (film) => { const at = starts(film), l = film.scenes.flatMap((s, i) => (s.chapter ? [{ t: at[i].start, name: s.chapter }] : [])); return l.length && l[0].t > 0 ? [{ t: 0, name: "Start" }, ...l] : l; };
+/** Does the cut-out of the person reach over all that this scene shows of its clip? */
+export const frontReaches = (s) => !s.front || ((s.from || 0) >= s.front.from - 0.05 && (s.from || 0) + s.dur * (s.rate || 1) <= s.front.to + 0.05);
 /** What lies on a scene, lowest first: `over` is one thing or a list of up to four. */
 export const layers = (s) => (Array.isArray(s.over) ? s.over : s.over ? [s.over] : []);
 /** Put a list of layers on a scene object. */

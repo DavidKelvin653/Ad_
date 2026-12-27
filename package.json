@@ -1,6 +1,6 @@
 {
   "name": "ai-commercial-studio",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Local-first advertising video studio built on HyperFrames (HTML to MP4) — no subscription, no GPU required.",
   "scripts": {
     "doctor": "node scripts/doctor.mjs",
@@ -43,9 +43,13 @@
     "hyperframes": "0.10.44"
   },
   "devDependencies": {
+    "cannon-es": "0.20.0",
+    "d3-geo": "3.1.1",
     "esbuild": "0.28.2",
     "playwright-core": "1.63.0",
-    "three": "0.188.0"
+    "three": "0.188.0",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
   },
   "private": true,
   "type": "module",

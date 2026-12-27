@@ -1,5 +1,7 @@
 // What a film may contain: the scene types, their options and limits. Used by validation, the API, the director and the editor.
 import { MOLECULES, expression } from "./physics.mjs";
+import { findPlace, findCountry } from "./geo.mjs";
+import { mapTime, frontReaches } from "../../app/timeline.mjs";
 import { TONES } from "../../adapters/voice/tones.mjs";
 
 export const WORLDS = { aurora: "Slow light and drifting points", terrain: "Flight over a landscape", city: "Flight through a city at night", tunnel: "Flight through rings", particles: "A turning ring of particles", cells: "Drifting living cells", studio: "Bright coloured studio", sunrise: "Low sun", plain: "Bare dark wall" };
@@ -11,6 +13,9 @@ export const SIMS = {
   waves: { label: "Two waves meeting", params: { wavelength: "0.4-3", separation: "0-6", speed: "0.2-3" } },
   projectile: { label: "Thrown object", params: { speed: "m/s", angle: "degrees 5-89", g: "m/s²", height: "m", rate: "playback speed 0.1-5" } },
   pendulum: { label: "Pendulum", params: { length: "m 0.1-10", angle: "degrees 2-170", g: "m/s²" } },
+  fall: { label: "Things falling into a tray", params: { count: "3-60", g: "m/s²", bounce: "0-0.9" } },
+  dominoes: { label: "Row of dominoes", params: { count: "3-60", g: "m/s²" } },
+  tower: { label: "Ball hits a wall of blocks", params: { count: "3-60", g: "m/s²", bounce: "0-0.9" } },
   molecule: { label: "Molecule", params: { molecule: Object.keys(MOLECULES).join(" | ") } },
   dna: { label: "DNA", params: { sequence: "6-30 letters A, C, G, T" } },
 };
@@ -25,7 +30,7 @@ export const LOOKS = {
 };
 export const TYPES = {
   title: { label: "Words", needs: "lines" }, product: { label: "3D product", needs: "a .glb model" }, science: { label: "Science animation", needs: "sim" }, plot: { label: "Function graph", needs: "plot" },
-  chart: { label: "Figures", needs: "items with values" }, points: { label: "Points", needs: "items" }, screen: { label: "Screenshot tour", needs: "asset and parts" }, alerts: { label: "Pile of messages", needs: "items" }, image: { label: "Picture", needs: "asset" }, clip: { label: "Video clip", needs: "asset" }, cta: { label: "End card", needs: "nothing" },
+  map: { label: "Map", needs: "places" }, chart: { label: "Figures", needs: "items with values" }, points: { label: "Points", needs: "items" }, screen: { label: "Screenshot tour", needs: "asset and parts" }, alerts: { label: "Pile of messages", needs: "items" }, image: { label: "Picture", needs: "asset" }, clip: { label: "Video clip", needs: "asset" }, cta: { label: "End card", needs: "nothing" },
 };
 /** Changes to the picture of a clip or an image; what is left out stays as filmed. */
 export const ADJUST = { light: [0.3, 2], contrast: [0.3, 2], colour: [0, 3], warmth: [-1, 1], blur: [0, 10], sharpen: [0, 1], zoom: [1, 4] };
@@ -37,15 +42,15 @@ export const layersOf = (s) => (Array.isArray(s.over) ? s.over : s.over ? [s.ove
 /** How captions look: {color, size: small|large, place: top|middle, box: false for no dark box}. */
 export const captionStyleProblem = (c) => (c == null || (typeof c === "object" && !Array.isArray(c) && Object.entries(c).every(([k, v]) => (k === "color" ? /^#[0-9a-f]{6}$/i.test(v) : k === "size" ? ["small", "large"].includes(v) : k === "place" ? ["top", "middle"].includes(v) : k === "box" ? v === false : false))) ? null : "captionStyle: color #rrggbb, size small or large, place top or middle, box false");
 export const LIMITS = { scenes: 120, minDur: 1, maxDur: 30, total: 600, lines: 3, items: 5, alerts: 8, keys: 12 };
-const DEFAULT_SIM = { orbits: { yearsPerSecond: 0.4 }, waves: { wavelength: 1, separation: 3, speed: 1 }, projectile: { speed: 20, angle: 45, g: 9.80665, height: 0, rate: 1 }, pendulum: { length: 1, angle: 40, g: 9.80665 }, molecule: {}, dna: {} };
-const RANGE = { yearsPerSecond: [0.05, 5], wavelength: [0.4, 3], separation: [0, 6], speed: [0.2, 1000], angle: [2, 170], g: [0.1, 30], height: [0, 1000], rate: [0.1, 5], length: [0.1, 10] };
+const DEFAULT_SIM = { orbits: { yearsPerSecond: 0.4 }, waves: { wavelength: 1, separation: 3, speed: 1 }, projectile: { speed: 20, angle: 45, g: 9.80665, height: 0, rate: 1 }, pendulum: { length: 1, angle: 40, g: 9.80665 }, fall: { count: 24, g: 9.80665, bounce: 0.3 }, dominoes: { count: 24, g: 9.80665, bounce: 0.05 }, tower: { count: 30, g: 9.80665, bounce: 0.1 }, molecule: {}, dna: {} };
+const RANGE = { yearsPerSecond: [0.05, 5], wavelength: [0.4, 3], separation: [0, 6], speed: [0.2, 1000], angle: [2, 170], g: [0.1, 30], height: [0, 1000], rate: [0.1, 5], length: [0.1, 10], count: [3, 60], bounce: [0, 0.9] };
 const KEY_RANGE = { yaw: [-20, 20], pitch: [-1.2, 1.5], dist: [0.3, 4], light: [0, 2], x: [0, 1], y: [0, 1] };
 
 /** Fill in what a scene leaves out. Never changes what the user set. */
 export function normaliseScene(s, i, n) {
   const o = { ...s };
   o.id ??= `s${i + 1}`; o.dur ??= 4; o.in ??= "cut"; o.seed ??= i + 1;
-  if (o.type === "product") { o.shot ??= "orbit"; o.align ??= "left"; } else if (o.type === "science") { o.align ??= "left"; o.sim = { ...DEFAULT_SIM[o.sim?.kind], ...o.sim }; } else o.world ??= "aurora";
+  if (o.type === "product") { o.shot ??= "orbit"; o.align ??= "left"; } else if (o.type === "science") { o.align ??= "left"; o.sim = { ...DEFAULT_SIM[o.sim?.kind], ...o.sim }; } else if (o.type === "map") o.align ??= o.lines?.length || o.text ? "left" : "center"; else o.world ??= "aurora";
   if (o.type === "cta" && o.product) { o.shot ??= "rise"; o.align ??= "left"; }
   if (["screen", "alerts"].includes(o.type) && o.align !== "right") o.align = "left"; // the picture has its own place beside the words
   o.align ??= o.type === "title" || o.type === "cta" ? "center" : "left";
@@ -78,9 +83,14 @@ export function filmProblems(film, { parts = null, assets = {} } = {}) {
     if (s.type === "science") {
       const m = s.sim || {}; if (!has(SIMS, m.kind)) return p.push(`${at}: sim.kind must be one of ${Object.keys(SIMS).join(", ")}`);
       for (const [k, r] of Object.entries(RANGE)) if (m[k] != null) need(num(m[k], r), `sim.${k}: ${r[0]} to ${r[1]}`);
+      need(m.count == null || Number.isInteger(m.count), "sim.count: a whole number");
       if (m.kind === "projectile" && m.angle != null) need(num(m.angle, [5, 89]), "sim.angle: 5 to 89");
       if (m.kind === "orbits") need(Array.isArray(m.bodies) && m.bodies.length >= 1 && m.bodies.length <= 5 && m.bodies.every((b) => num(b?.a, [0.1, 40]) && num(b.e ?? 0, [0, 0.9]) && num(b.phase ?? 0, [0, 1]) && num(b.size ?? 0.07, [0.02, 0.2]) && str(b.name, 20) && (b.color == null || /^#[0-9a-f]{6}$/i.test(b.color))), "sim.bodies: 1-5 of {name, a 0.1-40 AU, e 0-0.9}");
       if (m.kind === "molecule") need(has(MOLECULES, m.molecule), `sim.molecule: one of ${Object.keys(MOLECULES).join(", ")}`); if (m.kind === "dna") need(/^[ACGT]{6,30}$/.test(m.sequence || ""), "sim.sequence: 6-30 letters A, C, G, T");
+    }
+    if (s.type === "map") {
+      const l = s.places; if (!Array.isArray(l) || !l.length || l.length > 8) p.push(`${at}: places: 1-8 names, or {name, lat, lon}`); else { for (const x of l) if (!findPlace(typeof x === "string" ? x.slice(0, 80) : x)) p.push(`${at}: the map does not know “${String(x?.name ?? x).slice(0, 40)}”: write the largest town nearby (or, through the API, {name, lat, lon})`); need((s.full ?? s.dur ?? 4) >= mapTime(l.length) * 0.6 - 0.05, `a map with ${l.length} place${l.length > 1 ? "s" : ""} needs at least ${(mapTime(l.length) * 0.6).toFixed(1)} seconds`); }
+      need(s.route == null || typeof s.route === "boolean", "route: true or false"); need(s.countries == null || (Array.isArray(s.countries) && s.countries.length <= 30), "countries: up to 30 names"); for (const x of Array.isArray(s.countries) ? s.countries : []) need(findCountry(x), `the map does not know the country “${String(x).slice(0, 40)}”`);
     }
     if (s.type === "plot") { const g = s.plot || {}, pair = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && v[0] < v[1]; need(pair(g.x) && pair(g.y), "plot.x and plot.y: [from, to]"); need(Array.isArray(g.fns) && g.fns.length >= 1 && g.fns.length <= 3, "plot.fns: 1-3 of {expr, label?}"); for (const f of Array.isArray(g.fns) ? g.fns : []) try { expression(f?.expr); } catch (e) { need(false, e.message); } }
     if (s.type === "chart") need(Array.isArray(s.items) && s.items.length >= 1 && s.items.length <= LIMITS.items && s.items.every((x) => x && Number.isFinite(x.value) && x.value >= 0 && x.label), "items: 1-5 of {value (0 or more), label, prefix?, unit?}");
@@ -90,6 +100,7 @@ export function filmProblems(film, { parts = null, assets = {} } = {}) {
     if (s.type === "screen") { need(assets[s.asset] === "image", "asset must name a picture in the film's assets"); need(Array.isArray(s.parts) && s.parts.length >= 1 && s.parts.length <= LIMITS.items && s.parts.every((x) => typeof x?.title === "string" && x.title.trim() && x.title.length <= 60 && Array.isArray(x.box) && x.box.length === 4 && x.box.every((v) => num(v, [0, 1])) && x.box[2] >= 0.02 && x.box[3] >= 0.02 && x.box[0] + x.box[2] <= 1.001 && x.box[1] + x.box[3] <= 1.001), "parts: 1-5 of {title, text?, box: [left, top, width, height] from 0 to 1}"); need((s.dur ?? 4) >= 1.6 + 0.6 * (s.parts?.length || 0), "dur: 1.6 seconds and 0.6 more for every part"); }
     if (Array.isArray(s.parts)) need(s.parts.every((x) => str(x?.cue, 40)), "cue: up to 40 letters");
     if (s.type === "image" || s.type === "clip") need(assets[s.asset] === (s.type === "image" ? "image" : "video"), `asset must name ${s.type === "image" ? "a picture" : "a video"} in the film's assets`); if (s.type === "clip") { need(s.from == null || num(s.from, [0, 36000]), "from: seconds into the clip"); need(s.rate == null || num(s.rate, [0.25, 4]), "rate: 0.25 to 4"); need(s.sound == null || typeof s.sound === "boolean", "sound: true or false"); need(s.volume == null || num(s.volume, [0, 3]), "volume: 0 to 3"); need(s.clean == null || typeof s.clean === "boolean", "clean: true or false"); need(s.steady == null || typeof s.steady === "boolean", "steady: true or false"); need(s.subs == null || (Array.isArray(s.subs) && s.subs.length <= 400 && s.subs.every((x) => num(x?.from, [0, 36000]) && num(x.to, [0, 36000]) && x.to > x.from && typeof x.text === "string" && x.text.trim() && x.text.length <= 120 && (x.at == null || (Array.isArray(x.at) && x.at.length <= 60 && x.at.every((t) => num(t, [0, 600])))))), "subs: up to 400 of {from, to, text, at?}, in seconds of the clip"); }
+    if (s.front != null) { need(s.type === "clip" && s.front && assets[s.front.asset] === "video" && num(s.front.from, [0, 36000]) && num(s.front.to, [0, 36000]), "front: {asset, from, to}, the person of this clip cut out"); if (s.type === "clip" && s.front) need(frontReaches(s), `the person was cut out from ${s.front.from} to ${s.front.to} seconds of the clip, and the scene now shows more; ask again to put the words behind the person`); }
     need(s.glare == null || typeof s.glare === "boolean", "glare: true or false");
     need(s.still == null || (s.type === "image" && typeof s.still === "boolean"), "still: true or false, only for pictures");
     if (Array.isArray(s.over)) need(s.over.length > 0 && s.over.length <= 4, "over: one to four things on top");
