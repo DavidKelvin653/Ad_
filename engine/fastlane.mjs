@@ -48,6 +48,7 @@ function survey({ f0, f1, fps }) {
     return o;
   };
   for (const e of kids.flatMap((x) => [x, ...x.querySelectorAll("*")])) { const c = getComputedStyle(e); if (c.mixBlendMode !== "normal" || (c.backdropFilter && c.backdropFilter !== "none")) return no("something mixes with the picture below it"); }
+  if (videos.some((v) => v.classList.contains("front"))) return no("words behind a person");
   let above = null;
   for (let f = f0; f < f1; f++) {
     window.__show(f);

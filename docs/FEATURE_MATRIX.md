@@ -25,7 +25,9 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | 3D product films from a `.glb` model | Done | Turntable and exploded view with labelled parts, on the CPU. Compressed models (Draco, Meshopt, KTX2) are refused with a message |
 | Guided tours of a product or a screenshot; piles of messages | Done | The camera follows the voice by estimated word times, not by listening to the recording |
 | Physics | Done | Exact formulas for orbits, waves, projectile and pendulum; no free collision simulation |
-| Blender, maps | Not built | |
+| Maps | Done | Globe with routes, places and coloured countries, by sentence; borders from Natural Earth, no streets or satellite pictures |
+| Words behind a person; speed ramps | Done | Best with a person close to the camera; a logo cannot go behind a person |
+| Blender | Not built | |
 | Background removal | Done | U2-Net small, local, after `npm run models:cutout`. Edges are soft on hair and glass, so check each result |
 | Hearing words in your clips | Done | Whisper through faster-whisper, fetched on request (260 MB); captions still mishear words. whisper.cpp is detected only |
 | Media licences | Done | Rights are required per file; non-commercial licences are refused; a credits file is written for licences that ask for one. It reads what you state, it cannot verify it |

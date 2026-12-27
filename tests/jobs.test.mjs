@@ -45,7 +45,7 @@ test("a real render: kill the studio mid-way, nothing is left running, the next 
   const s = await studio(), up = await s.admin.upload("a.png", PNG), pr = await s.admin.createProject({ name: "Crash", inputs: [up.path], aspects: ["1:1"], durations: [15] });
   const j = await s.admin.render(pr.id); assert.equal((await s.admin.render(pr.id)).id, j.id, "a double click is one job");
   const steps = new Set(); await until(async () => { const x = await s.admin.job(j.id); steps.add(x.progress?.step); return x.progress?.step === "render" && x.progress.percent > 12; }, 60000, "rendering");
-  assert.ok(steps.has("check"));
+  assert.ok(steps.has("create") || steps.has("check"), [...steps].join()); // the check runs beside the drawing, so its own step may pass unseen
   await assert.rejects(s.admin.updateProject(pr.id, { cta: "Now" }), refused(409, /still running/));
   const mine = [...children(s.child.pid)]; assert.ok(mine.length > 3, "the renderer runs in other processes");
   await s.stop("SIGKILL");

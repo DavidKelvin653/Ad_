@@ -4,7 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { ROOT, PKG_ROOT, validateBrief } from "../scripts/lib/brief.mjs";
-import { build, STAGE_FILE } from "../templates/film/build.mjs";
+import { build, STAGE_FILE, GEO_FILE } from "../templates/film/build.mjs";
 import { TYPES, WORLDS, SHOTS, SIMS, TRANSITIONS, LOOKS, LIMITS, PLACES, SHAPES, captionStyleProblem, filmClaims } from "../templates/film/scenes.mjs";
 import { EXPRESSIVE, expressivePresent } from "../adapters/voice/expressive.mjs";
 import { spoken, VOICES, TONES, placeNarration } from "../adapters/voice/voice.mjs";
@@ -68,7 +68,7 @@ export function livePage(brief, { nonce, fileUrl, height = 540, spoken = {} }) {
 }
 /** Library files a live page asks for. Nothing else can be reached through here. */
 export function liveFile(kind, name) {
-  if (kind === "vendor") return name === "motion.js" ? MOTION_FILE : name === "film.js" ? fileURLToPath(STAGE_FILE) : null;
+  if (kind === "vendor") return name === "motion.js" ? MOTION_FILE : name === "film.js" ? fileURLToPath(STAGE_FILE) : name === "geo.js" ? fileURLToPath(GEO_FILE) : null;
   if (kind !== "fonts" || !/^[a-z0-9-]+\.woff2$/.test(name)) return null;
   for (const p of ["inter", "manrope", "playfair-display", "space-grotesk"]) { const f = path.join(PKG_ROOT, "node_modules/@fontsource", p, "files", name); if (fs.existsSync(f)) return f; }
   return null;

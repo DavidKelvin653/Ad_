@@ -3,6 +3,8 @@
 // the timeline gives the same pictures, which is what lets the renderer reuse it.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { geoCentroid, geoContains, geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath } from "d3-geo";
+import { feature, mesh as borderLines } from "topojson-client";
 import { kepler, projectile, pendulum, pendulumPeriod, interference, MOLECULES, DNA } from "./physics.mjs";
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
@@ -286,20 +288,70 @@ function science(c, env, dur) {
   } };
 }
 
+// ───────────── maps ─────────────
+// The globe is drawn as lines and areas, not as a picture, so a coast is as sharp from close by as from far away. The camera
+// goes from place to place along the shortest way over the sphere and rises for long distances.
+let earth = null;
+const DEG = 180 / Math.PI, land = () => { if (earth) return earth; const t = window.ACSGeo; const all = { land: feature(t, t.objects.land), borders: borderLines(t, t.objects.countries, (a, b) => a !== b), countries: feature(t, t.objects.countries).features };
+  // from far away a coast needs no point closer than about a pixel to the last one, and an islet smaller than that is not seen
+  const ring = (l, d, closed) => { const o = [l[0]]; for (const p of l) { const q = o.at(-1); if (Math.abs(p[1] - q[1]) + Math.abs(p[0] - q[0]) * Math.cos(p[1] / DEG) >= d) o.push(p); } if (closed && o.length < 4) return null; o.push(l.at(-1)); return o; }, polys = (g) => (g.type === "GeometryCollection" || g.type === "FeatureCollection" ? (g.features || g.geometries).flatMap((x) => polys(x.geometry || x)) : g.type === "Feature" ? polys(g.geometry) : g.type === "Polygon" ? [g.coordinates] : g.coordinates);
+  const rough = (d) => ({ land: { type: "MultiPolygon", coordinates: polys(all.land).map((p) => p.map((l) => ring(l, d, true)).filter(Boolean)).filter((p) => p.length) }, borders: { type: "MultiLineString", coordinates: all.borders.coordinates.map((l) => ring(l, d)) } });
+  const near = polys(all.land).map((p) => ({ p, box: geoCentroid({ type: "Polygon", coordinates: p }) })); for (const x of near) x.r = Math.max(...x.p[0].map((q) => geoDistance(q, x.box))); // close by, only what can be in the picture is worked out
+  const lines = all.borders.coordinates.map((l) => { const m = l[l.length >> 1]; return { l, m, r: Math.max(...l.map((q) => geoDistance(q, m))) }; });
+  return (earth = { ...all, far: rough(0.35), middle: rough(0.12), close: (c, reach) => ({ land: { type: "MultiPolygon", coordinates: near.filter((x) => geoDistance(x.box, c) < x.r + reach).map((x) => x.p) }, borders: { type: "MultiLineString", coordinates: lines.filter((x) => geoDistance(x.m, c) < x.r + reach).map((x) => x.l) } }) }); };
+const ease2 = (x) => { x = clamp(x); return x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2; };
+function map(c, env, dur) {
+  const { W, H } = env, E = land(), sheet = document.createElement("canvas"), g = sheet.getContext("2d"), tex = new THREE.CanvasTexture(sheet), scene = new THREE.Scene(), at = env.place, u = Math.min(W, H); sheet.width = W; sheet.height = H;
+  tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; scene.background = tex;
+  const css = (x, a = 1) => `rgba(${x.clone().convertLinearToSRGB().toArray().map((v) => Math.round(255 * clamp(v))).join()},${a})`, mix = (x, y, k) => { const p = x.clone().convertLinearToSRGB(), q = y.clone().convertLinearToSRGB(); return p.lerp(q, k).convertSRGBToLinear(); };
+  const S = c.map.stops, n = S.length, half = (Math.min(at.fill[0] * W, at.fill[1] * H) / 2) * 0.96, near = (i) => Math.min(...S.filter((_, j) => Math.abs(j - i) === 1).map((p) => geoDistance([p.lon, p.lat], [S[i].lon, S[i].lat]) * DEG));
+  const view = S.map((p, i) => ({ at: [p.lon, p.lat], r: p.r ? clamp(p.r * 1.25, 3, 60) : clamp(n > 1 ? near(i) * 0.7 : 9, 2.5, 9) }));
+  const first = { at: [S[0].lon - 38, clamp(S[0].lat * 0.4, -40, 40)], r: 90 }, keys = [first, ...view]; let mid = null;
+  if (n > 1) { // the whole way at the end: the middle of all places, far enough to see them
+    const v = S.reduce((a, p) => { const x = p.lon / DEG, y = p.lat / DEG; return [a[0] + Math.cos(y) * Math.cos(x), a[1] + Math.cos(y) * Math.sin(x), a[2] + Math.sin(y)]; }, [0, 0, 0]); mid = [Math.atan2(v[1], v[0]) * DEG, Math.atan2(v[2], Math.hypot(v[0], v[1])) * DEG]; keys.push({ at: mid, r: clamp(Math.max(...S.map((p) => geoDistance([p.lon, p.lat], mid) * DEG)) * 1.35, 4, 90) });
+  }
+  // time: way in, then for each place a stay and a flight; all in proportion to the length of the scene
+  const moves = [1.5, ...S.slice(1).map(() => 1.3), ...(mid ? [1.2] : [])], stays = [...S.map(() => 0.9), ...(mid ? [1.4] : [])], k = dur / (moves.reduce((a, b) => a + b) + stays.reduce((a, b) => a + b)), legs = []; let T = 0; moves.forEach((m, i) => { legs.push({ from: T, to: T + m * k }); T += (m + stays[i]) * k; });
+  const size = (r) => Math.log(half / Math.sin(Math.min(90, r) / DEG)), ways = keys.slice(1).map((b, i) => { const a = keys[i], d = geoDistance(a.at, b.at) * DEG, flat = (size(a.r) + size(b.r)) / 2; return { go: geoInterpolate(a.at, b.at), a: size(a.r), b: size(b.r), up: i ? Math.max(0, flat - size(clamp(d * 0.62, 1, 80))) : 0 }; });
+  const rnd = rng(c.seed), stars = Array.from({ length: 130 }, () => [rnd() * W, rnd() * H, (0.3 + rnd() * 0.9) * u * 0.0011, 0.1 + rnd() * 0.45]);
+  const sea = mix(env.dark, env.accent, 0.22), deep = mix(env.dark, env.accent, 0.05), ground = mix(env.dark, env.light, 0.27), hit = S.map((p) => (p.country != null ? [p.country] : E.countries.flatMap((f, i) => (geoContains(f, [p.lon, p.lat]) ? [i] : [])))), pro = geoOrthographic().clipAngle(90), path = geoPath(pro, g);
+  const area = (o, fill) => { g.beginPath(); path(o); g.fillStyle = fill; g.fill(); }, line = (o, stroke, w) => { g.beginPath(); path(o); g.strokeStyle = stroke; g.lineWidth = w; g.stroke(); }, shape = (o) => { const p = new Path2D(); path.context(p)(o); path.context(g); return p; }, net = geoGraticule10();
+  return { scene, camera: cam(env), step(t) {
+    let i = legs.findLastIndex((l) => t >= l.from); i = Math.max(0, i); const p = ease2((t - legs[i].from) / (legs[i].to - legs[i].from)), w = ways[i], centre = w.go(p), R = Math.exp(lerp(w.a, w.b, p) - 4 * p * (1 - p) * w.up) * (1 + 0.012 * Math.max(0, t - legs[i].to)), X = at.at[0] * W, Y = at.at[1] * H;
+    pro.scale(R).translate([X, Y]).rotate([-centre[0], -centre[1]]).clipExtent([[-20, -20], [W + 20, H + 20]]);
+    g.globalAlpha = 1; g.fillStyle = css(deep); g.fillRect(0, 0, W, H); for (const [x, y, s, a] of stars) { g.fillStyle = css(env.light, a); g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); }
+    const air = g.createRadialGradient(X, Y, R * 0.98, X, Y, R * 1.14); air.addColorStop(0, css(env.accent, 0.55)); air.addColorStop(0.35, css(env.accent, 0.16)); air.addColorStop(1, css(env.accent, 0)); g.fillStyle = air; g.beginPath(); g.arc(X, Y, R * 1.14, 0, 7); g.fill();
+    const o = g.createRadialGradient(X - R * 0.35, Y - R * 0.4, R * 0.05, X, Y, R); o.addColorStop(0, css(mix(sea, env.accent, 0.12))); o.addColorStop(1, css(deep)); g.fillStyle = o; g.beginPath(); g.arc(X, Y, R, 0, 7); g.fill();
+    const far = Math.hypot(W, H) / R, degree = (R / DEG) / (u / 1080), D = degree * 0.35 < 3.2 ? E.far : degree * 0.12 < 3 ? E.middle : E.close(centre, Math.asin(Math.min(1, far)) + 0.02), coast = shape(D.land); line(net, css(env.light, 0.06), u * 0.001); g.fillStyle = css(ground); g.fill(coast);
+    const seen = (j) => clamp((t - lerp(legs[j].from, legs[j].to, 0.7)) / (0.5 * Math.min(1, k)));
+    for (const x of c.map.colour) area(E.countries[x], css(env.accent, 0.55)); S.forEach((s, j) => { const a = seen(j); if (a) for (const x of hit[j]) if (!c.map.colour.includes(x)) area(E.countries[x], css(env.accent, (s.country != null ? 0.75 : 0.42) * a)); });
+    line(D.borders, css(env.light, 0.3), u * 0.0012); g.strokeStyle = css(env.light, 0.42); g.lineWidth = u * 0.0014; g.stroke(coast);
+    const shade = g.createRadialGradient(X - R * 0.3, Y - R * 0.35, R * 0.35, X, Y, R); shade.addColorStop(0, css(deep, 0)); shade.addColorStop(1, css(deep, 0.72)); g.fillStyle = shade; g.beginPath(); g.arc(X, Y, R, 0, 7); g.fill();
+    if (c.map.route) for (let j = 1; j < n; j++) { const q = ease2((t - legs[j].from) / (legs[j].to - legs[j].from)); if (q <= 0) break; const go = geoInterpolate([S[j - 1].lon, S[j - 1].lat], [S[j].lon, S[j].lat]), way = { type: "LineString", coordinates: Array.from({ length: 49 }, (_, m) => go((q * m) / 48)) }; g.lineCap = g.lineJoin = "round"; line(way, css(env.accent2, 0.28), u * 0.013); line(way, css(env.accent2), u * 0.0045);
+      if (q < 1) { const h = pro(go(q)); g.fillStyle = css(env.light); g.beginPath(); g.arc(h[0], h[1], u * 0.0075, 0, 7); g.fill(); } }
+    const boxes = []; g.font = `700 ${u * 0.034}px "ACS Inter"`; g.textBaseline = "middle"; g.textAlign = "center";
+    S.forEach((s, j) => { const a = seen(j), ll = [s.lon, s.lat]; if (!a || geoDistance(ll, centre) > 1.45) return; const [x, y] = pro(ll), d = u * 0.0085; if (x < 0 || y < 0 || x > W || y > H) return; const ring = (t - legs[j].to) / 1.4; g.globalAlpha = a;
+      if (s.country == null) { if (ring > 0 && ring < 1) { g.globalAlpha = a * (1 - ring); g.strokeStyle = css(env.accent2); g.lineWidth = u * 0.003; g.beginPath(); g.arc(x, y, d * (1 + 5 * out3(ring)), 0, 7); g.stroke(); g.globalAlpha = a; } g.fillStyle = css(env.light); g.beginPath(); g.arc(x, y, d * 1.45, 0, 7); g.fill(); g.fillStyle = css(env.accent2); g.beginPath(); g.arc(x, y, d, 0, 7); g.fill(); }
+      const wide = g.measureText(s.name).width + u * 0.034, high = u * 0.058, gap = s.country == null ? d * 2.2 + high / 2 : 0, free = (b) => !boxes.some((q) => Math.abs(q[0] - b[0]) < (q[2] + b[2]) / 2 && Math.abs(q[1] - b[1]) < high * 1.06), spots = [[x, y - gap], [x, y + gap], [x + wide / 2 + d * 2.4, y], [x - wide / 2 - d * 2.4, y], [x, y - gap - high * 1.1], [x, y + gap + high * 1.1]].map(([p, q]) => [clamp(p, wide / 2 + u * 0.03, W - wide / 2 - u * 0.03), clamp(q, high, H - high), wide]), b = spots.find(free) || spots[0]; boxes.push(b);
+      g.fillStyle = css(mix(env.dark, env.accent, 0.08), 0.86); g.beginPath(); g.roundRect(b[0] - wide / 2, b[1] - high / 2 + (1 - out3(a)) * u * 0.015, wide, high, u * 0.012); g.fill(); g.fillStyle = css(env.light); g.fillText(s.name, b[0], b[1] + (1 - out3(a)) * u * 0.015); });
+    g.globalAlpha = 1; tex.needsUpdate = true; return {};
+  } };
+}
+
 // ───────────── the page ─────────────
 async function mount({ canvas, fps, colors, level, look, model }) {
   const root = document.getElementById("root"), W0 = root.clientWidth, H0 = root.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(W0 * dpr), H = Math.round(H0 * dpr);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   const L = LEVELS[level] || LEVELS.standard, [dark, light, accent, accent2] = colors.map((c) => new THREE.Color(c)), bright = (c) => (k) => c.clone().lerp(new THREE.Color(0xffffff), 0.15).multiplyScalar(k);
   const base = { W, H, aspect: W / H, level: L, dark, light, accent, accent2, glow: bright(accent), glow2: bright(accent2), fx: new Effects(renderer, W, H, L), pmrem: new THREE.PMREMGenerator(renderer), model: model ? (await new GLTFLoader().loadAsync(model)).scene : null };
-  await document.fonts.load('900 100px "ACS Inter"'); // a word in the picture is drawn with it
+  await Promise.all(["900", "700"].map((w) => document.fonts.load(`${w} 100px "ACS Inter"`))); // a word in the picture is drawn with it
   const scenes = [...root.querySelectorAll("section[data-film]")].map((el) => ({ el, start: parseFloat(el.dataset.start), dur: parseFloat(el.dataset.duration), c: JSON.parse(el.dataset.film), leaders: [...el.querySelectorAll(".lead line")], cards: [...el.querySelectorAll(".pt")], labs: [...el.querySelectorAll("[data-lab]")], reads: [...el.querySelectorAll("[data-read]")], counts: [...el.querySelectorAll("[data-count]")] }));
   for (const s of scenes) if (s.c.from) { s.ghost = { c: s.c.from, dur: s.c.from.dur }; s.sheet = s.el.querySelector("canvas.ghost"); s.sheet.width = W; s.sheet.height = H; }
   let shown = [], last = "";
   const world = (s, keep) => { // built when first needed; only one is kept, two during a dissolve, so a long film needs no more memory than a short one
     const have = shown.find((x) => x.s === s); shown = shown.filter((x) => { if (x === have || x.s === keep) return true; x.w.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLineSegments) && !x.s.c.usesModel) o.geometry.dispose(); }); return false; });
     if (have) return have.w;
-    const env = { ...base, place: s.c.place }, w = s.c.type === "product" ? product(s.c, env) : s.c.type === "science" ? science(s.c, env, s.c.full || s.dur) : WORLDS[s.c.world](s.c, env); shown.push({ s, w }); return w;
+    const env = { ...base, place: s.c.place }, w = s.c.type === "product" ? product(s.c, env) : s.c.type === "science" ? science(s.c, env, s.c.full || s.dur) : s.c.type === "map" ? map(s.c, env, s.c.full || s.dur) : WORLDS[s.c.world](s.c, env); shown.push({ s, w }); return w;
   };
   function draw(T) {
     const s = scenes.findLast((x) => T >= x.start - 1e-4) || scenes[0], frame = Math.round((T - s.start) * fps), t = clamp(frame / fps, 0, s.dur), now = `${s.el.id}:${frame}`; if (now === last) return; last = now; // the renderer may ask for a frame more than once

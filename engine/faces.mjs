@@ -103,12 +103,13 @@ export function placeAll(scenes, media, aspect, { captions = false } = {}) {
   for (const r of runs) if (scenes[r.members[0] - 1]?.still && scenes[r.members[0]].type === "clip" && !runs.some((x) => x.members.includes(r.members[0] - 1))) r.members.unshift(r.members[0] - 1);
   const out = [...scenes], wordy = (s) => !!(s.lines?.length || s.text || s.kicker);
   for (const r of runs) {
-    const file = media[r.asset], open = r.members.filter((i) => scenes[i].focus == null), places = r.members.filter((i) => wordy(scenes[i]) && !scenes[i].align); if (!open.length && !places.length) continue;
+    const file = media[r.asset], open = r.members.filter((i) => scenes[i].focus == null), places = r.members.filter((i) => wordy(scenes[i]) && !scenes[i].align && !scenes[i].front), deep = r.members.filter((i) => scenes[i].front); if (!open.length && !places.length && !deep.length) continue;
     const by = scenes[r.members.find((i) => scenes[i].focus != null)]?.focus, follows = by == null && r.from != null && !r.members.some((i) => scenes[i].steady), all = faces(file, r.from, r.to, follows && narrower(file, aspect)), focus = follow(all, aspect); // one framed by hand leads the others of its run
     let found = null; const keys = follows ? walk(all, aspect, (a, b) => (found ??= cuts(file, r.from, r.to)).filter((c) => c > a - 0.05 && c < b + 0.05)) : null;
     for (const i of open) if ((by ?? focus) != null) { const s = scenes[i], near = r.members.indexOf(i), prev = scenes[r.members[near - 1]], next = scenes[r.members[near + 1]]; // a frozen picture shows the moment it was taken
       out[i] = !keys ? { ...out[i], focus: by ?? focus } : s.type === "clip" ? { ...out[i], focus: +walkAt(keys, s.from || 0).toFixed(2), walk: keys } : { ...out[i], focus: +walkAt(keys, prev?.type === "clip" ? ends(prev) : next?.from || r.from).toFixed(2) }; }
     for (const i of places) { const s = out[i], own = s.type === "clip" && r.members.length > 1 ? part(all, s.from || 0, ends(s)) : all, look = own || faces(file, s.from || 0, ends(s)); if (look.frames.some((l) => l.length)) out[i] = { ...s, align: clear(s, look, aspect, s.walk || (s.focus ?? 50), { captions: captions || !!s.subs }) }; }
+    for (const i of deep) { const s = out[i], own = r.members.length > 1 ? part(all, s.from || 0, ends(s)) || faces(file, s.from || 0, ends(s)) : all, tops = onScreen(own, aspect, s.walk || (s.focus ?? 50), s.adjust).flatMap((l) => (l.length ? [l.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a))] : [])).map((f) => f.y - 0.2 * f.h).sort((a, b) => a - b); if (tops.length) out[i] = { ...s, head: +tops[tops.length >> 1].toFixed(3) }; } // words behind a person stand at the top of the head
   }
   return out;
 }
