@@ -24,7 +24,7 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | Scene editing / storyboard UI | Done | Films have a full timeline editor and editing by sentences; the fixed templates have a storyboard file and contact sheets |
 | 3D product films from a `.glb` model | Done | Turntable and exploded view with labelled parts, on the CPU. Compressed models (Draco, Meshopt, KTX2) are refused with a message |
 | Guided tours of a product or a screenshot; piles of messages | Done | The camera follows the voice by estimated word times, not by listening to the recording |
-| Physics | Done | Exact formulas for orbits, waves, projectile and pendulum. Falling things, dominoes and a ball against a wall are simulated with cannon-es: believable, not engineering-grade; no liquids, cloth or your own 3D model yet |
+| Physics | Done | Exact formulas for orbits, waves, projectile and pendulum. Falling things, dominoes and a ball against a wall are simulated with cannon-es: believable, not engineering-grade; your own 3D model can take part as a simple box or cylinder; no liquids or cloth |
 | Maps | Done | Globe with routes, places and coloured countries, by sentence; borders from Natural Earth, no streets or satellite pictures |
 | Words behind a person; speed ramps | Done | Best with a person close to the camera; a logo cannot go behind a person |
 | Blender | Not built | |

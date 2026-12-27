@@ -26,3 +26,14 @@ test("simulations by sentence", async () => {
   assert.equal(sim(await run("make it 30 dominoes", has)).count, 30); assert.equal(sim(await run("put the dominoes on mars", has)).g, 3.71); assert.equal(sim(await run("delete the dominoes", has)), undefined); assert.match((await run("add 200 dominoes")).missed[0].why, /3 to 60/);
   assert.match(filmProblems({ scenes: [{ type: "science", dur: 6, sim: { kind: "fall", count: 4.5 } }] }).join(), /whole number/);
 });
+
+test("your own 3D product falls, stands in the rain or hits the wall, and only when there is one", async () => {
+  const product = [0.35, 1, 0.35], rain = collide({ kind: "rain", count: 40, bounce: 0.35, seed: 4, seconds: 8, product }), i = rain.bodies.findIndex((b) => b.part === "product"); assert.deepEqual(rain.at(8).p[i], rain.at(0).p[i], "it stands still"); for (const p of rain.at(8).p) assert.ok(p[1] > 0);
+  const near = rain.at(8).p.filter((p, k) => k !== i && Math.hypot(p[0], p[2]) < 3).length; assert.ok(near >= 25, `${near} of 40 stay near it`);
+  const fall = collide({ kind: "fall", count: 12, seed: 2, seconds: 6, product }); assert.equal(fall.bodies.filter((b) => b.part === "product").length, 12); assert.ok(fall.at(6).p.every((p) => p[1] > 0));
+  const wall = collide({ kind: "tower", count: 30, seed: 2, seconds: 5, product }); assert.equal(wall.bodies.at(-1).part, "product"); assert.ok(wall.at(5).p.filter((p, k) => Math.hypot(...p.map((v, j) => v - wall.at(0).p[k][j])) > 0.1).length > 12);
+  const film = { scenes: [{ id: "a", type: "title", dur: 3, lines: ["Hi"] }, { id: "z", type: "cta", dur: 3 }], assets: [{ role: "model", path: "assets/demo/nordlys-flask.glb" }] }, run = async (p, f = film) => { const r = await editByPrompt(f, p, { sel: "a" }); return { ...r, sim: r.film.scenes.find((s) => s.sim)?.sim }; };
+  for (const [say, sim] of [["add falling products", { kind: "fall", product: true }], ["drop 15 of my product on the moon", { kind: "fall", product: true, count: 15, g: 1.62 }], ["add balls raining around the product", { kind: "rain" }], ["throw the product into a wall of blocks", { kind: "tower", product: true }], ["add falling blocks", { kind: "fall" }]]) { const r = await run(say); assert.deepEqual(r.sim, sim, say); assert.deepEqual(filmProblems(r.film, { parts: [] }), []); }
+  assert.match((await run("add falling products", { ...film, assets: [] })).missed[0].why, /3D model/); assert.match((await run("drop 40 products")).missed[0].why, /24/); assert.equal((await run("drop the music")).sim, undefined);
+  const bad = (sim, parts = []) => filmProblems({ scenes: [{ type: "science", dur: 6, sim }] }, { parts }).join(); assert.match(bad({ kind: "rain" }, null), /3D model/); assert.match(bad({ kind: "fall", product: true, count: 30 }), /24/); assert.match(bad({ kind: "dominoes", product: true }), /fall and tower/); assert.match(bad({ kind: "fall", product: "yes" }), /true or false/);
+});
