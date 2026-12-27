@@ -27,7 +27,7 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | Physics | Done | Exact formulas for orbits, waves, projectile and pendulum. Falling things, dominoes and a ball against a wall are simulated with cannon-es: believable, not engineering-grade; your own 3D model can take part as a simple box or cylinder; no liquids or cloth |
 | Maps | Done | Globe with routes, places and coloured countries, by sentence; borders from Natural Earth, no streets or satellite pictures |
 | Words behind a person; speed ramps | Done | Best with a person close to the camera; a logo cannot go behind a person |
-| Blender | Not built | |
+| Blender | Done | Product scenes filmed with ray-traced light in four places, on this computer, after a free download ([FILM.md](FILM.md)). Slow without a graphics card; the use of a graphics card is built but was never run on one |
 | Background removal | Done | U2-Net small, local, after `npm run models:cutout`. Edges are soft on hair and glass, so check each result |
 | Hearing words in your clips | Done | Whisper through faster-whisper, fetched on request (260 MB); captions still mishear words. whisper.cpp is detected only |
 | Media licences | Done | Rights are required per file; non-commercial licences are refused; a credits file is written for licences that ask for one. It reads what you state, it cannot verify it |

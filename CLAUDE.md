@@ -40,3 +40,5 @@ Public app: `npm run release` (scripts/release.mjs) packs only the folders it na
 Fast lane (`engine/fastlane.mjs`): draws only what lies on a clip and lets FFmpeg do the footage. Its encoder settings must equal the renderer's: when HyperFrames is updated, compare them again (`tests/fastlane.test.mjs`). What it cannot draw exactly it must decline, never approximate. A change to the clip sound, music or mix in `engine/soundtrack.mjs` or `adapters/audio/` needs a new number in its `kept(hash("…-1"` key, or old sound is used again.
 
 Maps: place names and borders are baked by `scripts/build-geo.mjs` (never edit `geo.min.js` or `places.json`); a map must not fetch anything. A cut-out (`scene.front`) belongs to its clip: anything that changes `asset` drops it (`update` in `app/timeline.mjs` does).
+
+Blender: `adapters/blender/shoot.py` runs in its own process with the Python of the "cinema" set-up part; never import Blender code into the studio (GPL) and keep its online access off. Every picture must depend only on its frame number, or a stopped shoot cannot go on. Any change to the script makes new shoots (its fingerprint is in the key).

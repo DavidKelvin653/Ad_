@@ -6,7 +6,7 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { createGunzip } from "node:zlib";
 import { pipeline } from "node:stream/promises";
-import { TOOLS_DIR, BIN_DIR, voicePython, hearPython } from "../scripts/lib/tools.mjs";
+import { TOOLS_DIR, BIN_DIR, voicePython, hearPython, cinemaPython } from "../scripts/lib/tools.mjs";
 import { download } from "../scripts/lib/download.mjs";
 import { hyperframesCli, hyperframesStream, isCredential } from "../scripts/lib/hf.mjs";
 import { PKG_ROOT } from "../scripts/lib/brief.mjs";
@@ -52,6 +52,7 @@ const personTools = () => { const py = personPython(); return !!py && quiet(py, 
 const total = (files) => files.reduce((n, f) => n + f.size, 0);
 const ffSize = (FF_FILES[HERE] || []).reduce((n, [s]) => n + s, 0);
 
+const CINEMA_MB = { "win32-x64": 356, "linux-x64": 427, "darwin-arm64": 254 }; // Blender 5.3.1 from its makers; there is none for older (Intel) Macs
 /** The parts, in the order they are fetched. `disk` is what they take once unpacked. */
 export const PARTS = {
   video: { title: "Video tool", why: "Puts pictures and sound together into a video (FFmpeg, free, GPL licence).", required: true, bytes: ffSize, disk: 170e6, ready: videoTool, from: "github.com" },
@@ -60,9 +61,10 @@ export const PARTS = {
   hearing: { title: "Listening tool", why: "Hears the words in your own clips: for captions, and to cut ums or a phrase when you ask (Whisper, free). The sound never leaves this computer.", required: false, bytes: total(HEAR_FILES) + 110e6, disk: 560e6, ready: () => HEAR_FILES.every((f) => fs.existsSync(f.file)) && hearTools(), from: "huggingface.co, github.com and pypi.org" },
   sharper: { title: "Sharper listening", why: "Mishears less: in our test on real talk about 15 words in 100, against 24. Takes about twice as long and 1 GB of memory (Whisper small, free).", required: false, needs: "hearing", bytes: total(SHARP_FILES), disk: total(SHARP_FILES), ready: () => sharpPresent() && hearTools(), from: "huggingface.co" },
   person: { title: "Background tool", why: "Finds the person in your clips, to blur or change what is behind them (MODNet, free). The picture never leaves this computer.", required: false, get bytes() { return PERSON_MODEL.size + (personPython() ? 0 : 110e6); }, get disk() { return PERSON_MODEL.size + (personPython() ? 0 : 400e6); }, ready: () => fs.existsSync(PERSON_MODEL.file) && personTools(), from: "huggingface.co, github.com and pypi.org" },
+  cinema: { title: "Cinema camera", why: "Films your 3D product as in a real studio: true light, reflections and depth, on water, silk or in the sun (Blender, free, GPL licence). Slow without a graphics card: often an hour or more for a five-second shot. Needs 8 GB of memory.", required: false, bytes: (CINEMA_MB[HERE] || 0) * 1e6 + 60e6, disk: 1.1e9, ready: () => { const py = cinemaPython(); return !!py && quiet(py, ["-I", "-c", "import bpy"], 120000) !== null; }, from: "pypi.org and github.com" },
   expressive: { title: "Expressive voices", why: "Two warmer, livelier voices. Slower, and best with 8 GB of memory or more (Chatterbox, free).", required: false, needs: "voice", bytes: total(EXPRESSIVE_FILES), disk: total(EXPRESSIVE_FILES), ready: () => expressivePresent() && voiceTools(), from: "huggingface.co" },
 };
-const supported = (id) => (id === "video" ? !!FF_FILES[HERE] : ["voice", "expressive", "hearing", "sharper", "person"].includes(id) ? !!UV_FILES[HERE] : HERE !== "linux-arm64");
+const supported = (id) => (id === "cinema" ? !!CINEMA_MB[HERE] && !!UV_FILES[HERE] : id === "video" ? !!FF_FILES[HERE] : ["voice", "expressive", "hearing", "sharper", "person"].includes(id) ? !!UV_FILES[HERE] : HERE !== "linux-arm64");
 const freeBytes = () => { let d = TOOLS_DIR; while (!fs.existsSync(d)) d = path.dirname(d); try { const s = fs.statfsSync(d); return s.bavail * s.bsize; } catch { return null; } };
 
 /** What is there and what is missing. Looks only at this computer. */
@@ -83,15 +85,15 @@ async function fetchAll(files, { signal, onProgress }, from = 0, to = 100) {
   for (const f of files) { await download(f, { signal, onBytes: (n) => { const percent = Math.round(from + ((to - from) * (done + n)) / all); if (percent !== last) onProgress({ percent: (last = percent), step: `downloading ${Math.round((done + n) / 1e6)} of ${Math.round(all / 1e6)} MB` }); } }); done += f.size; }
 }
 /** A Python of its own in the folder `where`, with exactly the libraries that adapters/voice/<list>.txt names by fingerprint. */
-async function privatePython(ctx, where, list, title, from = 70) {
+async function privatePython(ctx, where, list, title, from = 70, { python = "3.12", file: names = path.join(PKG_ROOT, "adapters/voice", `${list}${process.platform === "darwin" ? "-mac" : ""}.txt`) } = {}) {
   const [name, size, sha256] = UV_FILES[HERE], file = path.join(TOOLS_DIR, name), dir = path.join(TOOLS_DIR, "uv"), home = path.join(TOOLS_DIR, where); await fetchAll([{ url: UV + name, size, sha256, file }], ctx, from, from + 5);
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); await run(process.platform === "win32" ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe") : "tar", ["-xf", file, "-C", dir], { signal: ctx.signal, env: process.env });
   const uv = fs.readdirSync(dir, { recursive: true }).map((f) => path.join(dir, String(f))).find((f) => path.basename(f) === `uv${EXE}`); if (!uv) throw new Error(`${title} could not be unpacked`);
   const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !isCredential(k) && !/^(UV_|PIP_|PYTHON|VIRTUAL_ENV|CONDA)/i.test(k))), UV_PYTHON_INSTALL_DIR: path.join(TOOLS_DIR, "python"), UV_CACHE_DIR: path.join(TOOLS_DIR, "uv-cache"), UV_NO_CONFIG: "1", UV_NO_PROGRESS: "1" };
   ctx.onProgress({ percent: from + 8, step: `preparing ${title}` }); fs.rmSync(home, { recursive: true, force: true });
-  await run(uv, ["venv", "--quiet", "--managed-python", "--python", "3.12", home], { signal: ctx.signal, env });
+  await run(uv, ["venv", "--quiet", "--managed-python", "--python", python, home], { signal: ctx.signal, env });
   ctx.onProgress({ percent: from + 15, step: `adding ${title}` });
-  await run(uv, ["pip", "install", "--quiet", "--python", path.join(home, ...(process.platform === "win32" ? ["Scripts", "python.exe"] : ["bin", "python"])), "--require-hashes", "--only-binary", ":all:", "-r", path.join(PKG_ROOT, "adapters/voice", `${list}${process.platform === "darwin" ? "-mac" : ""}.txt`)], { signal: ctx.signal, env });
+  await run(uv, ["pip", "install", "--quiet", "--python", path.join(home, ...(process.platform === "win32" ? ["Scripts", "python.exe"] : ["bin", "python"])), "--require-hashes", "--only-binary", ":all:", "-r", names], { signal: ctx.signal, env });
   for (const f of [file, dir, env.UV_CACHE_DIR]) fs.rmSync(f, { recursive: true, force: true });
 }
 const INSTALL = {
@@ -113,6 +115,7 @@ const INSTALL = {
   },
   async hearing(ctx) { await fetchAll(HEAR_FILES, ctx, 0, 60); if (!hearTools()) await privatePython(ctx, "hear", "requirements-hear", "the listening tool", 60); },
   async person(ctx) { await fetchAll([PERSON_MODEL], ctx, 0, 60); if (!personTools()) await privatePython(ctx, "hear", "requirements-hear", "the background tool", 60); },
+  cinema: (ctx) => privatePython(ctx, "cinema", null, "the cinema camera", 5, { python: "3.13", file: path.join(PKG_ROOT, "adapters/blender/requirements.txt") }),
   sharper: (ctx) => fetchAll(SHARP_FILES, ctx, 0, 98),
   expressive: (ctx) => fetchAll(EXPRESSIVE_FILES, ctx, 0, 98),
 };

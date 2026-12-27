@@ -18,4 +18,6 @@ const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const pythonIn = (...dirs) => dirs.flatMap((d) => [path.join(d, "bin", "python"), path.join(d, "Scripts", "python.exe")]).find((p) => fs.existsSync(p));
 export const voicePython = () => pythonIn(path.join(PKG, ".venv-voice"), path.join(TOOLS_DIR, "voice"));
 /** The one that hears words in clips. */
+/** Blender as a Python library, in a Python of its own. */
+export const cinemaPython = () => pythonIn(path.join(TOOLS_DIR, "cinema"));
 export const hearPython = () => pythonIn(path.join(TOOLS_DIR, "hear"));

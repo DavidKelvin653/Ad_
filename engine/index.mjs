@@ -2,6 +2,7 @@
 //   import { produce, screenBriefs, suggestHooks, exportPack } from "ai-commercial-studio/engine";
 // Data lives in the workspace (ROOT): assets/ (inputs), projects/ (compositions), outputs/ (videos).
 // Set ACS_WORKSPACE before importing to point the engine at another folder.
+import { withShoots } from "./shoot.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT, PKG_ROOT, validateBrief, loadBrief, BriefError, CATEGORIES } from "../scripts/lib/brief.mjs";
@@ -73,6 +74,9 @@ export async function produce(brief, { quality = "preview", pack = false, onProg
   if (!plan.enough) throw new Error(`only ${caps.machine.freeRamGB} GB of memory is free: close other apps and try again (this video needs about ${plan.needGB} GB)`);
   // the effect level is written into the brief, so preview, final and 4K of one video match
   if (brief.category === "film" && !brief.render?.fx) brief = { ...brief, render: { ...brief.render, fx: plan.fx } };
+  // product scenes filmed in Blender: a final does the shoot, a preview uses it only if it is there already
+  let done = 0; const tell = onProgress; brief = await withShoots(brief, { make: quality === "final", signal, onProgress: (p) => { done = 70; tell({ step: p.step, projectId: brief.projectId, percent: Math.round(0.7 * p.percent), left: p.left }); } });
+  onProgress = (p) => tell({ ...p, percent: Math.round(done + p.percent * (1 - done / 100)) });
   const dir = path.join(ROOT, "briefs", "generated");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${brief.projectId}.json`);

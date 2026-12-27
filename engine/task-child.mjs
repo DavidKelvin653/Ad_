@@ -13,10 +13,12 @@ const TASKS = {
   filmSound: async ({ brief }) => (await import("./soundtrack.mjs")).filmSound(brief),
   film: async ({ live, ...a }) => {
     const briefs = (await import("./film.mjs")).filmBriefs(a); if (!live) return { briefs };
+    const { withShoots } = await import("./shoot.mjs"); for (const [i, b] of briefs.entries()) briefs[i] = await withShoots(b); // shoots that are done already
     const { playable } = await import("./clips.mjs"), { ROOT } = await import("../scripts/lib/brief.mjs"); // what a browser can play
     for (const b of briefs) for (const x of b.assets) if (/\.(mp4|mov|webm)$/i.test(x.path)) x.path = path.relative(ROOT, playable(path.join(ROOT, x.path))).split(path.sep).join("/");
     return { briefs };
   },
+  shootTest: async ({ brief, scene }, ctx) => (await import("./shoot.mjs")).testPicture(brief, scene, ctx),
   filmPrompt: async (a) => (await import("./prompt.mjs")).promptFilm(a),
   pack: async ({ id, quality }) => {
     const { exportPack } = await import("./pack.mjs"), { ROOT } = await import("../scripts/lib/brief.mjs");

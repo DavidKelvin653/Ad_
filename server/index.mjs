@@ -18,6 +18,7 @@ import { addWebhook, deliver } from "./webhooks.mjs";
 import { Ledger, LedgerError, Compute, mockProvider, httpWorker, cleanup, redact } from "../engine/index.mjs";
 import { Credits, BadSignature } from "../engine/credits.mjs";
 import { current720, exportsFor, PRESETS } from "../engine/exports.mjs";
+import { testFile } from "../engine/shoot.mjs";
 import { produceInTask, runTask } from "../engine/tasks.mjs";
 import { filmClaims } from "../templates/film/scenes.mjs";
 import { filmOptions, livePage, liveFile, newNonce } from "../engine/film.mjs";
@@ -447,6 +448,13 @@ on("POST", "/api/film/sound", async (req, res) => {
   try { const r = await mine; send(res, 201, { seconds: r.seconds, url: r.key && `/api/film/sound/${r.key}` }); } catch (e) { fail(res, 409, e.message); }
 });
 on("GET", "/api/film/sound/:key", (req, res, q, p) => { const f = soundFile(p.key); return f ? serveFile(res, f, path.dirname(f), req) : fail(res, 404, "not found"); });
+// one true picture of a product scene filmed in Blender, and how long the whole shoot would take here
+on("POST", "/api/film/shoot-test", async (req, res) => {
+  const b = await json(req), { brief } = await draftBrief(b, true); if (waiting >= 30) return fail(res, 429, "too many things are waiting; try again in a moment");
+  waiting++; const mine = speaking.then(() => runTask("shootTest", { brief, scene: String(b.scene || "") })).finally(() => { waiting--; }); speaking = mine.catch(() => {});
+  try { const r = await mine; send(res, 201, { ...r, url: `/api/film/shoot-test/${r.key}` }); } catch (e) { fail(res, e.status || 409, e.message); }
+});
+on("GET", "/api/film/shoot-test/:key", (req, res, q, p) => { const f = testFile(p.key); return f ? serveFile(res, f, path.dirname(f), req) : fail(res, 404, "not found"); });
 // say what to change; the answer is the changed film, not saved, with a plain account of what was done and what was not
 on("POST", "/api/film/prompt", async (req, res) => {
   const b = await json(req), all = filmOptions().aspects; if (typeof b.prompt !== "string" || !b.prompt.trim() || b.prompt.length > 2000) return fail(res, 400, "prompt: 1 to 2000 letters"); const film = filmFrom(b.film), aspects = Array.isArray(b.aspects) ? b.aspects.filter((x) => all.includes(x)) : [];
