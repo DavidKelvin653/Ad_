@@ -63,7 +63,7 @@ test("behind a person: sentences reach the right clip, clips without anyone are 
 });
 test("clips: a cut or a new speed keeps the right piece, and a long recording is laid over several scenes", () => {
   const r = T.cutRange(T.open(film), 6, 8), [, b1, b2] = r.scenes; assert.deepEqual([b1.dur, b2.dur, b2.from], [2, 6, 4]);
-  const one = { scenes: [{ id: "v", type: "clip", asset: "video", dur: 30 }] }, l = T.continueClip(T.open(one), "v", 75); assert.deepEqual(l.scenes.map((s) => [s.from || 0, s.dur]), [[0, 30], [30, 30], [60, 15]]); assert.equal(T.length(T.continueClip(T.open(one), "v", 4000)), 180);
+  const one = { scenes: [{ id: "v", type: "clip", asset: "video", dur: 30 }] }, l = T.continueClip(T.open(one), "v", 75); assert.deepEqual(l.scenes.map((s) => [s.from || 0, s.dur]), [[0, 30], [30, 30], [60, 15]]); assert.equal(T.length(T.continueClip(T.open(one), "v", 4000)), 600);
 });
 
 const dir = workspace(), f = (n) => path.join(dir, n), exe = [process.env.CHROME_PATH, "/opt/pw-browsers/chromium"].find((p) => p && fs.existsSync(p)); let s, a, up;

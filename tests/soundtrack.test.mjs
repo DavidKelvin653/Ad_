@@ -51,7 +51,7 @@ test("over the API: own music and a clip's own sound are heard at the right mome
   assert.ok(level(file, 3.5, 5.5, 3000) - level(file, 0.5, 2.5, 3000) > 25, "the clip is heard in its scene only"); assert.ok(level(file, 6.5, 7.3, 300) > -35, "music goes on to the end");
   assert.equal((await a.filmSound({ film, name: "L" })).url, r.url, "made once"); assert.notEqual((await a.filmSound({ film: { ...film, musicDb: -14 }, name: "L" })).url, r.url);
   assert.equal((await a.filmSound({ film: { mood: "none", scenes: [{ ...film.scenes[0], dur: 8 }] }, name: "L" })).url, null);
-  for (const m of ["filmSound", "livePreview"]) await assert.rejects(a[m]({ film: { scenes: [film.scenes[0]] }, name: "L" }), refused(400, /from 6 to 180/), "a film that is too short is explained");
+  for (const m of ["filmSound", "livePreview"]) await assert.rejects(a[m]({ film: { scenes: [film.scenes[0]] }, name: "L" }), refused(400, /from 6 to 600/), "a film that is too short is explained");
   await assert.rejects(a.filmSound({ film: { ...film, track: { path: "studio-data/keys.json" } }, name: "L" }), refused(400, /uploaded/)); await assert.rejects(a.filmSound({ film: { ...film, track: { path: "assets/user/uploads/../../x.mp3" } }, name: "L" }), refused(400));
   assert.equal((await fetch(s.base + r.url)).status, 401); await assert.rejects((await s.as("v", ["read"])).filmSound({ film, name: "L" }), refused(403));
   const p = await a.createFilm({ name: "Listen", film }); assert.ok(p.inputs.includes(music)); const q = await a.editFilm(p.id, [{ op: "film", set: { musicDb: -7 } }]); assert.equal(q.film.track.path, music); assert.match((await a.compare(p.id, 1, 2)).changes[0].after, /low\.mp3 from 0\.5 s, -7 dB/);

@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT } from "../scripts/lib/brief.mjs";
 import { ffmpeg, probe } from "../adapters/media/ffmpeg.mjs";
+import { chapters, open } from "../app/timeline.mjs";
 import { writeSrt } from "./screen.mjs";
 
 // Placement guidance per aspect (what each ratio is for, and the platform limits it was checked against).
@@ -41,6 +42,8 @@ export function exportPack(projectId, { quality = "final" } = {}) {
   }
   const srt = writeSrt(pdir, path.join(pack, `${base}.srt`));
   if (srt) files.captions = srt;
+  const parts = brief.category === "film" ? chapters(open(brief.content)) : [], stamp = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  if (parts.length > 1) fs.writeFileSync((files.chapters = path.join(pack, "CHAPTERS.txt")), parts.map((c) => `${stamp(c.t)} ${c.name}`).join("\n") + "\n"); // YouTube reads these lines in a description
   const place = PLACEMENTS[brief.aspectRatio];
   const disclosure = brief.disclosure?.text ? `\n\n${brief.disclosure.text}` : "";
   const copy = [
@@ -53,6 +56,7 @@ export function exportPack(projectId, { quality = "final" } = {}) {
     `Call to action: ${brief.cta.text}`,
     "",
     `Placement: ${place.use} (${place.note}).`,
+    parts.length > 1 ? `\nChapters (paste into the YouTube description${parts.length < 3 ? "; it shows them from three on" : ""}):\n${parts.map((c) => `${stamp(c.t)} ${c.name}`).join("\n")}` : null,
     brief.affiliate ? "Affiliate ad: keep the disclosure in the post text and turn on the platform's paid-partnership / branded-content label where it exists." : "",
   ].filter((l) => l !== null).join("\n");
   fs.writeFileSync((files.copy = path.join(pack, "POST-COPY.md")), copy + "\n");

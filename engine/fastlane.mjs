@@ -23,7 +23,8 @@ const FLAGS = ["--disable-dev-shm-usage", "--font-render-hinting=none", "--disab
 
 /** Runs in the page. For frames f0…f1: which clips are seen, how each is cut, coloured and faded, and at which frames the rest of the page changes. */
 function survey({ f0, f1, fps }) {
-  const root = document.getElementById("root"), W = root.clientWidth, H = root.clientHeight, timed = [...root.querySelectorAll("[data-start]")];
+  const root = document.getElementById("root"), W = root.clientWidth, H = root.clientHeight, all = [...root.querySelectorAll("[data-start]")], within = (e) => Number(e.dataset.start) < f1 / fps && Number(e.dataset.start) + Number(e.dataset.duration) > f0 / fps, timed = all.filter(within);
+  for (const e of all) if (!within(e)) e.style.display = "none"; // the rest of the film is not looked at again
   window.__show = (f) => {
     const t = f / fps;
     for (const e of timed) { const from = Number(e.dataset.start); e.style.visibility = t >= from - 1e-4 && t < from + Number(e.dataset.duration) - 1e-4 ? "visible" : "hidden"; }
@@ -31,7 +32,7 @@ function survey({ f0, f1, fps }) {
   };
   const no = (why) => ({ no: why }), states = [], box = [W, H, 0, 0], room = Math.min(W, H) * 0.08; let last = null, base = null; // `room`: shadows reach further than the thing itself
   const paints = (e, c) => c.backgroundColor !== "rgba(0, 0, 0, 0)" || c.backgroundImage !== "none" || c.boxShadow !== "none" || parseFloat(c.borderTopWidth) + parseFloat(c.borderLeftWidth) > 0 || ["IMG", "CANVAS", "svg"].includes(e.tagName) || [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
-  const kids = [...root.children].filter((e) => !["SCRIPT", "STYLE", "LINK"].includes(e.tagName)), z = new Map(kids.map((e, i) => [e, (Number.parseInt(getComputedStyle(e).zIndex, 10) || 0) * 1e6 + i])), layers = new Map();
+  const videos = timed.filter((e) => e.tagName === "VIDEO"), kids = [...root.children].filter((e) => (!e.dataset.start || within(e)) && !["SCRIPT", "STYLE", "LINK"].includes(e.tagName)), z = new Map(kids.map((e, i) => [e, (Number.parseInt(getComputedStyle(e).zIndex, 10) || 0) * 1e6 + i])), layers = new Map();
   const plain = (c, but = []) => ["opacity", "transform", "filter", "scale", "rotate", "translate"].every((k) => but.includes(k) || c[k] === (k === "opacity" ? "1" : "none")) && c.clipPath === "none" && c.maskImage === "none" && c.mixBlendMode === "normal";
   /** The fixed look of a clip: how large, mirrored or not, and its colours. A text says why it cannot be done here. */
   const looks = (top) => {
@@ -46,11 +47,11 @@ function survey({ f0, f1, fps }) {
     }
     return o;
   };
-  for (const e of root.querySelectorAll("*")) { const c = getComputedStyle(e); if (c.mixBlendMode !== "normal" || (c.backdropFilter && c.backdropFilter !== "none")) return no("something mixes with the picture below it"); }
+  for (const e of kids.flatMap((x) => [x, ...x.querySelectorAll("*")])) { const c = getComputedStyle(e); if (c.mixBlendMode !== "normal" || (c.backdropFilter && c.backdropFilter !== "none")) return no("something mixes with the picture below it"); }
   let above = null;
   for (let f = f0; f < f1; f++) {
     window.__show(f);
-    const seen = [...root.querySelectorAll("video")].filter((v) => getComputedStyle(v).visibility === "visible").map((v) => { let top = v; while (top.parentElement !== root) top = top.parentElement; return { v, top }; }).sort((a, b) => z.get(a.top) - z.get(b.top));
+    const seen = videos.filter((v) => getComputedStyle(v).visibility === "visible").map((v) => { let top = v; while (top.parentElement !== root) top = top.parentElement; return { v, top }; }).sort((a, b) => z.get(a.top) - z.get(b.top));
     if (!seen.length || seen.length > 2) return no(`${seen.length} videos at once`);
     if (!above) above = kids.filter((e) => z.get(e) > z.get(seen.at(-1).top)); // what lies on the footage is drawn; what lies under it is never seen, but for the black or white behind a fade
     for (const [i, { v, top }] of seen.entries()) {
@@ -147,6 +148,7 @@ export function fastLane({ dir: folder, quality, fps, maxrate, signal }) {
         browser ??= await browserPage(size, density, signal);
         page = await browser.newPage(); const errors = []; page.on("pageerror", (e) => errors.push(String(e?.message || e)));
         await page.evaluateOnNewDocument(() => { window.__timelines = {}; });
+        const cdp = await page.createCDPSession(); await cdp.send("Network.enable"); await cdp.send("Network.setBlockedURLs", { urls: ["*.mp4", "*.mov", "*.webm", "*.wav", "*.mp3", "*.m4a"] }); // the page only says where the footage goes; FFmpeg reads it
         await page.goto(pathToFileURL(path.join(dir, "index.html")).href, { waitUntil: "load", timeout: 30000 });
         // every letter has to be there before the first picture
         const letters = await page.evaluate(async () => { await document.fonts.ready; const all = [...document.fonts]; await Promise.all(all.map((f) => f.load().catch(() => {}))); return all.every((f) => f.status === "loaded"); });
@@ -158,7 +160,7 @@ export function fastLane({ dir: folder, quality, fps, maxrate, signal }) {
           if (L.focus.some((x) => x[1] !== L.focus[0][1])) return no("the crop moves up or down");
           L.file = path.join(dir, L.src); L.look = !/^[a-z]+:/i.test(L.src) && plainFootage(L.file); if (!L.look) return no("footage of a special kind");
         }
-        const cdp = await page.createCDPSession(); await cdp.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
+        await cdp.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
         const list = ["ffconcat version 1.0"];
         for (const [i, f] of (s.area ? s.states : []).entries()) {
           if (signal?.aborted) throw signal.reason;

@@ -13,6 +13,7 @@ import { parseArgs } from "node:util";
 import { ROOT, PKG_ROOT } from "./lib/brief.mjs";
 import { hyperframesStream } from "./lib/hf.mjs";
 import { renderPlan, planArgs, withMemoryGuard, hardwareEncoder, wantsHardware } from "../engine/hardware.mjs";
+import { chapters, open } from "../app/timeline.mjs";
 import { useProxies } from "../engine/proxies.mjs";
 import { probe, ffmpeg, run } from "../adapters/media/ffmpeg.mjs";
 
@@ -169,6 +170,12 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   await checking; if (checkError) throw checkError;
 
   // 3) Web-friendly faststart without re-encoding (stream copy) if moov is not already first
+  const parts = brief.category === "film" ? chapters(open(brief.content)) : [];
+  if (parts.length > 1) { // chapters inside the file: players show them, and every export keeps them
+    const note = tmpPath + ".txt", named = tmpPath + ".ch.mp4", clean = (t) => t.replace(/[=;#\\\n]/g, "\\$&"); cleanup.push([note, named]);
+    fs.writeFileSync(note, ";FFMETADATA1\n" + parts.map((c, i) => `[CHAPTER]\nTIMEBASE=1/1000\nSTART=${Math.round(c.t * 1000)}\nEND=${Math.round((parts[i + 1]?.t ?? brief.durationSeconds) * 1000)}\ntitle=${clean(c.name)}\n`).join(""));
+    ffmpeg(["-i", tmpPath, "-i", note, "-map", "0", "-map_metadata", "0", "-map_chapters", "1", "-c", "copy", "-movflags", "+faststart", named]); fs.renameSync(named, tmpPath);
+  }
   if (!moovFirst(tmpPath)) {
     const fs2 = tmpPath + ".fs.mp4";
     ffmpeg(["-i", tmpPath, "-c", "copy", "-movflags", "+faststart", fs2]);

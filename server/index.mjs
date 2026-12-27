@@ -128,7 +128,7 @@ const jobs = new Jobs({
         if (ctx.signal.aborted) throw Object.assign(new Error("cancelled"), { cancelled: true });
         const hold = await finalProblem(job); // rules may have changed while it waited in the queue
         if (hold) throw Object.assign(new Error(hold), { final: true });
-        const r = await produceInTask(b, { quality: job.quality, pack: job.quality === "final", cache: true, signal: ctx.signal, timeoutMs: LIMITS.maxRenderSeconds * 1000,
+        const r = await produceInTask(b, { quality: job.quality, pack: job.quality === "final", cache: true, signal: ctx.signal, timeoutMs: 1000 * (process.env.ACS_MAX_RENDER_SECONDS ? LIMITS.maxRenderSeconds : Math.max(LIMITS.maxRenderSeconds, 15 * (b.durationSeconds || 0))), // a long film gets the time it needs
           onProgress: (e) => ctx.progress({ index, total, projectId: e.projectId, step: e.step, percent: (100 * index + (e.percent || 0)) / total }) });
         done.set(b.projectId, r);
         ctx.save({ results: [...done.values()] });

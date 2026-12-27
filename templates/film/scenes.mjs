@@ -2,7 +2,7 @@
 import { MOLECULES, expression } from "./physics.mjs";
 import { TONES } from "../../adapters/voice/tones.mjs";
 
-export const WORLDS = { aurora: "Slow light and drifting points", terrain: "Flight over a landscape", city: "Flight through a city at night", tunnel: "Flight through rings", particles: "A turning ring of particles", cells: "Drifting living cells", studio: "Bright coloured studio", sunrise: "Low sun" };
+export const WORLDS = { aurora: "Slow light and drifting points", terrain: "Flight over a landscape", city: "Flight through a city at night", tunnel: "Flight through rings", particles: "A turning ring of particles", cells: "Drifting living cells", studio: "Bright coloured studio", sunrise: "Low sun", plain: "Bare dark wall" };
 export const STAGES = ["studio", "sunrise"]; // the backgrounds a product can stand in; otherwise it stands in the dark
 export const SHOTS = { orbit: "Travel around the product", push: "Slow move closer", hero: "Low angle", top: "From above down to eye level", macro: "Close-up with a blurred background", sweep: "Light travels across it in the dark", fly: "Flies in fast, then drifts", rise: "Spins up into view", explode: "Parts move apart, with labels", tour: "Opens up and visits each part" };
 export const OPENS = ["explode", "tour"]; // moves that need named parts
@@ -19,6 +19,8 @@ export const LOOKS = {
   clean: { bloom: 0.3, vignette: 0.15, grain: 0.015, aberration: 0, exposure: 1.05 },
   cinematic: { bloom: 0.55, vignette: 0.45, grain: 0.035, aberration: 0.012, exposure: 1 },
   noir: { bloom: 0.4, vignette: 0.7, grain: 0.06, aberration: 0.006, exposure: 0.8 },
+  documentary: { bloom: 0.25, vignette: 0.35, grain: 0.05, aberration: 0, exposure: 0.95 },
+  fashion: { bloom: 0.35, vignette: 0.12, grain: 0.02, aberration: 0, exposure: 1.08 },
   vivid: { bloom: 0.85, vignette: 0.25, grain: 0.02, aberration: 0.018, exposure: 1.15 },
 };
 export const TYPES = {
@@ -34,7 +36,7 @@ export const SHAPES = { round: "Round", square: "Square", wide: "Wide", tall: "T
 export const layersOf = (s) => (Array.isArray(s.over) ? s.over : s.over ? [s.over] : []);
 /** How captions look: {color, size: small|large, place: top|middle, box: false for no dark box}. */
 export const captionStyleProblem = (c) => (c == null || (typeof c === "object" && !Array.isArray(c) && Object.entries(c).every(([k, v]) => (k === "color" ? /^#[0-9a-f]{6}$/i.test(v) : k === "size" ? ["small", "large"].includes(v) : k === "place" ? ["top", "middle"].includes(v) : k === "box" ? v === false : false))) ? null : "captionStyle: color #rrggbb, size small or large, place top or middle, box false");
-export const LIMITS = { scenes: 24, minDur: 1, maxDur: 30, total: 180, lines: 3, items: 5, alerts: 8, keys: 12 };
+export const LIMITS = { scenes: 120, minDur: 1, maxDur: 30, total: 600, lines: 3, items: 5, alerts: 8, keys: 12 };
 const DEFAULT_SIM = { orbits: { yearsPerSecond: 0.4 }, waves: { wavelength: 1, separation: 3, speed: 1 }, projectile: { speed: 20, angle: 45, g: 9.80665, height: 0, rate: 1 }, pendulum: { length: 1, angle: 40, g: 9.80665 }, molecule: {}, dna: {} };
 const RANGE = { yearsPerSecond: [0.05, 5], wavelength: [0.4, 3], separation: [0, 6], speed: [0.2, 1000], angle: [2, 170], g: [0.1, 30], height: [0, 1000], rate: [0.1, 5], length: [0.1, 10] };
 const KEY_RANGE = { yaw: [-20, 20], pitch: [-1.2, 1.5], dist: [0.3, 4], light: [0, 2], x: [0, 1], y: [0, 1] };
@@ -63,7 +65,7 @@ export function filmProblems(film, { parts = null, assets = {} } = {}) {
     need(s.in == null || has(TRANSITIONS, s.in), `in: one of ${Object.keys(TRANSITIONS).join(", ")}`); need(s.inFor == null || num(s.inFor, [0.2, 2]), "inFor: 0.2 to 2 seconds"); need(s.out == null || ["fade", "flash"].includes(s.out), "out: fade or flash, on the last scene"); need(s.align == null || ["left", "right", "center", "lower"].includes(s.align), "align: left, right, center or lower");
     need(s.world == null || has(WORLDS, s.world), `world: one of ${Object.keys(WORLDS).join(", ")}`); need(s.seed == null || (Number.isInteger(s.seed) && s.seed >= 0 && s.seed < 1e6), "seed: a whole number");
     need(s.lines == null || (Array.isArray(s.lines) && s.lines.length <= LIMITS.lines && s.lines.every((l) => typeof l === "string" && l.trim() && l.length <= 60)), `lines: up to ${LIMITS.lines} lines of 60 letters`); need(s.accent == null || (Array.isArray(s.accent) && s.accent.every((l) => typeof l === "string")), "accent: a list of words");
-    need(s.skip == null || num(s.skip, [0, 180]), "skip: seconds"); need(s.full == null || num(s.full, [LIMITS.minDur, 180]), "full: seconds");
+    need(s.skip == null || num(s.skip, [0, LIMITS.total]), "skip: seconds"); need(s.full == null || num(s.full, [LIMITS.minDur, LIMITS.total]), "full: seconds"); need(s.chapter == null || (typeof s.chapter === "string" && s.chapter.trim() && s.chapter.length <= 60 && !/[\n\r]/.test(s.chapter)), "chapter: a name of up to 60 letters on one line");
     need(s.say == null || (typeof s.say === "string" && s.say.trim() && s.say.length <= 300), "say: up to 300 letters for the voice"); need(s.tone == null || has(TONES, s.tone), `tone: one of ${Object.keys(TONES).join(", ")}`); need(s.take == null || (Number.isInteger(s.take) && s.take >= 0 && s.take <= 99), "take: a whole number from 0 to 99"); need(s.music == null || ["quiet", "off"].includes(s.music), "music: quiet or off"); need(s.focus == null || num(s.focus, [0, 100]), "focus: 0 (left) to 100 (right)"); need(str(s.kicker, 40), "kicker: up to 40 letters"); need(str(s.text, 180), "text: up to 180 letters");
     need(s.word == null || (typeof s.word === "string" && s.word.trim() && s.word.length <= 12), "word: one word of up to 12 letters"); need(s.word == null || s.type === "product", "word: only a product scene has a word behind it"); need(s.big == null || typeof s.big === "boolean", "big: true or false");
     if (s.type === "cta" && s.product) { need(parts, "product: needs a 3D model: an asset with role \"model\" (.glb)"); need(s.shot == null || (has(SHOTS, s.shot) && !OPENS.includes(s.shot)), "shot: a camera move other than explode or tour"); }

@@ -15,7 +15,7 @@ function mulberry32(a) {
   };
 }
 
-const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const NOTES = new Map(), midi = (n) => { let f = NOTES.get(n); if (f === undefined) NOTES.set(n, (f = 440 * Math.pow(2, (n - 69) / 12))); return f; };
 
 // Moods: root note + chord progression (semitone offsets from root).
 export const MOODS = {
@@ -24,11 +24,10 @@ export const MOODS = {
   calm: { root: 50, bpm: 96, prog: [[0, 7, 12, 16, 21], [-5, 2, 7, 11, 14], [-3, 4, 9, 12, 16], [-7, 0, 5, 9, 12]] }, // D A Bm G
 };
 
-/** Schroeder reverb (4 combs + 2 allpasses) on a mono buffer. */
+/** Schroeder reverb (4 combs + 2 allpasses) on a mono buffer, in place: ten minutes of sound are 115 MB a buffer. */
 function reverb(input, mix = 0.25, size = 1) {
   const combs = [1557, 1617, 1491, 1422].map((d) => ({ buf: new Float32Array(Math.round(d * size * 1.09)), i: 0, fb: 0.78 }));
   const aps = [225, 556].map((d) => ({ buf: new Float32Array(d), i: 0 }));
-  const out = new Float32Array(input.length);
   let lp = 0;
   for (let n = 0; n < input.length; n++) {
     const x = input[n];
@@ -48,9 +47,9 @@ function reverb(input, mix = 0.25, size = 1) {
       a.i = (a.i + 1) % a.buf.length;
       s = y - v * 0.5;
     }
-    out[n] = x * (1 - mix) + s * mix;
+    input[n] = x * (1 - mix) + s * mix;
   }
-  return out;
+  return input;
 }
 
 /**
@@ -67,7 +66,7 @@ export function synthesize({ duration, cuts = [], dings = [], impact = null, moo
   const M = MOODS[mood] || MOODS.confident;
   const N = Math.ceil(duration * SR);
   const rnd = mulberry32(seed);
-  const pad = new Float32Array(N), pluck = new Float32Array(N), drums = new Float32Array(N), fx = new Float32Array(N), bass = new Float32Array(N);
+  const pad = new Float32Array(N), pluck = new Float32Array(N), fx = new Float32Array(N), bass = new Float32Array(N), drums = bass; // everything without a place between left and right shares one buffer
   const beat = 60 / M.bpm;
   const bar = beat * 4;
   const chordAt = (t) => M.prog[Math.floor(t / (bar * 1)) % M.prog.length];
@@ -211,26 +210,27 @@ export function synthesize({ duration, cuts = [], dings = [], impact = null, moo
   const padW = reverb(pad, 0.35, 1.0);
   const pluckW = reverb(pluck, 0.3, 0.8);
   const fxW = reverb(fx, 0.25, 1.1);
-  const L = new Float32Array(N), R = new Float32Array(N);
+  const L = fxW, R = bass; // each moment is read before it is written
   const dly = Math.floor(0.011 * SR);
   for (let n = 0; n < N; n++) {
     const t = n / SR;
     const fadeIn = Math.min(1, t / 0.4);
     const fadeOut = Math.min(1, (duration - t) / 1.0);
     const pl = pluckW[n], pr = n >= dly ? pluckW[n - dly] : 0;
-    const common = bass[n] + drums[n] + fxW[n];
+    const common = bass[n] + fxW[n];
     L[n] = (common + padW[n] + pl * 0.9 + pr * 0.3) * fadeIn * fadeOut;
     R[n] = (common + (n >= dly ? padW[n - dly] : 0) + pr * 0.9 + pl * 0.3) * fadeIn * fadeOut;
   }
   let peak = 1e-9;
   for (let n = 0; n < N; n++) peak = Math.max(peak, Math.abs(L[n]), Math.abs(R[n]));
   const g = 0.89 / peak; // -1 dBFS
-  return { L: L.map((x) => x * g), R: R.map((x) => x * g), sampleRate: SR };
+  for (let n = 0; n < N; n++) { L[n] *= g; R[n] *= g; }
+  return { L, R, sampleRate: SR };
 }
 
 export function writeWav(file, { L, R, sampleRate }) {
   const n = L.length;
-  const buf = Buffer.alloc(44 + n * 4);
+  const buf = Buffer.alloc(44), part = Buffer.alloc(4 * Math.min(n, 1 << 18)), fd = fs.openSync(file, "w");
   buf.write("RIFF", 0);
   buf.writeUInt32LE(36 + n * 4, 4);
   buf.write("WAVEfmt ", 8);
@@ -243,9 +243,15 @@ export function writeWav(file, { L, R, sampleRate }) {
   buf.writeUInt16LE(16, 34);
   buf.write("data", 36);
   buf.writeUInt32LE(n * 4, 40);
-  for (let i = 0; i < n; i++) {
-    buf.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(L[i] * 32767))), 44 + i * 4);
-    buf.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(R[i] * 32767))), 46 + i * 4);
-  }
-  fs.writeFileSync(file, buf);
+  try {
+    fs.writeSync(fd, buf);
+    for (let at = 0; at < n; at += 1 << 18) {
+      const m = Math.min(n - at, 1 << 18);
+      for (let i = 0; i < m; i++) {
+        part.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(L[at + i] * 32767))), i * 4);
+        part.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(R[at + i] * 32767))), i * 4 + 2);
+      }
+      fs.writeSync(fd, part, 0, m * 4);
+    }
+  } finally { fs.closeSync(fd); }
 }
