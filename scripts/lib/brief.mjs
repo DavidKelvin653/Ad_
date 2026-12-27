@@ -164,7 +164,7 @@ export function validateBrief(b) {
   // Category content
   if (b.category === "film") {
     const types = Object.fromEntries((b.assets || []).filter((a) => a?.role && b._media[a.role]).map((a) => [a.role, typeOf(b._media[a.role])])), g = types.model === "model" ? inspectGlb(b._media.model) : null;
-    p.push(...(g?.problems || []).map((x) => `model: ${x}`), ...filmProblems(c, { parts: g && g.parts.map((x) => x.name), assets: types }));
+    p.push(...(g?.problems || []).map((x) => `model: ${x}`), ...filmProblems(c, { parts: g && g.parts.map((x) => x.name), assets: types, logo: !!b._media.logo }));
   }
   if (b.category === "motion-graphics") {
     need(Array.isArray(c.hook?.lines) && c.hook.lines.length >= 1 && c.hook.lines.length <= 3, "content.hook.lines: 1-3 lines");

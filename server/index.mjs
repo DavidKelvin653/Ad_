@@ -750,7 +750,7 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith("/files/")) {
       if (!req.who.scopes.includes("read")) return fail(res, 403, "this needs the read scope");
       const relp = p.slice(7);
-      const allowed = ["outputs/", "assets/user/uploads/", "assets/demo/"].find((x) => relp.startsWith(x));
+      const allowed = ["outputs/", "assets/user/uploads/", "assets/user/shoots/", "assets/demo/"].find((x) => relp.startsWith(x));
       if (!allowed) return fail(res, 403, "forbidden");
       return serveFile(res, path.join(ROOT, relp), path.join(ROOT, allowed), req);
     }

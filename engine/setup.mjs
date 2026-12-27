@@ -6,6 +6,7 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { createGunzip } from "node:zlib";
 import { pipeline } from "node:stream/promises";
+import { CUTOUT_MODEL } from "../adapters/media/cutout.mjs";
 import { TOOLS_DIR, BIN_DIR, voicePython, hearPython, cinemaPython } from "../scripts/lib/tools.mjs";
 import { download } from "../scripts/lib/download.mjs";
 import { hyperframesCli, hyperframesStream, isCredential } from "../scripts/lib/hf.mjs";
@@ -61,7 +62,7 @@ export const PARTS = {
   hearing: { title: "Listening tool", why: "Hears the words in your own clips: for captions, and to cut ums or a phrase when you ask (Whisper, free). The sound never leaves this computer.", required: false, bytes: total(HEAR_FILES) + 110e6, disk: 560e6, ready: () => HEAR_FILES.every((f) => fs.existsSync(f.file)) && hearTools(), from: "huggingface.co, github.com and pypi.org" },
   sharper: { title: "Sharper listening", why: "Mishears less: in our test on real talk about 15 words in 100, against 24. Takes about twice as long and 1 GB of memory (Whisper small, free).", required: false, needs: "hearing", bytes: total(SHARP_FILES), disk: total(SHARP_FILES), ready: () => sharpPresent() && hearTools(), from: "huggingface.co" },
   person: { title: "Background tool", why: "Finds the person in your clips, to blur or change what is behind them (MODNet, free). The picture never leaves this computer.", required: false, get bytes() { return PERSON_MODEL.size + (personPython() ? 0 : 110e6); }, get disk() { return PERSON_MODEL.size + (personPython() ? 0 : 400e6); }, ready: () => fs.existsSync(PERSON_MODEL.file) && personTools(), from: "huggingface.co, github.com and pypi.org" },
-  cinema: { title: "Cinema camera", why: "Films your 3D product as in a real studio: true light, reflections and depth, on water, silk or in the sun (Blender, free, GPL licence). Slow without a graphics card: often an hour or more for a five-second shot. Needs 8 GB of memory.", required: false, bytes: (CINEMA_MB[HERE] || 0) * 1e6 + 60e6, disk: 1.1e9, ready: () => { const py = cinemaPython(); return !!py && quiet(py, ["-I", "-c", "import bpy"], 120000) !== null; }, from: "pypi.org and github.com" },
+  cinema: { title: "Cinema camera", why: "Films your product, a photo of it, your label, your app on a phone or laptop, or your logo as in a real studio: true light, reflections and depth (Blender, free, GPL licence). Slow without a graphics card: often an hour or more for a five-second shot. Needs 8 GB of memory.", required: false, bytes: (CINEMA_MB[HERE] || 0) * 1e6 + 85e6, disk: 1.2e9, ready: () => { const py = cinemaPython(); return !!py && quiet(py, ["-I", "-c", "import bpy, onnxruntime"], 120000) !== null && fs.existsSync(CUTOUT_MODEL.file); }, from: "pypi.org and github.com" },
   expressive: { title: "Expressive voices", why: "Two warmer, livelier voices. Slower, and best with 8 GB of memory or more (Chatterbox, free).", required: false, needs: "voice", bytes: total(EXPRESSIVE_FILES), disk: total(EXPRESSIVE_FILES), ready: () => expressivePresent() && voiceTools(), from: "huggingface.co" },
 };
 const supported = (id) => (id === "cinema" ? !!CINEMA_MB[HERE] && !!UV_FILES[HERE] : id === "video" ? !!FF_FILES[HERE] : ["voice", "expressive", "hearing", "sharper", "person"].includes(id) ? !!UV_FILES[HERE] : HERE !== "linux-arm64");
@@ -115,7 +116,7 @@ const INSTALL = {
   },
   async hearing(ctx) { await fetchAll(HEAR_FILES, ctx, 0, 60); if (!hearTools()) await privatePython(ctx, "hear", "requirements-hear", "the listening tool", 60); },
   async person(ctx) { await fetchAll([PERSON_MODEL], ctx, 0, 60); if (!personTools()) await privatePython(ctx, "hear", "requirements-hear", "the background tool", 60); },
-  cinema: (ctx) => privatePython(ctx, "cinema", null, "the cinema camera", 5, { python: "3.13", file: path.join(PKG_ROOT, "adapters/blender/requirements.txt") }),
+  cinema: async (ctx) => { await fetchAll([CUTOUT_MODEL], ctx, 0, 4); await privatePython(ctx, "cinema", null, "the cinema camera", 5, { python: "3.13", file: path.join(PKG_ROOT, "adapters/blender/requirements.txt") }); },
   sharper: (ctx) => fetchAll(SHARP_FILES, ctx, 0, 98),
   expressive: (ctx) => fetchAll(EXPRESSIVE_FILES, ctx, 0, 98),
 };

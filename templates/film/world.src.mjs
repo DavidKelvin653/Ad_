@@ -378,6 +378,8 @@ async function mount({ canvas, fps, colors, level, look, model }) {
     const picture = (x, w, at, o) => base.fx.render(Array.from({ length: n }, (_, i) => () => { state = { exposure: x.c.dim, ...w.step(Math.max(0, at + (x.c.skip || 0) - ((n - 1 - i) / n) * (0.5 / fps)), x.c.full || x.dur) }; return { scene: w.scene, camera: w.camera, ...state }; }), look, o);
     const mixing = s.ghost && t < s.c.inD ? s.ghost : null; // the scene before goes on for a moment: drawn first and copied to a sheet above, which the timeline fades
     if (mixing) { picture(mixing, world(mixing, s), mixing.dur + t, { frame: frame + Math.round(mixing.dur * fps), cover: [0, 0, 0, 0], zoom: 0 }); s.sheet.getContext("2d").drawImage(canvas, 0, 0); }
+    const point = (i, p) => { const line = s.leaders[i], card = s.cards[i], o = card.offsetParent; line.setAttribute("x2", ((p.x + 1) / 2) * W0); line.setAttribute("y2", ((1 - p.y) / 2) * H0); line.setAttribute("x1", o.offsetLeft + card.offsetLeft - W0 * 0.006); line.setAttribute("y1", o.offsetTop + card.offsetTop + card.offsetHeight / 2); };
+    if (s.c.leads) s.leaders.forEach((_, i) => { const l = s.c.leads.at[i], x = Math.min(l.length - 1.001, Math.max(0, (t + (s.c.leads.from || 0)) / s.c.leads.step)), k = Math.floor(x); point(i, { x: lerp(l[k][0], l[k + 1][0], x - k), y: lerp(l[k][1], l[k + 1][1], x - k) }); });
     if (s.c.covered && !(s.c.in === "dissolve" && t < s.c.inD)) return; // a clip or picture fills the frame: nothing behind it is seen
     const w = world(s, mixing), left = s.dur - t;
     // half of a cut's effect belongs to the scene before it and half to the scene after
@@ -389,7 +391,7 @@ async function mount({ canvas, fps, colors, level, look, model }) {
     for (const el of s.labs) if (state.labels?.[el.dataset.lab]) place(el, state.labels[el.dataset.lab]);
     for (const el of s.reads) el.textContent = state.reads?.[el.dataset.read] ?? "";
     for (const el of s.counts) { const v = Number(el.dataset.count) * out3((t - Number(el.dataset.at || 0.4)) / 1.2); el.textContent = `${el.dataset.pre || ""}${v.toLocaleString("en-US", { minimumFractionDigits: +el.dataset.dp || 0, maximumFractionDigits: +el.dataset.dp || 0 })}${el.dataset.post || ""}`; }
-    s.leaders.forEach((line, i) => { const p = state.leaders?.[i], card = s.cards[i]; if (!p) return; const o = card.offsetParent; line.setAttribute("x2", ((p.x + 1) / 2) * W0); line.setAttribute("y2", ((1 - p.y) / 2) * H0); line.setAttribute("x1", o.offsetLeft + card.offsetLeft - W0 * 0.006); line.setAttribute("y1", o.offsetTop + card.offsetTop + card.offsetHeight / 2); });
+    if (!s.c.leads) s.leaders.forEach((_, i) => { const p = state.leaders?.[i]; if (p) point(i, p); });
   }
   window.addEventListener("hf-seek", (e) => draw(e.detail.time));
 }

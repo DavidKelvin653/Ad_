@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { ROOT, PKG_ROOT, validateBrief } from "../scripts/lib/brief.mjs";
 import { build, STAGE_FILE, GEO_FILE } from "../templates/film/build.mjs";
 import { cinemaPython } from "../scripts/lib/tools.mjs";
-import { TYPES, WORLDS, SHOTS, SETS, MOVES, SIMS, TRANSITIONS, LOOKS, LIMITS, PLACES, SHAPES, captionStyleProblem, filmClaims } from "../templates/film/scenes.mjs";
+import { TYPES, WORLDS, SHOTS, SETS, MOVES, FORMS, FINISHES, EFFECTS, SIMS, TRANSITIONS, LOOKS, LIMITS, PLACES, SHAPES, captionStyleProblem, filmClaims } from "../templates/film/scenes.mjs";
 import { EXPRESSIVE, expressivePresent } from "../adapters/voice/expressive.mjs";
 import { spoken, VOICES, TONES, placeNarration } from "../adapters/voice/voice.mjs";
 import { speechTime, withOpening, MAX_OPENINGS, SCENE_LINES } from "../app/timeline.mjs";
@@ -17,7 +17,7 @@ import { ASPECTS, MOTION_FILE } from "../templates/shared/base.mjs";
 
 /** White words on bright footage need more shade behind them. */
 const glaring = (s, file) => !!file && ["clip", "image"].includes(s.type) && !!(s.lines?.length || s.text || s.kicker) && s.glare == null && (s.type === "image" ? glare(file, null, null, s.adjust?.light || 1) : glare(playable(file), s.from || 0, (s.from || 0) + (s.dur || 4) * (s.rate || 1), s.adjust?.light || 1));
-export const filmOptions = () => ({ types: TYPES, worlds: WORLDS, shots: SHOTS, sets: SETS, moves: MOVES, cinema: !!cinemaPython(), sims: SIMS, transitions: TRANSITIONS, looks: Object.keys(LOOKS), limits: LIMITS, places: PLACES, shapes: SHAPES, aspects: Object.keys(ASPECTS), voices: expressivePresent() ? VOICES : Object.fromEntries(Object.entries(VOICES).map(([k, l]) => [k, Object.hasOwn(EXPRESSIVE, k) ? `${l}: needs a free 1 GB download` : l])), tones: Object.fromEntries(Object.entries(TONES).map(([k, t]) => [k, t.label])), moods: MOODS });
+export const filmOptions = () => ({ types: TYPES, worlds: WORLDS, shots: SHOTS, sets: SETS, moves: MOVES, forms: FORMS, finishes: FINISHES, effects: EFFECTS, cinema: !!cinemaPython(), sims: SIMS, transitions: TRANSITIONS, looks: Object.keys(LOOKS), limits: LIMITS, places: PLACES, shapes: SHAPES, aspects: Object.keys(ASPECTS), voices: expressivePresent() ? VOICES : Object.fromEntries(Object.entries(VOICES).map(([k, l]) => [k, Object.hasOwn(EXPRESSIVE, k) ? `${l}: needs a free 1 GB download` : l])), tones: Object.fromEntries(Object.entries(TONES).map(([k, t]) => [k, t.label])), moods: MOODS });
 export const MOODS = { confident: "Confident", bright: "Bright", calm: "Calm", none: "No music" };
 const COLORS = ["#0B1324", "#F4F6FA", "#2563EB", "#7AA7FF"];
 /** `film`: {look, motionBlur, voice (a VOICES id: reads each scene's `say`), tone (a TONES id: how it is spoken; a scene's own `tone` wins), captions, mood, track: {path, from?} (the owner's music, repeated to the end), musicDb, openings: [{lines, say?}] (each makes one more video with other first words), scenes, assets: [{role, path}], claims: [statements the owner confirmed]} */

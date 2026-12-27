@@ -94,6 +94,7 @@ test("REST API in an isolated workspace: health, brand kit plan limit, hooks, au
     assert.ok(hooks.length >= 1);
     const bad = await fetch(`${B}/api/uploads?name=x.exe`, { method: "POST", headers: { authorization: H.authorization }, body: "nope" });
     assert.equal(bad.status, 415);
+    assert.equal((await fetch(`${B}/files/assets/user/shoots/none.png`, { headers: H })).status, 404, "a shoot can be shown in the editor"); assert.equal((await fetch(`${B}/files/assets/user/shoots/../../../package.json`, { headers: H })).status < 400, false);
     const trav = await fetch(`${B}/files/outputs/../../etc/passwd`, { headers: H });
     assert.ok([403, 404].includes(trav.status));
     assert.ok(fs.existsSync(path.join(ws, "studio-data", "brandKits.json")), "data stays in the workspace");

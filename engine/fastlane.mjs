@@ -144,6 +144,7 @@ export function fastLane({ dir: folder, quality, fps, maxrate, signal }) {
     async piece(k, out, onFrame = () => {}) {
       if (broken) return { ok: false, why: broken };
       if (!html.includes(`<video id="v-${k.scene}"`)) return { ok: false, why: "not a clip" };
+      if (new RegExp(`<section id="${k.scene}"[^>]*"leads|<section id="${k.scene}"[^>]*&quot;leads`).test(html)) return { ok: false, why: "lines follow the parts in the picture" };
       const tmp = fs.mkdtempSync(path.join(path.dirname(out), ".lane-")), frames = k.f1 - k.f0, no = (why) => ({ ok: false, why }), num = (x) => String(+x.toFixed(6)); let page;
       try {
         browser ??= await browserPage(size, density, signal);
