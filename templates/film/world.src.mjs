@@ -3,8 +3,10 @@
 // the timeline gives the same pictures, which is what lets the renderer reuse it.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { geoCentroid, geoContains, geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath } from "d3-geo";
 import { feature, mesh as borderLines } from "topojson-client";
+import { collide, lean } from "./collide.mjs";
 import { kepler, projectile, pendulum, pendulumPeriod, interference, MOLECULES, DNA } from "./physics.mjs";
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
@@ -279,11 +281,28 @@ const SIMS = {
     inner.rotation.z = 0.35; const tall = n * rise; return { group, size: [Math.max(2.4, tall * 0.42), tall * 0.92], view: [0, 0.06, 1], step(t) { inner.rotation.y = t * 0.5; return { reads: { pairs: `${n}`, turns: f1(n / DNA.perTurn) } }; } };
   },
 };
+/** A disc that fades out towards its edge. */
+const round = () => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"), f = g.createRadialGradient(128, 128, 0, 128, 128, 128); f.addColorStop(0, "#fff"); f.addColorStop(0.55, "#ddd"); f.addColorStop(1, "#000"); g.fillStyle = f; g.fillRect(0, 0, 256, 256); return new THREE.CanvasTexture(c); };
+/** Solid things on a floor that takes their shadows. The camera sees the whole of it, a little from above, and drifts around. */
+function solids(kind) {
+  return (s, env, dur, seed) => {
+    const run = collide({ kind, count: s.count, g: s.g, bounce: s.bounce, seed, seconds: dur }), group = new THREE.Group(), r = rng(seed + 3), paint = [env.accent2, env.accent, env.light.clone().multiplyScalar(0.62), env.accent2.clone().lerp(env.light, 0.4).multiplyScalar(0.8), env.accent.clone().lerp(env.dark, 0.35)].map((c, i) => std(c, { roughness: 0.32 + 0.1 * (i % 3), metalness: 0.05 }));
+    const heavy = std(env.light.clone().lerp(env.dark, 0.35), { metalness: 0.85, roughness: 0.22 }), rim = std(env.dark.clone().lerp(env.light, 0.22), { roughness: 0.5 });
+    const L = run.bodies.map((b, i) => { const m = new THREE.Mesh(b.ball ? new THREE.SphereGeometry(b.ball, b.part ? 40 : 26, b.part ? 26 : 16) : new RoundedBoxGeometry(b.box[0] * 2, b.box[1] * 2, b.box[2] * 2, 2, Math.min(...b.box) * 0.22), b.part === "ball" ? heavy : b.part === "tray" ? rim : paint[kind === "dominoes" ? (Math.floor((i / run.bodies.length) * 3) % 3) : Math.floor(r() * paint.length)]); m.castShadow = m.receiveShadow = true; group.add(m); return m; });
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), std(env.dark.clone().lerp(env.accent, 0.16).lerp(env.light, 0.03), { roughness: 0.55, transparent: true, alphaMap: round() })); floor.receiveShadow = true; floor.scale.setScalar(Math.max(...run.size) * 1.25); group.add(floor); group.position.y = -run.mid;
+    const ball = run.bodies.findIndex((b) => b.part === "ball"), boxes = run.bodies.map((b, i) => (b.part ? -1 : i)).filter((i) => i >= 0), start = run.at(0), wide = Math.max(...run.size);
+    return { group, size: run.size, view: kind === "tower" ? [0.62, 0.42, 1] : kind === "dominoes" ? [0.2, 0.85, 1] : [0.3, 0.5, 1], shadow: wide, turn: kind === "fall" ? 0.5 : 0.22, step(t) {
+      const now = run.at(t); L.forEach((m, i) => { m.position.set(...now.p[i]); m.quaternion.set(...now.q[i]); });
+      return { reads: { time: `${f1(t, 2)} s`, gravity: `${f1(s.g, 2)} m/s²`, landed: `${boxes.filter((i) => now.p[i][1] < 1.1).length} of ${boxes.length}`, fallen: `${boxes.filter((i) => lean(now.q[i]) > 0.35).length} of ${boxes.length}`, down: `${boxes.filter((i) => start.p[i][1] - now.p[i][1] > 0.12 || Math.hypot(start.p[i][0] - now.p[i][0], start.p[i][2] - now.p[i][2]) > 0.12).length} of ${boxes.length}`, ball: ball < 0 ? "" : `${f1(run.speed(ball, t))} m/s` } };
+    } };
+  };
+}
+for (const k of ["fall", "dominoes", "tower"]) SIMS[k] = solids(k);
 function science(c, env, dur) {
-  const sim = SIMS[c.sim.kind](c.sim, env, dur), scene = new THREE.Scene(), camera = cam(env, 30), bg = backdrop(env, c.seed, 0.45), at = env.place; scene.background = bg.texture; scene.environment = lightRoom(env); scene.environmentIntensity = 0.7;
-  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 4); scene.add(sim.group, key); const dir = V(...sim.view).normalize(), tan = Math.tan((camera.fov * Math.PI) / 360), d0 = Math.max(sim.size[1] / at.fill[1], sim.size[0] / env.aspect / at.fill[0]) / (2 * tan);
+  const sim = SIMS[c.sim.kind](c.sim, env, dur, c.seed), scene = new THREE.Scene(), camera = cam(env, 30), bg = backdrop(env, c.seed, 0.45), at = env.place; scene.background = bg.texture; scene.environment = lightRoom(env); scene.environmentIntensity = 0.7;
+  const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 4); scene.add(sim.group, key); if (sim.shadow) { const w = sim.shadow * 0.8; key.position.set(2.2, 5, 1.8); key.intensity = 2; key.castShadow = true; key.shadow.mapSize.set(1536, 1536); Object.assign(key.shadow.camera, { left: -w, right: w, top: w, bottom: -w, near: 0.1, far: 30 }); key.position.setLength(12); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02; key.shadow.radius = 5; env.shadows(); } const dir = V(...sim.view).normalize(), tan = Math.tan((camera.fov * Math.PI) / 360), d0 = Math.max(sim.size[1] / at.fill[1], sim.size[0] / env.aspect / at.fill[0]) / (2 * tan);
   return { scene, camera, step(t) {
-    bg.draw(t); const r = sim.step(t), d = d0 * lerp(1.1, 1, out3(t / 2.5)); camera.position.copy(dir).multiplyScalar(d); camera.lookAt(0, 0, 0); camera.near = d * 0.1; camera.far = d * 4 + 10; camera.setViewOffset(env.W, env.H, (0.5 - at.at[0]) * env.W, (0.5 - at.at[1]) * env.H, env.W, env.H); camera.updateMatrixWorld();
+    bg.draw(t); const r = sim.step(t), d = d0 * lerp(1.1, 1, out3(t / 2.5)); camera.position.copy(dir); if (sim.turn) camera.position.applyAxisAngle(V(0, 1, 0), sim.turn * (t / dur - 0.5)); camera.position.multiplyScalar(d); camera.lookAt(0, 0, 0); camera.near = d * 0.1; camera.far = d * 4 + 10; camera.setViewOffset(env.W, env.H, (0.5 - at.at[0]) * env.W, (0.5 - at.at[1]) * env.H, env.W, env.H); camera.updateMatrixWorld();
     const labels = {}; for (const [k, p] of Object.entries(r.labels || {})) labels[k] = p.clone().project(camera); return { labels, reads: r.reads };
   } };
 }
@@ -343,7 +362,7 @@ async function mount({ canvas, fps, colors, level, look, model }) {
   const root = document.getElementById("root"), W0 = root.clientWidth, H0 = root.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(W0 * dpr), H = Math.round(H0 * dpr);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   const L = LEVELS[level] || LEVELS.standard, [dark, light, accent, accent2] = colors.map((c) => new THREE.Color(c)), bright = (c) => (k) => c.clone().lerp(new THREE.Color(0xffffff), 0.15).multiplyScalar(k);
-  const base = { W, H, aspect: W / H, level: L, dark, light, accent, accent2, glow: bright(accent), glow2: bright(accent2), fx: new Effects(renderer, W, H, L), pmrem: new THREE.PMREMGenerator(renderer), model: model ? (await new GLTFLoader().loadAsync(model)).scene : null };
+  const base = { W, H, aspect: W / H, level: L, dark, light, accent, accent2, glow: bright(accent), glow2: bright(accent2), shadows: () => { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }, fx: new Effects(renderer, W, H, L), pmrem: new THREE.PMREMGenerator(renderer), model: model ? (await new GLTFLoader().loadAsync(model)).scene : null };
   await Promise.all(["900", "700"].map((w) => document.fonts.load(`${w} 100px "ACS Inter"`))); // a word in the picture is drawn with it
   const scenes = [...root.querySelectorAll("section[data-film]")].map((el) => ({ el, start: parseFloat(el.dataset.start), dur: parseFloat(el.dataset.duration), c: JSON.parse(el.dataset.film), leaders: [...el.querySelectorAll(".lead line")], cards: [...el.querySelectorAll(".pt")], labs: [...el.querySelectorAll("[data-lab]")], reads: [...el.querySelectorAll("[data-read]")], counts: [...el.querySelectorAll("[data-count]")] }));
   for (const s of scenes) if (s.c.from) { s.ghost = { c: s.c.from, dur: s.c.from.dur }; s.sheet = s.el.querySelector("canvas.ghost"); s.sheet.width = W; s.sheet.height = H; }

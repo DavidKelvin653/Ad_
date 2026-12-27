@@ -32,7 +32,7 @@ test("a film is checked scene by scene, in words", () => {
   for (const [s, re] of bad) assert.match(filmProblems({ scenes: [s] }).join("; "), re, JSON.stringify(s));
   assert.throws(() => validateBrief(film([{ type: "points", dur: 6, items: [{ title: "Cures everything" }] }])), (e) => e instanceof BriefError && /not listed in verifiedClaims/.test(e.message)); assert.deepEqual(filmClaims({ scenes: [{ type: "chart", items: [{ value: 88, unit: "%", label: "Reuse" }] }] }), ["88% Reuse"]);
   for (const f of fs.readdirSync(path.join(PKG_ROOT, "briefs/films"))) assert.ok(validateBrief(JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "briefs/films", f), "utf8"))));
-  assert.equal(Object.keys(SIMS).length, 6); assert.equal(Object.keys(WORLDS).length, 9); assert.ok(TYPES.product);
+  assert.equal(Object.keys(SIMS).length, 9); assert.equal(Object.keys(WORLDS).length, 9); assert.ok(TYPES.product);
 });
 test("a tour stops when the voice names each part; messages land faster and faster, each with a sound", async () => {
   const parts = [{ title: "Someone joins", cue: "form", box: [0.1, 0.1, 0.3, 0.1] }, { title: "New Lead", box: [0.5, 0.5, 0.2, 0.1] }], shot = { id: "a", type: "screen", asset: "pic", dur: 6, lines: ["Look"], parts, say: "Look. They fill in the form, and become a new lead right away." }, pile = { id: "b", type: "alerts", dur: 4, items: ["One", "Two", "Three", "Four"].map((title) => ({ title })) };

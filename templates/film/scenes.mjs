@@ -13,6 +13,9 @@ export const SIMS = {
   waves: { label: "Two waves meeting", params: { wavelength: "0.4-3", separation: "0-6", speed: "0.2-3" } },
   projectile: { label: "Thrown object", params: { speed: "m/s", angle: "degrees 5-89", g: "m/s²", height: "m", rate: "playback speed 0.1-5" } },
   pendulum: { label: "Pendulum", params: { length: "m 0.1-10", angle: "degrees 2-170", g: "m/s²" } },
+  fall: { label: "Things falling into a tray", params: { count: "3-60", g: "m/s²", bounce: "0-0.9" } },
+  dominoes: { label: "Row of dominoes", params: { count: "3-60", g: "m/s²" } },
+  tower: { label: "Ball hits a wall of blocks", params: { count: "3-60", g: "m/s²", bounce: "0-0.9" } },
   molecule: { label: "Molecule", params: { molecule: Object.keys(MOLECULES).join(" | ") } },
   dna: { label: "DNA", params: { sequence: "6-30 letters A, C, G, T" } },
 };
@@ -39,8 +42,8 @@ export const layersOf = (s) => (Array.isArray(s.over) ? s.over : s.over ? [s.ove
 /** How captions look: {color, size: small|large, place: top|middle, box: false for no dark box}. */
 export const captionStyleProblem = (c) => (c == null || (typeof c === "object" && !Array.isArray(c) && Object.entries(c).every(([k, v]) => (k === "color" ? /^#[0-9a-f]{6}$/i.test(v) : k === "size" ? ["small", "large"].includes(v) : k === "place" ? ["top", "middle"].includes(v) : k === "box" ? v === false : false))) ? null : "captionStyle: color #rrggbb, size small or large, place top or middle, box false");
 export const LIMITS = { scenes: 120, minDur: 1, maxDur: 30, total: 600, lines: 3, items: 5, alerts: 8, keys: 12 };
-const DEFAULT_SIM = { orbits: { yearsPerSecond: 0.4 }, waves: { wavelength: 1, separation: 3, speed: 1 }, projectile: { speed: 20, angle: 45, g: 9.80665, height: 0, rate: 1 }, pendulum: { length: 1, angle: 40, g: 9.80665 }, molecule: {}, dna: {} };
-const RANGE = { yearsPerSecond: [0.05, 5], wavelength: [0.4, 3], separation: [0, 6], speed: [0.2, 1000], angle: [2, 170], g: [0.1, 30], height: [0, 1000], rate: [0.1, 5], length: [0.1, 10] };
+const DEFAULT_SIM = { orbits: { yearsPerSecond: 0.4 }, waves: { wavelength: 1, separation: 3, speed: 1 }, projectile: { speed: 20, angle: 45, g: 9.80665, height: 0, rate: 1 }, pendulum: { length: 1, angle: 40, g: 9.80665 }, fall: { count: 24, g: 9.80665, bounce: 0.3 }, dominoes: { count: 24, g: 9.80665, bounce: 0.05 }, tower: { count: 30, g: 9.80665, bounce: 0.1 }, molecule: {}, dna: {} };
+const RANGE = { yearsPerSecond: [0.05, 5], wavelength: [0.4, 3], separation: [0, 6], speed: [0.2, 1000], angle: [2, 170], g: [0.1, 30], height: [0, 1000], rate: [0.1, 5], length: [0.1, 10], count: [3, 60], bounce: [0, 0.9] };
 const KEY_RANGE = { yaw: [-20, 20], pitch: [-1.2, 1.5], dist: [0.3, 4], light: [0, 2], x: [0, 1], y: [0, 1] };
 
 /** Fill in what a scene leaves out. Never changes what the user set. */
@@ -80,6 +83,7 @@ export function filmProblems(film, { parts = null, assets = {} } = {}) {
     if (s.type === "science") {
       const m = s.sim || {}; if (!has(SIMS, m.kind)) return p.push(`${at}: sim.kind must be one of ${Object.keys(SIMS).join(", ")}`);
       for (const [k, r] of Object.entries(RANGE)) if (m[k] != null) need(num(m[k], r), `sim.${k}: ${r[0]} to ${r[1]}`);
+      need(m.count == null || Number.isInteger(m.count), "sim.count: a whole number");
       if (m.kind === "projectile" && m.angle != null) need(num(m.angle, [5, 89]), "sim.angle: 5 to 89");
       if (m.kind === "orbits") need(Array.isArray(m.bodies) && m.bodies.length >= 1 && m.bodies.length <= 5 && m.bodies.every((b) => num(b?.a, [0.1, 40]) && num(b.e ?? 0, [0, 0.9]) && num(b.phase ?? 0, [0, 1]) && num(b.size ?? 0.07, [0.02, 0.2]) && str(b.name, 20) && (b.color == null || /^#[0-9a-f]{6}$/i.test(b.color))), "sim.bodies: 1-5 of {name, a 0.1-40 AU, e 0-0.9}");
       if (m.kind === "molecule") need(has(MOLECULES, m.molecule), `sim.molecule: one of ${Object.keys(MOLECULES).join(", ")}`); if (m.kind === "dna") need(/^[ACGT]{6,30}$/.test(m.sequence || ""), "sim.sequence: 6-30 letters A, C, G, T");
