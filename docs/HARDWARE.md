@@ -14,6 +14,7 @@ Peak memory of the render, 1080p, on 4 CPU cores without a graphics card: ordina
 | Technique | Verdict |
 |---|---|
 | Scene cache, incremental rendering (`--cache`) | Used. Only changed scenes are drawn again; a film's scenes can also be moved: a reordered film took 0.9 s instead of 64.7 s, with all 186 frames identical |
+| Fast lane for footage (`engine/fastlane.mjs`) | Used in previews and finals of films, not in 4K or with a graphics card's encoder. Where one clip fills the frame, the page draws only what lies on it, once per state that differs, and FFmpeg lays that over the footage. A 12 s vertical clip with word-by-word captions: 13 s instead of 35 s here, 99% alike frame by frame. Scenes that fade, dissolve, zoom, are adjusted or show a second video go the normal way, as does everything else it cannot draw exactly. `ACS_FAST_FOOTAGE=off` turns it off |
 | Short pieces | Used. A long scene is drawn in pieces, so little is lost when one must be retried |
 | Proxy previews | Used. Previews read smaller copies of large media; originals are never touched |
 | Hardware encoding | Optional: `render.gpu: true` or `ACS_HARDWARE_ENCODING=1`. Every encoder is tried on a real clip first and the CPU takes over when it fails. **No graphics card was available here, so only the fallback is proven** |
