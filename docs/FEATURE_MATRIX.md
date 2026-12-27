@@ -21,12 +21,13 @@ Against `ad_engine_cost_architecture.md`. **Done** = built and covered by a test
 | Speaking styles, expressive voice | Done | Expressive voice after `npm run models:expressive` (1 GB, free, 2.5 GB of free memory); English only |
 | Scene cache, narration cache | Done | |
 | Low-memory handling | Partial | Worker count follows free memory and very low memory is refused with a message; not tested on a low-memory laptop |
-| Scene editing / storyboard UI | Partial | Storyboard file, contact sheets and HyperFrames preview; no timeline editor in the app |
+| Scene editing / storyboard UI | Done | Films have a full timeline editor and editing by sentences; the fixed templates have a storyboard file and contact sheets |
 | 3D product films from a `.glb` model | Done | Turntable and exploded view with labelled parts, on the CPU. Compressed models (Draco, Meshopt, KTX2) are refused with a message |
 | Guided tours of a product or a screenshot; piles of messages | Done | The camera follows the voice by estimated word times, not by listening to the recording |
-| Blender, physics, maps | Not built | |
+| Physics | Done | Exact formulas for orbits, waves, projectile and pendulum; no free collision simulation |
+| Blender, maps | Not built | |
 | Background removal | Done | U2-Net small, local, after `npm run models:cutout`. Edges are soft on hair and glass, so check each result |
-| whisper.cpp | Not built | Detected only; needed only for narration you recorded yourself |
+| Hearing words in your clips | Done | Whisper through faster-whisper, fetched on request (260 MB); captions still mishear words. whisper.cpp is detected only |
 | Media licences | Done | Rights are required per file; non-commercial licences are refused; a credits file is written for licences that ask for one. It reads what you state, it cannot verify it |
 
 ### Films
@@ -37,7 +38,7 @@ See [FILM.md](FILM.md) and [HARDWARE.md](HARDWARE.md).
 | Cinematic 3D shots, generated worlds, effects | Done | Slow without a graphics card |
 | Science animations and graphs | Done | Six simulations, checked against their equations |
 | Creative direction | Done | Rules, not AI. The optional local-model choice is tested with a stand-in only |
-| Timeline editor with live picture | Done | One track; no audio editing |
+| Timeline editor with live picture | Done | One row of scenes, up to four pictures or videos on top of each; volume, noise and music per scene, no waveform editing |
 | Flows: steps joined on a canvas, run again for every ad | Done | Films only; no loops or timers: [FLOWS.md](FLOWS.md) |
 | Profiles for 4, 8, 16, 32 GB | Partial | 32 GB is an estimate; no real 4 or 8 GB computer was used, only enforced limits |
 | Full playback and sound check | Done | Measures the file; it cannot judge taste |
@@ -59,7 +60,7 @@ See [FILM.md](FILM.md) and [HARDWARE.md](HARDWARE.md).
 | Team sign-off | Done | Approve, request changes or reject with reasons; comments at a second of the video; history; version comparison. A copy of a turned-down video stays turned down; decisions made before this was added do not follow copies |
 | Notifications | Partial | In the app, on the device while a tab is open, and signed webhooks. No email or SMS: those need an outside service |
 | Shared libraries, user accounts | Not built | |
-| Long-form, chapter-level jobs | Not built | Ads up to 60 s, films up to 180 s |
+| Long films with chapters | Done | Films up to 10 minutes and 120 scenes, chapters in the file and the upload pack; other templates up to 60 s. A 9:40 preview of 58 clips took about 5 minutes here with 23 scenes already in the cache |
 
 ## Other
 
@@ -67,7 +68,7 @@ See [FILM.md](FILM.md) and [HARDWARE.md](HARDWARE.md).
 |---|---|---|
 | Tenant isolation | Done | One workspace and server per tenant |
 | Secret redaction | Done | Error messages and provider errors |
-| Fashion and Documentary studios | Not built | |
+| Fashion and Documentary studios | Partial | Whole styles by one sentence, and story forms for your own pictures and clips ([FILM.md](FILM.md)). No virtual try-on, models or generated clothes: those need generative AI |
 | TorchForge compatibility | Done | Its payments system is used here: [TORCHFORGE.md](TORCHFORGE.md) |
 | TorchGrowth, Learnova, Fashion IQ, TalkLift | Partial | The SDK is ready; nothing was changed in those apps |
 | Benchmarks on your laptop | Not done | Measured in the build container; run `npm run acceptance` on yours |

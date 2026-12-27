@@ -1,6 +1,6 @@
 // Timeline editing for films, shared by the app, the engine and the API. Every edit takes a film and returns a new one;
 // nothing is changed in place, so undo is simply going back to the film before. A film is {look, motionBlur, scenes, ...}.
-export const FPS = 30, MIN = 1, MAX = 30, MAX_SCENES = 24;
+export const FPS = 30, MIN = 1, MAX = 30, MAX_SCENES = 120, MAX_FILM = 600;
 const snap = (s) => Math.round(s * FPS) / FPS, clone = (x) => JSON.parse(JSON.stringify(x));
 const no = (m) => { throw Object.assign(new Error(m), { status: 400 }); };
 const at = (film, id) => { const i = film.scenes.findIndex((s) => s.id === id); return i < 0 ? no(`there is no scene "${id}"`) : i; };
@@ -31,9 +31,9 @@ function shift(x, by) {
 export const split = (film, id, t, local = false) => {
   const i = at(film, id), x = film.scenes[i], k = snap(local ? t : t - starts(film)[i].start);
   if (["explode", "tour"].includes(x.shot) || ["screen", "alerts"].includes(x.type)) no("a shot with labelled parts cannot be split"); if (!(k >= MIN && x.dur - k >= MIN)) no(`both pieces must be at least ${MIN} second long`); if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`);
-  return edit(film, (s) => { const a = s[i], b = clone(a), whole = a.full ?? snap((a.skip || 0) + a.dur); a.full = b.full = whole; a.dur = k; b.dur = snap(x.dur - k); b.id = freshId(s, a.id); b.in = "cut"; b.skip = snap((a.skip || 0) + k); delete b.say; delete b.inFor; for (const o of layers(b)) if (o.from != null) o.from = snap(o.from + k); if (b.type === "clip") b.from = snap((a.from || 0) + k * (a.rate || 1)); s.splice(i + 1, 0, b); });
+  return edit(film, (s) => { const a = s[i], b = clone(a), whole = a.full ?? snap((a.skip || 0) + a.dur); a.full = b.full = whole; a.dur = k; b.dur = snap(x.dur - k); b.id = freshId(s, a.id); b.in = "cut"; b.skip = snap((a.skip || 0) + k); delete b.say; delete b.inFor; delete b.chapter; for (const o of layers(b)) if (o.from != null) o.from = snap(o.from + k); if (b.type === "clip") b.from = snap((a.from || 0) + k * (a.rate || 1)); s.splice(i + 1, 0, b); });
 };
-export const duplicate = (film, id) => { const i = at(film, id); if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`); return edit(film, (s) => s.splice(i + 1, 0, { ...clone(s[i]), id: freshId(s, s[i].id) })); };
+export const duplicate = (film, id) => { const i = at(film, id); if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`); return edit(film, (s) => s.splice(i + 1, 0, { ...clone(s[i]), id: freshId(s, s[i].id), chapter: undefined })); };
 export const remove = (film, id) => { const i = at(film, id); if (film.scenes.length === 1) no("a film needs at least one scene"); return edit(film, (s) => s.splice(i, 1)); };
 export const insert = (film, scene, to = film.scenes.length) => { if (film.scenes.length >= MAX_SCENES) no(`a film has at most ${MAX_SCENES} scenes`); return edit(film, (s) => { const x = clone(scene); x.id = x.id && !s.some((y) => y.id === x.id) ? x.id : freshId(s, x.id || x.type); x.dur = fit(x.dur ?? 4); x.seed ??= s.length + 1; s.splice(Math.max(0, Math.min(s.length, to)), 0, x); }); };
 /** Change fields of a scene; null removes one. */
@@ -48,7 +48,7 @@ export const cutRange = (film, a, b) => {
   if (!(Number.isFinite(a) && Number.isFinite(b) && b > a)) no("a cut needs a beginning and a later end"); let f = film; const whole = length(film); a = Math.max(0, snap(a)); b = Math.min(whole, snap(b)); if (a >= whole) no("the film is shorter than that"); if (b - a > whole - MIN) no("that would leave nothing");
   for (const { id, start, dur } of starts(film).reverse()) {
     const from = Math.max(a, start) - start, to = Math.min(b, start + dur) - start; if (to <= from + 1e-6) continue; const before = from, after = dur - to;
-    if (before < 0.5 && after < 0.5) { f = remove(f, id); continue; }
+    if (before < 0.5 && after < 0.5) { const n = f.scenes.findIndex((s) => s.id === id), next = f.scenes[n + 1], name = f.scenes[n].chapter; if (name && next && !next.chapter) f = update(f, next.id, { chapter: name }); f = remove(f, id); continue; } // a chapter whose first scene is cut begins with the next
     if (before >= MIN && after >= MIN) { const n = f.scenes.findIndex((s) => s.id === id); f = split(f, id, before, true); f = trim(f, f.scenes[n + 1].id, after, "start"); } else if (after > before) f = trim(f, id, after, "start"); else f = trim(f, id, before);
   }
   return f;
@@ -58,11 +58,13 @@ export const speed = (film, id, k) => { const i = at(film, id); if (!(k >= 0.1 &
 /** Make the whole film last `seconds`, every scene in proportion. */
 export const lasting = (film, seconds) => { const n = film.scenes.length; if (!(seconds >= n * MIN && seconds <= n * MAX)) no(`${n} scenes can last ${n * MIN} to ${n * MAX} seconds`); let f = film; for (let turn = 0; turn < 12 && Math.abs(length(f) - seconds) > 0.02; turn++) { const k = seconds / length(f); f = edit(f, (s) => s.forEach((x) => { x.dur = fit(x.dur * k); })); } return f; };
 /** Go on with the clip of scene `id` after it, in as many scenes as are needed to show it up to `end` seconds of the clip, as far as a film can hold it. */
-export const continueClip = (film, id, end, most = 180) => {
+export const continueClip = (film, id, end, most = MAX_FILM) => {
   let f = film, i = at(f, id); const base = f.scenes[i], rate = base.rate || 1; let from = base.from || 0; f = update(f, id, { dur: Math.min(MAX, (end - from) / rate, most - (length(f) - base.dur)) }); from += f.scenes[i].dur * rate;
-  while (f.scenes.length < MAX_SCENES) { const d = Math.min(MAX, (end - from) / rate, most - length(f)); if (d < MIN) break; const { lines, accent, kicker, text, say, in: _, inFor, skip, full, ...rest } = base; f = insert(f, { ...rest, id: base.id, from: +from.toFixed(3), dur: d }, ++i); from += f.scenes[i].dur * rate; }
+  while (f.scenes.length < MAX_SCENES) { const d = Math.min(MAX, (end - from) / rate, most - length(f)); if (d < MIN) break; const { lines, accent, kicker, text, say, chapter, in: _, inFor, skip, full, ...rest } = base; f = insert(f, { ...rest, id: base.id, from: +from.toFixed(3), dur: d }, ++i); from += f.scenes[i].dur * rate; }
   return f;
 };
+/** The chapters of a film, [{t, name}]: a scene with `chapter` begins one. The first always begins with the film, as players and YouTube want it. */
+export const chapters = (film) => { const at = starts(film), l = film.scenes.flatMap((s, i) => (s.chapter ? [{ t: at[i].start, name: s.chapter }] : [])); return l.length && l[0].t > 0 ? [{ t: 0, name: "Start" }, ...l] : l; };
 /** What lies on a scene, lowest first: `over` is one thing or a list of up to four. */
 export const layers = (s) => (Array.isArray(s.over) ? s.over : s.over ? [s.over] : []);
 /** Put a list of layers on a scene object. */

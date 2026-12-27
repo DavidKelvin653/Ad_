@@ -88,6 +88,11 @@ const overHtml = (s, at, prev, ctx, cls) => layersOf(s).map((o, k) => {
   const style = `width:${wide.toFixed(2)}cqw;aspect-ratio:${ratio};${v ? `${v}:${cls === "ar-tall" ? (v === "bottom" ? 3 : 6) : 4}cqh;${h}:${cls === "ar-tall" ? 5 : 3}cqw;` : "left:0;right:0;top:0;bottom:0;margin:auto;"}${shape ? `border-radius:${shape === "round" ? "50%" : "2cqmin"};box-shadow:0 1cqmin 4cqmin rgb(0 0 0/.35);` : ""}`, common = `id="ov${k || ""}-${s.id}" class="clip over" data-start="${at.start}" data-duration="${at.dur}" data-track-index="${k ? 10 + k : 6}" data-layout-ignore data-op="${o.opacity ?? 1}"${prev && layersOf(prev.s).some((y) => y.asset === o.asset && y.at === o.at) ? "" : " data-new"}`;
   return z ? `      <div ${common} style="${style}"><img src="${src}" alt=""/></div>\n` : `      <video ${common} style="${style}" src="${src}" data-media-start="${(o.from || 0).toFixed(3)}" muted playsinline></video>\n`;
 }).join("");
+/** Lettering that belongs to a look. */
+const LETTERS = {
+  documentary: `#root .h{font-family:"ACS Serif";font-weight:700;letter-spacing:-.01em;line-height:1.08;font-size:7.6cqmin;}#root .h.long{font-size:5.8cqmin;}#root .k{font-weight:600;letter-spacing:.24em;color:var(--light);}#root .w.accent{color:inherit;background:none;padding:0;}`,
+  fashion: `#root .h{font-family:"ACS Serif";font-weight:500;font-style:italic;letter-spacing:-.02em;line-height:1.02;}#root.ar-tall .h{font-size:8cqmin;}#root.ar-tall .h.long{font-size:6.4cqmin;}#root .k{font-weight:500;letter-spacing:.42em;color:var(--light);}#root .w.accent{color:inherit;background:none;padding:0;}`,
+};
 const CAP_SIZE = { small: [4.2, 4.5, 5], large: [7, 7.6, 8.6] };
 const captionLook = (c) => (c ? `${c.size ? ["square", "wide", "tall"].map((k, i) => `#root.ar-${k} .cap-line{font-size:${CAP_SIZE[c.size][i]}cqmin;}`).join("") : ""}${c.place ? `#root .caption{top:${c.place === "top" ? "14cqh" : "46cqh"};bottom:auto;}` : ""}${c.box === false ? "#root .cap-line{background:none;box-shadow:none;}" : ""}` : "");
 function sceneHtml(s, i, at, next, brief, ctx, cls, prev) {
@@ -182,7 +187,7 @@ video.pic,video.ghost{z-index:2!important;}.over{position:absolute;z-index:30!im
 .tx.stops{display:grid!important;align-content:center;}.stops>div{grid-area:1/1;align-self:center;display:flex;flex-direction:column;gap:1.6cqmin;}.ar-tall .stops>div,.ar-square .stops>div{align-self:start;}.stop{opacity:0;}.ar-wide .stop .h{font-size:11.5cqmin;}
 .wipe{position:absolute;inset:0;z-index:20;background:linear-gradient(120deg,var(--accent),var(--accent2));}
 ${CAPTION_CSS}
-${captionLook(brief.captionStyle)}
+${LETTERS[c.look] || ""}${captionLook(brief.captionStyle)}
 .ar-tall .caption{--cap-bottom:23cqh;}
 .ar-wide .caption{bottom:4cqh;}.ar-square .caption{bottom:3cqh;}`;
   const body = `

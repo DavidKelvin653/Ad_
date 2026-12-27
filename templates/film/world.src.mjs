@@ -88,6 +88,8 @@ const STAGE = {
   studio: "vec2 e = p * vec2(.8, 1.); float r = length(e), w = atan(p.y, p.x); vec3 col = mix(a * 1.3, b * 1.15, .22 + .78 * exp(-r * r * 1.9)); col += mix(b, c, .55) * .75 * exp(-r * r * 7.); col += mix(b, c, .3) * .22 * (.5 + .5 * sin(w * 9. + t * .35 + s) * sin(w * 4. - t * .22)) * smoothstep(1.3, .15, r);",
   sunrise: "float y = v.y; vec3 col = mix(mix(b, c, .3) * .6, a * 1.2, smoothstep(.0, .95, y)); col = mix(col, b * .8, .45 * smoothstep(.95, .3, abs(y - .75) * 2.)); float r = length(p) / min(1., asp * 1.05), disc = smoothstep(.40, .39, r); col = mix(col, mix(mix(b, c, .8), mix(b, c, .3) * .8, smoothstep(.35, -.4, p.y)), disc); col += mix(b, c, .6) * .4 * exp(-max(0., r - .38) * 3.2) * (1. - disc);",
 };
+// a bare wall in the darkest brand colour, nearly grey, with one soft light drifting over it: words are all there is to see
+STAGE.plain = "vec3 g = mix(vec3(dot(a, vec3(.3, .6, .1))), a, .3); vec2 e = p - vec2(.22 * sin(t * .16 + s), .1 + .05 * cos(t * .13)); vec3 col = g * .55 + (g + .018) * 1.5 * vec3(1.08, 1., .92) * exp(-dot(e, e) * 2.2);";
 const stage = (env, kind, seed) => {
   const rt = new THREE.WebGLRenderTarget(Math.round(960 * Math.min(1, env.aspect)), Math.round(960 / Math.max(1, env.aspect)), { type: THREE.HalfFloatType, depthBuffer: false }), at = env.place?.at || [0.5, 0.5];
   const m = pass(`uniform float t, s, asp; uniform vec2 o; uniform vec3 a, b, c; varying vec2 v; void main(){ vec2 p = (v - o) * vec2(asp, 1.); ${STAGE[kind]} gl_FragColor = vec4(max(col, 0.), 1.); }`, { t: { value: 0 }, s: { value: seed % 7 }, asp: { value: env.aspect }, o: { value: new THREE.Vector2(at[0], 1 - at[1]) }, a: { value: env.dark }, b: { value: env.accent }, c: { value: env.accent2 } });
@@ -107,6 +109,7 @@ const openStage = (kind) => (c, env) => { // the same stages without a product, 
 const cam = (env, fov = 38) => new THREE.PerspectiveCamera(fov, env.aspect, 0.05, 200);
 const WORLDS = {
   studio: openStage("studio"), sunrise: openStage("sunrise"),
+  plain(c, env) { const scene = new THREE.Scene(), camera = cam(env), bg = stage(env, "plain", c.seed); scene.background = bg.texture; return { scene, camera, step(t) { bg.draw(t); return {}; } }; },
   aurora(c, env) {
     const scene = new THREE.Scene(), camera = cam(env), bg = backdrop(env, c.seed), r = rng(c.seed), n = Math.round(90 * env.level.detail); scene.background = bg.texture;
     const pts = Array.from({ length: n }, () => ({ x: (r() - 0.5) * 14, y: (r() - 0.5) * 9, z: -2 - r() * 9, s: 0.02 + r() * 0.05, w: r() * 6.28 }));

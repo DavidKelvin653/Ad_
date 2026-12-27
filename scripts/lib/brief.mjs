@@ -88,7 +88,7 @@ export function validateBrief(b) {
   // a film is as long as its scenes
   if (b.category === "film" && Array.isArray(b.content?.scenes) && b.content.scenes.every((s) => s && (s.dur == null || Number.isFinite(s.dur)))) { b.durationSeconds = filmLength(b.content.scenes, b.render?.fps || 30); b.voice = { ...(b.voice || {}), timing: "fixed" }; }
   const d = b.durationSeconds;
-  const longest = b.category === "film" ? 180 : 60; // a film is built from separate scenes, so length costs time but no memory
+  const longest = b.category === "film" ? 600 : 60; // a film is built from separate scenes, so length costs time but no memory
   const shortest = b.category === "film" && b.content?.scenes?.some?.((x) => x?.type === "clip") ? 3 : 6; // someone's own footage may be short
   need(Number.isFinite(d) && d >= shortest && d <= longest, `durationSeconds must be a number from ${shortest} to ${longest} (got ${JSON.stringify(d)})`);
   need(Object.keys(ASPECTS).includes(b.aspectRatio), `aspectRatio must be one of: ${Object.keys(ASPECTS).join(", ")}`);

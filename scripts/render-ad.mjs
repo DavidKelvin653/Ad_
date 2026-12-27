@@ -13,6 +13,7 @@ import { parseArgs } from "node:util";
 import { ROOT, PKG_ROOT } from "./lib/brief.mjs";
 import { hyperframesStream } from "./lib/hf.mjs";
 import { renderPlan, planArgs, withMemoryGuard, hardwareEncoder, wantsHardware } from "../engine/hardware.mjs";
+import { chapters, open } from "../app/timeline.mjs";
 import { useProxies } from "../engine/proxies.mjs";
 import { probe, ffmpeg, run } from "../adapters/media/ffmpeg.mjs";
 
@@ -65,7 +66,8 @@ export async function renderAd(o) {
 async function render({ project, quality = "preview", workers, skipCheck = false, cache = false, signal, timeoutMs, tenant, onProgress = () => {} }) {
   // cancellation and a hard time limit share one signal
   const signals = [signal, timeoutMs ? AbortSignal.timeout(timeoutMs) : null].filter(Boolean);
-  const sig = signals.length > 1 ? AbortSignal.any(signals) : signals[0];
+  const halt = new AbortController(), sig = AbortSignal.any([...signals, halt.signal]); // `halt`: the check found an error while the film was being drawn
+  let checking = null, checkError = null;
   const projDir = path.join(ROOT, "projects", project);
   if (!fs.existsSync(path.join(projDir, "index.html"))) throw new Error(`projects/${project}/index.html not found. Run ad:create first.`);
   if (!OUTPUT[quality]) throw new Error("--quality must be preview, final or uhd");
@@ -95,13 +97,12 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   const checkKey = crypto.createHash("sha256").update(fs.readFileSync(path.join(workDir, "index.html"))).update(versions().hyperframes || "").digest("hex");
   const checkMemo = path.join(ROOT, ".cache", "checks", `${checkKey}.json`);
   if (!skipCheck && fs.existsSync(checkMemo)) { skipCheck = true; check = JSON.parse(fs.readFileSync(checkMemo, "utf8")); console.log(`• check ${project}: unchanged since last pass (cached)`); }
-  if (!skipCheck) {
-    console.log(`• check ${project}`);
-    onProgress({ step: "check", percent: 0 });
+  const runCheck = async () => {
     // what the check found wrong; none although it failed means the check itself broke off (a busy computer), so it runs once more
     const wrong = (c) => Object.entries(c || {}).flatMap(([k, v]) => (Array.isArray(v?.findings) ? v.findings.filter((f) => f.severity === "error").map((f) => `${k}: ${f.message || f.code || "error"}`) : []));
     for (let go = 1; go <= 2; go++) {
-      const r = await hyperframesStream(["check", "--json"], { cwd: workDir, signal: sig });
+      // the "craft" pass only gives advice and took two thirds of the time; stills, black and silence are measured in the finished file (engine/playback.mjs)
+      const r = await hyperframesStream(["check", "--json", "--no-craft"], { cwd: workDir, signal: sig });
       if (r.cancelled) throw Object.assign(new Error("render cancelled"), { cancelled: true });
       try { check = JSON.parse(r.stdout); } catch { check = { ok: r.code === 0, raw: `${r.stdout || ""}${r.output || ""}`.slice(-2000) }; }
       if (check.ok || wrong(check).length) break;
@@ -114,7 +115,7 @@ async function render({ project, quality = "preview", workers, skipCheck = false
     if (!check.ok) throw new Error(`hyperframes check failed for ${project}${wrong(check).length ? ` (${wrong(check).slice(0, 3).join("; ").slice(0, 400)})` : " without naming a problem"}; see outputs/${project}/check-${quality}.json`);
     fs.mkdirSync(path.dirname(checkMemo), { recursive: true });
     fs.writeFileSync(checkMemo, JSON.stringify({ ok: true, at: new Date().toISOString() }));
-  }
+  };
 
   // 2) Render to a temp name, then move into place (a failed render never clobbers a good file)
   const name = OUTPUT[quality];
@@ -135,6 +136,13 @@ async function render({ project, quality = "preview", workers, skipCheck = false
     const now = renderPlan({ kind }), start = { ...now, workers: workers ? ceiling : Math.min(ceiling, now.workers), lowMemory: frugal || (workers && ceiling > 1 ? false : now.lowMemory) };
     return withMemoryGuard(start, (p, s) => hyperframesStream([...args, ...planArgs(p), ...(hw ? ["--gpu"] : [])], { cwd, logFile, signal: s, onProgress: onPct }), { signal: sig, onRetry: (x) => { ceiling = x.to.workers; frugal = x.to.lowMemory; retries.push(`${x.reason}: ${x.from.workers} → ${x.to.workers} worker${x.to.workers > 1 ? "s" : ""}`); console.log(`  ! ${retries.at(-1)}`); } });
   };
+  if (!skipCheck) {
+    console.log(`• check ${project}`);
+    onProgress({ step: "check", percent: 0 });
+    // with memory to spare the film is drawn meanwhile; an error stops the drawing. A small computer does one thing at a time
+    if (first.workers > 1 && !first.lowMemory && process.env.ACS_CHECK_FIRST !== "1") checking = runCheck().catch((e) => { checkError = e; halt.abort(); });
+    else await runCheck();
+  }
   console.log(`• render ${project} (${quality}${cache ? ", scene cache" : ""}) ...`);
   const t0 = Date.now();
   let sceneStats = null;
@@ -143,7 +151,7 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   if (cache) {
     const logFile = path.join(outDir, `render-${quality}.log`);
     // footage that fills the frame does not need photographing frame by frame (docs/HARDWARE.md); ACS_FAST_FOOTAGE=off turns it off
-    const lane = quality !== "uhd" && !hw && process.env.ACS_FAST_FOOTAGE !== "off" ? fastLane({ dir: workDir, quality, fps, maxrate: cap, signal: sig }) : null;
+    const lane = !hw && process.env.ACS_FAST_FOOTAGE !== "off" ? fastLane({ dir: workDir, quality, fps, maxrate: cap, signal: sig }) : null;
     try { sceneStats = await renderWithSceneCache({ lane,
       dir: workDir, out: tmpPath, quality, fps, renderArgs: common, chunkSeconds: first.chunkSeconds, encoder: hw ? hw.name : cap ? `cpu-${cap}` : "cpu", tenant, signal: sig, onProgress: rendering,
       audio: fs.existsSync(path.join(workDir, "assets/audio/soundtrack.wav")) ? path.join(workDir, "assets/audio/soundtrack.wav") : null,
@@ -159,8 +167,15 @@ async function render({ project, quality = "preview", workers, skipCheck = false
     }
   }
   const elapsed = (Date.now() - t0) / 1000;
+  await checking; if (checkError) throw checkError;
 
   // 3) Web-friendly faststart without re-encoding (stream copy) if moov is not already first
+  const parts = brief.category === "film" ? chapters(open(brief.content)) : [];
+  if (parts.length > 1) { // chapters inside the file: players show them, and every export keeps them
+    const note = tmpPath + ".txt", named = tmpPath + ".ch.mp4", clean = (t) => t.replace(/[=;#\\\n]/g, "\\$&"); cleanup.push([note, named]);
+    fs.writeFileSync(note, ";FFMETADATA1\n" + parts.map((c, i) => `[CHAPTER]\nTIMEBASE=1/1000\nSTART=${Math.round(c.t * 1000)}\nEND=${Math.round((parts[i + 1]?.t ?? brief.durationSeconds) * 1000)}\ntitle=${clean(c.name)}\n`).join(""));
+    ffmpeg(["-i", tmpPath, "-i", note, "-map", "0", "-map_metadata", "0", "-map_chapters", "1", "-c", "copy", "-movflags", "+faststart", named]); fs.renameSync(named, tmpPath);
+  }
   if (!moovFirst(tmpPath)) {
     const fs2 = tmpPath + ".fs.mp4";
     ffmpeg(["-i", tmpPath, "-c", "copy", "-movflags", "+faststart", fs2]);
@@ -210,7 +225,8 @@ async function render({ project, quality = "preview", workers, skipCheck = false
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
   console.log(`  ✓ ${path.relative(ROOT, finalPath)}  ${v.width}x${v.height}  ${dur.toFixed(2)}s  ${(manifest.renders[quality].sizeBytes / 1e6).toFixed(2)} MB  rendered in ${elapsed.toFixed(1)}s`);
   return manifest.renders[quality];
-  } finally {
+  } catch (e) { throw checkError || e; } finally {
+    halt.abort(); await checking; // nothing of the check is still running when its folder goes
     // temp copies and partial files never outlive the render, whether it finished, failed or was cancelled
     for (const p of cleanup.flatMap((c) => (typeof c === "function" ? c() : c))) fs.rmSync(p, { recursive: true, force: true });
   }
