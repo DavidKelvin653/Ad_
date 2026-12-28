@@ -33,6 +33,7 @@ Versions are pinned in `package.json` / `package-lock.json` (`npm ci`). Versions
 | soundfile | 0.14.0 | pip | BSD-3-Clause | WAV I/O |
 | Three.js | 0.188.0 (bundled, offline) | npm `three` | MIT | 3D product films |
 | U2-Net small weights | `u2netp.onnx` (4.6 MB, checksum pinned), rembg release `v0.0.0` | `npm run models:cutout` | Apache-2.0 (xuebinqin/U-2-Net) | background removal |
+| Poly Haven light photographs and surfaces | 13 files, 2K (55 MB, sizes and fingerprints fixed in `engine/places.mjs`) | set-up part "Real places" | CC0 (public domain) | places for the Blender shoots |
 | esbuild | see `package.json` (devDependency) | `npm ci` | MIT | building the 3D bundle only |
 | TorchForge `node-payments` | commit `83b76a1`, copied into `engine/payments/lib/` | in the repository | owner's own project, licence undecided | payment ledger |
 

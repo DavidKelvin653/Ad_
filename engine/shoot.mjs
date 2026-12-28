@@ -8,6 +8,7 @@ import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { ROOT, PKG_ROOT } from "../scripts/lib/brief.mjs";
 import { cinemaPython } from "../scripts/lib/tools.mjs";
+import { PLACES, PLACES_DIR, placesReady } from "./places.mjs";
 import { HF_ENV } from "../scripts/lib/hf.mjs";
 import { ffmpeg } from "../adapters/media/ffmpeg.mjs";
 import { cutout } from "../adapters/media/cutout.mjs";
@@ -21,6 +22,7 @@ const SCRIPT = path.join(PKG_ROOT, "adapters/blender/shoot.py"), DIR = "assets/u
 const hashOf = (f) => { const h = crypto.createHash("sha256"), s = fs.statSync(f); if (s.size > 64e6) return h.update(`${path.resolve(f)}|${s.size}|${s.mtimeMs}`).digest("hex"); return h.update(fs.readFileSync(f)).digest("hex"); }; // a long recording is known by its size and date
 // share of the full size, light samples for each point.
 const QUALITY = { quick: { size: 1 / 3, samples: 6 }, good: { size: 2 / 3, samples: 8 }, best: { size: 1, samples: 24 } };
+const needPlace = (set) => { if (cinemaPython() && PLACES.includes(set) && !placesReady()) throw Object.assign(new Error("this place needs “Real places”: get it under Account → Set-up (free, about 55 MB), or choose another place for the scene"), { missing: "places", status: 409, final: true }); };
 const missing = () => Object.assign(new Error("filming in Blender needs the cinema camera: get it under Account → Set-up (free, about 400 MB), or take “Film it in Blender” out of the scene"), { missing: "cinema", status: 409, final: true });
 const even = (n) => 2 * Math.round(n / 2);
 
@@ -38,6 +40,7 @@ const inShoot = (brief) => brief.category === "film" ? (brief.content?.scenes ||
 
 /** What Blender reads: the model as it is, a photo cut out, a recording as numbered pictures. `only`: just these pictures of the shoot. */
 function ready(job, only) {
+  if (PLACES.includes(job.set)) job = { ...job, places: PLACES_DIR };
   if (!job.as) return { ...job, model: job.source }; if (job.as === "cutout") return { ...job, media: path.join(ROOT, cutout(rel(job.source)).path) }; if (!Object.hasOwn(job, "from")) return { ...job, media: job.source };
   const dir = path.join(job.out, "screen"), n = Math.max(2, Math.round(job.fps * job.seconds)), at = only ? only[0] - 1 : 0; fs.mkdirSync(dir, { recursive: true }); const first = path.join(dir, "00001.jpg"), done = path.join(dir, "done");
   if (!fs.existsSync(done)) {
@@ -48,7 +51,7 @@ function ready(job, only) {
 }
 /** Runs Blender. `onFrame(done, frames, seconds, device)` after each picture. */
 function blender(job, { signal, onFrame = () => {} }) {
-  const python = cinemaPython(); if (!python) throw missing(); if (signal?.aborted) throw Object.assign(new Error("render cancelled"), { cancelled: true });
+  const python = cinemaPython(); if (!python) throw missing(); needPlace(job.set); if (signal?.aborted) throw Object.assign(new Error("render cancelled"), { cancelled: true });
   const m = memory(); if (m.availableGB < 2) throw new Error(`filming in Blender needs about 2 GB of free memory; ${m.availableGB.toFixed(1)} GB is free: close other apps and try again`);
   fs.mkdirSync(job.out, { recursive: true }); job = ready(job, job.only); const file = path.join(job.out, `job-${crypto.randomUUID()}.json`); fs.writeFileSync(file, JSON.stringify(job));
   return new Promise((ok, bad) => {
@@ -71,6 +74,7 @@ const asClip = (s, job, taken) => { const { shoot, shot, world, word, keys, skip
 /** The brief with its shoots as footage. Without `make`, only those that are there already are used; with `stills`, a true test picture stands in for a shoot that is still to be made. */
 export async function withShoots(brief, { make = false, stills = false, signal, onProgress = () => {} } = {}) {
   const scenes = (brief.content?.scenes || []).map((s, i) => ({ ...s, id: s.id ?? `s${i + 1}` })), b = { ...brief, content: { ...brief.content, scenes } }, todo = inShoot(b); if (!todo.length) return brief;
+  if (make) for (const { s, next } of todo) if (!fs.existsSync(fileOf(shootJob(b, s, next)))) needPlace(s.shoot.set); // said before anything is filmed
   if (!cinemaPython() && make && todo.some(({ s, next }) => !fs.existsSync(fileOf(shootJob(b, s, next))))) throw missing();
   const A = ASPECTS[brief.aspectRatio], assets = [...brief.assets]; let used = false, n = 0;
   for (const { s, i, next } of todo) {

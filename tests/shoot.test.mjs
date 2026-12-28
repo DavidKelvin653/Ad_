@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ROOT, validateBrief } from "../scripts/lib/brief.mjs";
 import { cinemaPython } from "../scripts/lib/tools.mjs";
+import { PLACES, PLACE_FILES, placesReady } from "../engine/places.mjs";
 import { ffmpeg, probe } from "../adapters/media/ffmpeg.mjs";
 import { filmBriefs } from "../engine/film.mjs";
 import { shootJob, withShoots, testPicture, testFile } from "../engine/shoot.mjs";
@@ -59,7 +60,7 @@ test("more shoots by sentence", async () => {
   const f = { mood: "none", assets: media, scenes: [{ id: "a", type: "title", dur: 3, lines: ["Hi"] }, { id: "p", type: "image", asset: "photo", dur: 3 }, { id: "r", type: "clip", asset: "rec", dur: 3 }, { id: "m", type: "product", dur: 3 }, { id: "z", type: "cta", dur: 3 }] };
   const run = async (p, sel = "a") => { const r = await editByPrompt(f, p, { sel }); assert.deepEqual(filmProblems(r.film, { parts: ["x"], assets: { photo: "image", rec: "video", model: "model" } }), [], p); return r; }, shoot = async (p, id, sel) => (await run(p, sel)).film.scenes.find((s) => s.id === id).shoot;
   assert.equal((await shoot("put my screen recording on a phone", "r", "r")).as, "phone"); assert.deepEqual(await shoot("show scene 2 on a laptop in the sun", "p"), { set: "sun", move: "orbit", as: "laptop" }); assert.equal((await shoot("turn scene 2 into a can on water", "p")).as, "can"); assert.equal((await shoot("make the photo a box", "p")).as, "box"); assert.deepEqual(await shoot("film the photo on silk", "p"), { set: "silk", move: "orbit", as: "cutout" });
-  assert.equal((await shoot("add a splash", "m")).effect, "splash"); assert.equal((await shoot("pull a cloth off the product", "m")).effect, "unveil"); assert.match((await run("shoot scene 4 on silk with a splash")).notes[0], /only possible/); assert.match((await run("put the photo on a bottle")).notes.join(), /general shape/);
+  assert.equal((await shoot("add a splash", "m")).effect, "splash"); assert.equal((await shoot("pull a cloth off the product", "m")).effect, "unveil"); for (const [say, set] of [["film the product on marble", "marble"], ["film the product on a wooden table", "wood"], ["shoot the product in the city at night", "city"], ["film the product in the forest", "forest"]]) assert.equal((await shoot(say, "m")).set, set, say); assert.match((await run("shoot scene 4 on silk with a splash")).notes[0], /only possible/); assert.match((await run("put the photo on a bottle")).notes.join(), /general shape/);
   const o = (await run("open with my logo in gold")).film.scenes; assert.equal(o[0].shoot.finish, "gold"); assert.equal(o.length, 6); assert.equal((await run("end with our logo in chrome")).film.scenes.at(-1).shoot.finish, "chrome"); const w = (await run("make the light warmer in scene 2")).film.scenes[1]; assert.equal(w.shoot, undefined); assert.ok(w.adjust.warmth > 0);
 });
 test("Blender films it: one test picture, then a short shoot that goes on after a stop", { skip: cinemaPython() ? false : "the cinema camera is not installed", timeout: 170000 }, async () => {
@@ -73,4 +74,12 @@ test("Blender films it: one test picture, then a short shoot that goes on after 
 test("Blender takes a true picture of every kind", { skip: cinemaPython() ? false : "the cinema camera is not installed", timeout: 170000 }, async () => {
   const q = { quality: "quick" }, all = [{ type: "image", asset: "photo", shoot: { as: "cutout", set: "sun", ...q } }, { type: "image", asset: "photo", shoot: { as: "box", set: "studio", effect: "mist", ...q } }, { type: "image", asset: "photo", shoot: { as: "can", set: "water", effect: "splash", ...q } }, { type: "image", asset: "photo", shoot: { as: "bottle", set: "sun", effect: "unveil", ...q } }, { type: "clip", asset: "rec", from: 1, shoot: { as: "phone", set: "studio", ...q } }, { type: "clip", asset: "rec", shoot: { as: "laptop", set: "silk", ...q } }, { type: "title", shoot: { as: "logo", finish: "light", set: "studio", ...q } }, { type: "product", shot: "explode", parts: PARTS, shoot: { set: "studio", ...q } }];
   const made = []; try { for (const s of all) { const r = await testPicture(one({ ...s, seed: 913 }), "a"), f = testFile(r.key); made.push(path.dirname(f)); assert.ok(fs.statSync(f).size > 5000, JSON.stringify(s.shoot)); } } finally { for (const d of made) fs.rmSync(d, { recursive: true, force: true }); }
+});
+
+test("real places: every file has a fixed address, size and fingerprint, and the script knows each place", () => {
+  for (const f of PLACE_FILES) { assert.match(f.url, /^https:\/\/dl\.polyhaven\.org\/file\/ph-assets\/[\w/]+\.(hdr|jpg)$/); assert.match(f.sha256, /^[0-9a-f]{64}$/); assert.ok(f.size > 1e6); }
+  const py = fs.readFileSync(path.join(ROOT, "adapters/blender/shoot.py"), "utf8"); for (const k of PLACES) { assert.ok(SETS[k]); assert.match(py, new RegExp(`"${k}": ${k}\\b`)); }
+});
+test("Blender takes a true picture in every real place", { skip: cinemaPython() && placesReady() ? false : "the cinema camera or its places are not installed", timeout: 170000 }, async () => {
+  const made = []; try { for (const set of PLACES) { const r = await testPicture(one({ type: "product", seed: 914, shoot: { set, quality: "quick", ...(set === "marble" ? { effect: "unveil" } : {}) } }), "a"), f = testFile(r.key); made.push(path.dirname(f)); assert.ok(fs.statSync(f).size > 5000, set); } } finally { for (const d of made) fs.rmSync(d, { recursive: true, force: true }); }
 });

@@ -7,7 +7,7 @@ import { TONES } from "../../adapters/voice/tones.mjs";
 export const WORLDS = { aurora: "Slow light and drifting points", terrain: "Flight over a landscape", city: "Flight through a city at night", tunnel: "Flight through rings", particles: "A turning ring of particles", cells: "Drifting living cells", studio: "Bright coloured studio", sunrise: "Low sun", plain: "Bare dark wall" };
 export const STAGES = ["studio", "sunrise"]; // the backgrounds a product can stand in; otherwise it stands in the dark
 export const SHOTS = { orbit: "Travel around the product", push: "Slow move closer", hero: "Low angle", top: "From above down to eye level", macro: "Close-up with a blurred background", sweep: "Light travels across it in the dark", fly: "Flies in fast, then drifts", rise: "Spins up into view", explode: "Parts move apart, with labels", tour: "Opens up and visits each part" };
-export const SETS = { studio: "Dark studio with a glossy floor", water: "Standing in calm water", sun: "Morning sun and leaf shadows", silk: "On flowing silk" }; // places to film a product in Blender
+export const SETS = { studio: "Dark studio with a glossy floor", water: "Standing in calm water", sun: "Morning sun and leaf shadows", silk: "On flowing silk", marble: "On marble, by a bright window", wood: "On a wooden table in a café", city: "On a city square at night", forest: "On a stone in the forest" }; // places to film a product in Blender
 export const MOVES = { orbit: "Travel around it", push: "Slowly closer", rise: "From low down, upwards", macro: "Very close along it", drift: "Hardly moving", pull: "From a detail to the whole" };
 /** What can be filmed in Blender besides a 3D model, and from which kind of scene it is made. */
 export const FORMS = {
@@ -15,7 +15,7 @@ export const FORMS = {
   phone: { label: "On a phone", types: ["image", "clip"] }, laptop: { label: "On a laptop", types: ["image", "clip"] }, logo: { label: "Your logo in 3D", types: ["title"] },
 };
 export const FINISHES = { own: "Its own colours", gold: "Gold", chrome: "Chrome", light: "Glowing" }; // of a logo
-export const EFFECTS = { splash: { label: "A splash of water", sets: ["studio", "water"] }, unveil: { label: "A cloth is pulled away", sets: ["studio", "sun"] }, mist: { label: "Low mist", sets: ["studio", "water"] } };
+export const EFFECTS = { splash: { label: "A splash of water", sets: ["studio", "water"] }, unveil: { label: "A cloth is pulled away", sets: ["studio", "sun", "marble", "wood"] }, mist: { label: "Low mist", sets: ["studio", "water"] } };
 export const shootable = (s) => s?.type === "product" || Object.values(FORMS).some((f) => f.types.includes(s?.type));
 /** What a scene is filmed as when it does not say. */
 export const formOf = (s) => (s.type === "product" ? "model" : s.shoot?.as || { image: "cutout", clip: "phone", title: "logo" }[s.type]);

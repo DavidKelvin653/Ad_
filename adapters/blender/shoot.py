@@ -388,7 +388,75 @@ def silk():
     lamp("AREA", (0.6, -1.8, 2.6), 32, WHITE, 1.6, to=(0, 0, 0.3))
 
 
-{"studio": studio, "water": water, "sun": sun, "silk": silk}[job["set"]]()
+def around(name, turn, power, tilt=0):  # a photograph of a real place, all around: it gives the light and is the background; `turn` (0-1): what is behind the product; `tilt`: degrees, to see more of what is above the ground
+    w = bpy.data.worlds.new("place"); scene.world = w; w.use_nodes = True; t = w.node_tree; bg = next(n for n in t.nodes if n.type == "BACKGROUND"); bg.inputs["Strength"].default_value = power
+    c, m, e = node(t, "ShaderNodeTexCoord"), node(t, "ShaderNodeMapping"), node(t, "ShaderNodeTexEnvironment"); e.image = bpy.data.images.load(os.path.join(job["places"], name + ".hdr"))
+    m.inputs["Rotation"].default_value = (math.radians(tilt), 0, math.pi / 2 - math.tau * turn); t.links.new(c.outputs["Generated"], m.inputs[0]); t.links.new(m.outputs[0], e.inputs[0]); t.links.new(e.outputs[0], bg.inputs["Color"])
+    w.cycles.sampling_method = "MANUAL"; w.cycles.sample_map_resolution = 1024
+
+
+def surface(name, size, rough=1.0, bump=0.5, wet=0.0, tint=None):  # a photographed surface, `size` metres to one picture
+    m, t, b = material(name); link = t.links.new; c, s = node(t, "ShaderNodeNewGeometry"), node(t, "ShaderNodeMapping"); s.inputs["Scale"].default_value = (1 / size,) * 3; s.inputs["Location"].default_value = (0.37, 0.21, 0); link(c.outputs["Position"], s.inputs[0])
+    def pic(kind, data):
+        n = node(t, "ShaderNodeTexImage"); n.image = bpy.data.images.load(os.path.join(job["places"], f"{name}_{kind}.jpg")); link(s.outputs[0], n.inputs[0])
+        if data: n.image.colorspace_settings.name = "Non-Color"
+        return n
+    color, r, n = pic("diff", False), pic("rough", True), pic("nor_gl", True); q = node(t, "ShaderNodeNormalMap", Strength=bump); link(n.outputs[0], q.inputs["Color"]); link(q.outputs[0], b.inputs["Normal"]); k = node(t, "ShaderNodeMath", operation="MULTIPLY"); k.inputs[1].default_value = rough; link(r.outputs[0], k.inputs[0])
+    if tint:
+        a = node(t, "ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY"); a.inputs[0].default_value = 1; a.inputs[7].default_value = tint; link(color.outputs[0], a.inputs[6]); link(a.outputs[2], b.inputs["Base Color"])
+    else: link(color.outputs[0], b.inputs["Base Color"])
+    if wet:  # puddles: smooth, dark and flat where the slow noise is high
+        z, g = node(t, "ShaderNodeTexNoise", Scale=1.7, Detail=3.0), node(t, "ShaderNodeMapRange"); link(c.outputs["Position"], z.inputs["Vector"]); link(z.outputs[0], g.inputs["Value"])
+        for x, v in (("From Min", 0.6 - wet * 0.3), ("From Max", 0.72 - wet * 0.3), ("To Min", 1.0), ("To Max", 0.0)): g.inputs[x].default_value = v
+        for i, o in ((k.inputs[1], rough), (q.inputs["Strength"], bump)):
+            y = node(t, "ShaderNodeMath", operation="MULTIPLY_ADD"); y.inputs[1].default_value = o; y.inputs[2].default_value = 0.03; link(g.outputs[0], y.inputs[0]); link(y.outputs[0], i)
+    else: link(k.outputs[0], b.inputs["Roughness"])
+    return m, t, b
+
+
+def top(m, t=None):  # a table: a thick plate with a soft front edge
+    d, z = 1.25, 0.07; o = grid("table", 1, 1, m); o.data.clear_geometry(); x = max(2.4, wide * 3); e = 0.012
+    prof = [(-6, -z), (-6, 0), (d - e, 0), (d - e * 0.3, -e * 0.3), (d, -e), (d, -z)]; v = [(s, y, q) for y, q in prof for s in (-x, x)]; o.data.from_pydata(v, [], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(prof) - 1)]); o.data.materials.append(m); o.data.update()
+
+
+def ground(m, t, b, near, far):  # real ground that turns into the ground of the photograph
+    link = t.links.new; c, d, f = node(t, "ShaderNodeNewGeometry"), node(t, "ShaderNodeVectorMath", operation="LENGTH"), node(t, "ShaderNodeMapRange", interpolation_type="SMOOTHSTEP"); link(c.outputs["Position"], d.inputs[0]); link(d.outputs["Value"], f.inputs["Value"])
+    for n, v in (("From Min", near), ("From Max", far), ("To Min", 1.0), ("To Max", 0.0)): f.inputs[n].default_value = v
+    link(f.outputs[0], b.inputs["Alpha"]); grid("ground", far * 2, 1, m)
+
+
+def key(power, color, side_=1):  # the photograph gives the light; these only draw the edges of the product
+    mid = (0, 0, tall * 0.5); only_product(lamp("AREA", (-1.8 * side_, 0.9, 1.3), power, color, 0.4, 2.0, to=mid), lamp("AREA", (1.7 * side_, -1.2, 1.5), power * 0.6, WHITE, 0.7, 1.8, to=mid))
+
+
+def marble():
+    around("lythwood_room", 0.63, 0.5, 4)
+    m, t, b = material("marble", (0.86, 0.85, 0.83, 1), Roughness=0.09); b.inputs["Coat Weight"].default_value = 0.3; link = t.links.new
+    c, w, a, v = node(t, "ShaderNodeNewGeometry"), node(t, "ShaderNodeTexNoise", Scale=1.3, Detail=6.0, Roughness=0.6), node(t, "ShaderNodeVectorMath", operation="MULTIPLY_ADD"), []
+    link(c.outputs["Position"], w.inputs["Vector"]); link(w.outputs["Color"], a.inputs[0]); a.inputs[1].default_value = (0.9, 0.9, 0.9); link(c.outputs["Position"], a.inputs[2])
+    for scale, wide_, dark in ((1.1, 0.045, 0.75), (2.7, 0.02, 0.4)):  # a vein is where a slow noise crosses its middle
+        n, d, f = node(t, "ShaderNodeTexNoise", Scale=scale, Detail=5.0, Roughness=0.55), node(t, "ShaderNodeMath", operation="SUBTRACT"), node(t, "ShaderNodeMapRange", interpolation_type="SMOOTHERSTEP"); link(a.outputs[0], n.inputs["Vector"]); link(n.outputs[0], d.inputs[0]); d.inputs[1].default_value = 0.5
+        q = node(t, "ShaderNodeMath", operation="ABSOLUTE"); link(d.outputs[0], q.inputs[0]); link(q.outputs[0], f.inputs["Value"])
+        for x, y in (("From Min", 0.0), ("From Max", wide_), ("To Min", dark), ("To Max", 0.0)): f.inputs[x].default_value = y
+        v.append(f)
+    s = node(t, "ShaderNodeMath", operation="ADD", use_clamp=True); link(v[0].outputs[0], s.inputs[0]); link(v[1].outputs[0], s.inputs[1]); r = node(t, "ShaderNodeMix", data_type="RGBA"); link(s.outputs[0], r.inputs[0]); r.inputs[6].default_value = (0.86, 0.85, 0.83, 1); r.inputs[7].default_value = (0.24, 0.24, 0.26, 1); link(r.outputs[2], b.inputs["Base Color"])
+    top(m); key(26, (1, 0.95, 0.88, 1))
+
+
+def wood():
+    around("comfy_cafe", 0.3, 1.5, 4); m, t, b = surface("oak_veneer_01", 1.1, 0.75, 0.6); top(m); key(16, (1, 0.9, 0.78, 1))
+
+
+def city():
+    around("rathaus", 0.3, 0.3, 10); m, t, b = surface("asphalt_02", 1.4, 0.8, 0.8, wet=0.9, tint=(0.35, 0.36, 0.4, 1)); ground(m, t, b, 1.6, 4.0)
+    key(60, mix(ACCENT2, WHITE, 0.35)); mid = (0, 0, tall * 0.5); only_product(lamp("AREA", (2.0, 0.9, 1.0), 34, mix(ACCENT, (0.25, 0.4, 1, 1), 0.5), 0.4, 2.0, to=mid))
+
+
+def forest():
+    around("forest_slope", 0.3, 0.9); m, t, b = surface("rock_boulder_dry", 1.6, 1.0, 1.0); ground(m, t, b, 1.0, 2.2); key(18, (1, 0.94, 0.8, 1))
+
+
+{"studio": studio, "water": water, "sun": sun, "silk": silk, "marble": marble, "wood": wood, "city": city, "forest": forest}[job["set"]]()
 if FORM == "logo":  # metal and glass show what stands around them: a wide soft panel in front, small ones at the sides
     mid = (0, 0, base + tall * 0.5)
     front = lamp("AREA", (0, -4.2, 1.8), 26, WHITE, 1.5, 2.4, to=mid); fill = lamp("AREA", (0, -4.6, 1.7), 13, mix(WHITE, ACCENT2, 0.2), 7, 2.4, to=mid)
@@ -520,7 +588,7 @@ def go(t, u, f):
     if below and job["move"] != "macro": near, at = max(near, 0.98), max(at, 0.45)
     d = need * near + wide / 2; to = Vector((0, 0, base + high * (0.5 if place else at))); hand = 0.0016 * d  # a held camera is never quite still
     cam.location = to + Vector((math.cos(a) * math.cos(h), math.sin(a) * math.cos(h), math.sin(h))) * d + Vector([hand * (math.sin(t * w + p) + 0.5 * math.sin(t * w * 2.3 + p * 2)) for w, p in zip((0.9, 1.1, 1.3), shake)])
-    cam.location.z = max(cam.location.z, 0.06); aim(cam, to); cd.dof.focus_distance = max(0.05, d - wide * 0.36); cd.dof.aperture_fstop = max(0.35, cd.lens / 1000 * d * 13)
+    cam.location.z = max(cam.location.z, 0.06); aim(cam, to); cd.dof.focus_distance = max(0.05, d - wide * 0.36); cd.dof.aperture_fstop = max(0.35, cd.lens / 1000 * d * (13 if job["set"] in ("studio", "water", "sun", "silk") else 7))  # a photographed place stays softly out of focus
     for p in ("location", "rotation_euler"): cam.keyframe_insert(p, frame=f)
     for p in ("focus_distance", "aperture_fstop"): cd.dof.keyframe_insert(p, frame=f)
 
